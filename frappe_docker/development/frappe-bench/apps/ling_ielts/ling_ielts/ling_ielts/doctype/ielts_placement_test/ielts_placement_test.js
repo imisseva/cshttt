@@ -7,7 +7,7 @@ function ling_compute_placement_band(frm) {
     }
 
     const scores = values.map((v) => Number(v));
-    if (scores.some((score) => !Number.isFinite(score) || score < 0 || score > 9)) {
+    if (scores.some((score) => !Number.isFinite(score))) {
         return null;
     }
 

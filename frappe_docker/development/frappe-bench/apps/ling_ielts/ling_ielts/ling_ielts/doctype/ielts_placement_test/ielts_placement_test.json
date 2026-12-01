@@ -74,7 +74,8 @@
    "fieldtype": "Float",
    "label": "Band t\u1ed5ng",
    "precision": "1",
-   "reqd": 1
+   "read_only": 1,
+   "reqd": 0
   },
   {
    "description": "Program",
@@ -93,7 +94,7 @@
  "grid_page_length": 50,
  "index_web_pages_for_search": 1,
  "links": [],
- "modified": "2026-12-01 14:38:00.000000",
+ "modified": "2026-12-01 14:52:00.000000",
  "modified_by": "Administrator",
  "module": "Ling Ielts",
  "name": "IELTS Placement Test",
