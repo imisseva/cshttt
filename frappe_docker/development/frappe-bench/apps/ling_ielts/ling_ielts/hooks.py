@@ -100,6 +100,7 @@ doctype_js = {
 
 # before_install = "ling_ielts.install.before_install"
 # after_install = "ling_ielts.install.after_install"
+after_migrate = ["ling_ielts.setup_roles.ensure_ling_roles_and_profiles"]
 
 # Uninstallation
 # ------------
