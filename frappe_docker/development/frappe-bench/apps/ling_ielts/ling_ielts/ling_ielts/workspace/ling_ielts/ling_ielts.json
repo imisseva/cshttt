@@ -1,6 +1,6 @@
 {
  "charts": [],
- "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Ling IELTS - Nghiệp vụ riêng</b></span>\",\"col\":12}},{\"id\":\"sc_pt\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"IELTS Placement Test\",\"col\":3}},{\"id\":\"sc_ia\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Instructor Availability\",\"col\":3}},{\"id\":\"sc_lt\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Level Transfer Request\",\"col\":3}},{\"id\":\"sc_irr\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Instructor Reschedule Request\",\"col\":3}},{\"id\":\"hdr2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Education (Liên kết)</b></span>\",\"col\":12}},{\"id\":\"sc1\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Student\",\"col\":3}},{\"id\":\"sc2\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Instructor\",\"col\":3}},{\"id\":\"sc3\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Course Schedule\",\"col\":3}},{\"id\":\"sc4\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Student Group\",\"col\":3}},{\"id\":\"sc5\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Program\",\"col\":3}},{\"id\":\"sc6\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Room\",\"col\":3}}]",
+ "content": "[{\"id\":\"hdr1\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Nghiệp vụ riêng Ling IELTS</b></span>\",\"col\":12}},{\"id\":\"sc_pt\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Test đầu vào IELTS\",\"col\":6}},{\"id\":\"sc_ia\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Lịch rảnh giáo viên\",\"col\":6}},{\"id\":\"sc_lt\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Đề xuất chuyển cấp độ\",\"col\":6}},{\"id\":\"sc_irr\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Giáo viên xin nghỉ / Dời lịch\",\"col\":6}},{\"id\":\"hdr2\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Học viên, Giáo viên &amp; Lớp học</b></span>\",\"col\":12}},{\"id\":\"sc_stu\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Học viên\",\"col\":4}},{\"id\":\"sc_gua\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Phụ huynh / Giám hộ\",\"col\":4}},{\"id\":\"sc_enr\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Ghi danh khóa học\",\"col\":4}},{\"id\":\"sc_ins\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Giáo viên\",\"col\":4}},{\"id\":\"sc_sg\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Lớp học\",\"col\":4}},{\"id\":\"sc_pro\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Cấp độ IELTS\",\"col\":4}},{\"id\":\"hdr3\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Lịch dạy, Phòng học &amp; Học phí</b></span>\",\"col\":12}},{\"id\":\"sc_cs\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Lịch buổi học\",\"col\":4}},{\"id\":\"sc_crs\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Môn học\",\"col\":4}},{\"id\":\"sc_rm\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Phòng học\",\"col\":4}},{\"id\":\"sc_fee\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Phiếu học phí\",\"col\":4}},{\"id\":\"sc_fst\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Biểu phí\",\"col\":4}},{\"id\":\"sc_pe\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Thu tiền học phí\",\"col\":4}},{\"id\":\"hdr4\",\"type\":\"header\",\"data\":{\"text\":\"<span class=\\\"h4\\\"><b>Xin nghỉ, Điểm danh &amp; Đánh giá</b></span>\",\"col\":12}},{\"id\":\"sc_sla\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Đơn xin nghỉ học viên\",\"col\":4}},{\"id\":\"sc_sat\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Công cụ điểm danh\",\"col\":4}},{\"id\":\"sc_sa\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Bảng điểm danh\",\"col\":4}},{\"id\":\"sc_ap\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Kế hoạch kiểm tra\",\"col\":4}},{\"id\":\"sc_ar\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Kết quả kiểm tra\",\"col\":4}}]",
  "custom_blocks": [],
  "docstatus": 0,
  "doctype": "Workspace",
@@ -11,7 +11,7 @@
  "is_hidden": 0,
  "label": "Ling IELTS",
  "links": [],
- "modified": "2026-11-24 16:30:00.000000",
+ "modified": "2026-12-01 14:25:00.000000",
  "modified_by": "Administrator",
  "module": "Ling Ielts",
  "name": "Ling IELTS",
@@ -27,71 +27,147 @@
   {
    "color": "Red",
    "doc_view": "List",
-   "label": "IELTS Placement Test",
+   "label": "Test đầu vào IELTS",
    "link_to": "IELTS Placement Test",
    "type": "DocType"
   },
   {
    "color": "Yellow",
    "doc_view": "List",
-   "label": "Instructor Availability",
+   "label": "Lịch rảnh giáo viên",
    "link_to": "Instructor Availability",
    "type": "DocType"
   },
   {
    "color": "Pink",
    "doc_view": "List",
-   "label": "Level Transfer Request",
+   "label": "Đề xuất chuyển cấp độ",
    "link_to": "Level Transfer Request",
    "type": "DocType"
   },
   {
    "color": "Teal",
    "doc_view": "List",
-   "label": "Instructor Reschedule Request",
+   "label": "Giáo viên xin nghỉ / Dời lịch",
    "link_to": "Instructor Reschedule Request",
    "type": "DocType"
   },
   {
    "color": "Blue",
    "doc_view": "List",
-   "label": "Student",
+   "label": "Học viên",
    "link_to": "Student",
+   "type": "DocType"
+  },
+  {
+   "color": "Blue",
+   "doc_view": "List",
+   "label": "Phụ huynh / Giám hộ",
+   "link_to": "Guardian",
+   "type": "DocType"
+  },
+  {
+   "color": "Cyan",
+   "doc_view": "List",
+   "label": "Ghi danh khóa học",
+   "link_to": "Program Enrollment",
    "type": "DocType"
   },
   {
    "color": "Green",
    "doc_view": "List",
-   "label": "Instructor",
+   "label": "Giáo viên",
    "link_to": "Instructor",
-   "type": "DocType"
-  },
-  {
-   "color": "Orange",
-   "doc_view": "List",
-   "label": "Course Schedule",
-   "link_to": "Course Schedule",
    "type": "DocType"
   },
   {
    "color": "Purple",
    "doc_view": "List",
-   "label": "Student Group",
+   "label": "Lớp học",
    "link_to": "Student Group",
    "type": "DocType"
   },
   {
    "color": "Cyan",
    "doc_view": "List",
-   "label": "Program",
+   "label": "Cấp độ IELTS",
    "link_to": "Program",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "label": "Lịch buổi học",
+   "link_to": "Course Schedule",
    "type": "DocType"
   },
   {
    "color": "Grey",
    "doc_view": "List",
-   "label": "Room",
+   "label": "Môn học",
+   "link_to": "Course",
+   "type": "DocType"
+  },
+  {
+   "color": "Grey",
+   "doc_view": "List",
+   "label": "Phòng học",
    "link_to": "Room",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Phiếu học phí",
+   "link_to": "Fees",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Biểu phí",
+   "link_to": "Fee Structure",
+   "type": "DocType"
+  },
+  {
+   "color": "Green",
+   "doc_view": "List",
+   "label": "Thu tiền học phí",
+   "link_to": "Payment Entry",
+   "type": "DocType"
+  },
+  {
+   "color": "Orange",
+   "doc_view": "List",
+   "label": "Đơn xin nghỉ học viên",
+   "link_to": "Student Leave Application",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "label": "Công cụ điểm danh",
+   "link_to": "Student Attendance Tool",
+   "type": "DocType"
+  },
+  {
+   "color": "Purple",
+   "doc_view": "List",
+   "label": "Bảng điểm danh",
+   "link_to": "Student Attendance",
+   "type": "DocType"
+  },
+  {
+   "color": "Yellow",
+   "doc_view": "List",
+   "label": "Kế hoạch kiểm tra",
+   "link_to": "Assessment Plan",
+   "type": "DocType"
+  },
+  {
+   "color": "Yellow",
+   "doc_view": "List",
+   "label": "Kết quả kiểm tra",
+   "link_to": "Assessment Result",
    "type": "DocType"
   }
  ],
