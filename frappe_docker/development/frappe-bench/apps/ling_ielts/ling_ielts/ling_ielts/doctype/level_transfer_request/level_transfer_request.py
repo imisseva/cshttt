@@ -8,6 +8,12 @@ from frappe.utils import flt, today
 
 
 class LevelTransferRequest(Document):
+    def before_validate(self):
+        if self.current_student_group and not self.current_program:
+            self.current_program = frappe.db.get_value("Student Group", self.current_student_group, "program")
+        if self.new_student_group and not self.new_program:
+            self.new_program = frappe.db.get_value("Student Group", self.new_student_group, "program")
+
     def validate(self):
         # 1. Kiểm tra số buổi
         if not self.total_sessions or self.total_sessions <= 0:

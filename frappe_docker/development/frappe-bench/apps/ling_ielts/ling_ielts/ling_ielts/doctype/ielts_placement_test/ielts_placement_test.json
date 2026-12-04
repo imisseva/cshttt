@@ -19,6 +19,8 @@
  ],
  "fields": [
   {
+   "fetch_from": "student.student_name",
+   "fetch_if_empty": 1,
    "fieldname": "candidate_name",
    "fieldtype": "Data",
    "in_list_view": 1,

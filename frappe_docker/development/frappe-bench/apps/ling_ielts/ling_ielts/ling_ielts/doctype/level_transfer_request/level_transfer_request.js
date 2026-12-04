@@ -7,6 +7,26 @@ frappe.ui.form.on("Level Transfer Request", {
         calculate_additional_fee(frm);
     },
 
+    current_student_group(frm) {
+        if (frm.doc.current_student_group) {
+            frappe.db.get_value("Student Group", frm.doc.current_student_group, "program", (r) => {
+                if (r && r.program) {
+                    frm.set_value("current_program", r.program);
+                }
+            });
+        }
+    },
+
+    new_student_group(frm) {
+        if (frm.doc.new_student_group) {
+            frappe.db.get_value("Student Group", frm.doc.new_student_group, "program", (r) => {
+                if (r && r.program) {
+                    frm.set_value("new_program", r.program);
+                }
+            });
+        }
+    },
+
     total_sessions(frm) {
         calculate_additional_fee(frm);
     },

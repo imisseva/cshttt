@@ -87,8 +87,45 @@ function ling_show_suggestions_dialog(frm, data) {
     dialog.show();
 }
 
+function ling_set_reschedule_course_query(frm) {
+    frm.set_query("course_schedule", () => {
+        if (frm.doc.instructor) {
+            return {
+                filters: {
+                    instructor: frm.doc.instructor,
+                    docstatus: ["<", 2]
+                }
+            };
+        }
+        return {
+            filters: {
+                docstatus: ["<", 2]
+            }
+        };
+    });
+}
+
 frappe.ui.form.on("Instructor Reschedule Request", {
+    setup(frm) {
+        ling_set_reschedule_course_query(frm);
+    },
+
+    instructor(frm) {
+        ling_set_reschedule_course_query(frm);
+    },
+
+    course_schedule(frm) {
+        if (frm.doc.course_schedule && !frm.doc.instructor) {
+            frappe.db.get_value("Course Schedule", frm.doc.course_schedule, "instructor", (r) => {
+                if (r && r.instructor) {
+                    frm.set_value("instructor", r.instructor);
+                }
+            });
+        }
+    },
+
     refresh(frm) {
+        ling_set_reschedule_course_query(frm);
         if (frm.doc.docstatus === 0) {
             frm.add_custom_button(__("Gợi ý phương án (BR-TCH-03)"), () => {
                 if (!frm.doc.course_schedule) {

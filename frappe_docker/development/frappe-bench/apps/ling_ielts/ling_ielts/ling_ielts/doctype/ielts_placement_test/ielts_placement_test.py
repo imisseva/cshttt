@@ -11,6 +11,33 @@ from frappe.utils import flt
 
 SKILL_FIELDS = ("listening", "reading", "writing", "speaking")
 
+BAND_PROGRAM_TOKENS = (
+    (3.0, 3.5, ("3.0", "3.5")),
+    (4.0, 4.5, ("4.0", "4.5")),
+    (5.0, 5.5, ("5.0", "5.5")),
+    (6.0, 6.5, ("6.0", "6.5")),
+    (7.0, 8.0, ("7.0", "8.0")),
+)
+
+
+@frappe.whitelist()
+def get_suggested_program(overall_band):
+    """Tìm Program tương ứng với overall_band theo bảng cấp độ Ling IELTS."""
+    band = flt(overall_band)
+    target_tokens = None
+    for low, high, tokens in BAND_PROGRAM_TOKENS:
+        if low <= band <= high:
+            target_tokens = tokens
+            break
+    if not target_tokens:
+        return None
+
+    programs = frappe.get_all("Program", pluck="name", order_by="name asc")
+    for prog in programs:
+        if all(token in prog for token in target_tokens):
+            return prog
+    return None
+
 
 def calculate_ielts_overall_band(listening, reading, writing, speaking):
     """BR-STU-03: Trung bình cộng 4 kỹ năng, làm tròn nửa-lên tới 0.5 gần nhất theo chuẩn IELTS."""
@@ -26,6 +53,12 @@ def calculate_ielts_overall_band(listening, reading, writing, speaking):
 
 
 class IELTSPlacementTest(Document):
+    def before_validate(self):
+        if self.student and not self.candidate_name:
+            student_name = frappe.db.get_value("Student", self.student, "student_name")
+            if student_name:
+                self.candidate_name = student_name
+
     def validate(self):
         # AC-02.2: Đủ 4 kỹ năng và mỗi điểm phải nằm trong thang 0–9
         for field in SKILL_FIELDS:
@@ -53,3 +86,10 @@ class IELTSPlacementTest(Document):
                     self.overall_band
                 )
             )
+
+        # Tự động gợi ý Program nếu chưa chọn hoặc điểm kỹ năng thay đổi
+        score_changed = self.is_new() or any(self.has_value_changed(f) for f in SKILL_FIELDS)
+        if not self.suggested_program or score_changed:
+            matched_program = get_suggested_program(self.overall_band)
+            if matched_program:
+                self.suggested_program = matched_program

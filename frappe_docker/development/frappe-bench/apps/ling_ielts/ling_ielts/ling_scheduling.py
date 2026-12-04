@@ -5,6 +5,8 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, get_time
 
+REQUIRED_COURSE_SESSIONS = 24
+
 
 def normalize_window(schedule_date, from_time, to_time):
     if any(value in (None, "") for value in (schedule_date, from_time, to_time)):
@@ -162,3 +164,47 @@ def validate_course_schedule(doc, method=None):
         frappe.throw(
             _("Giáo viên chưa đăng ký giờ rảnh cho cấp này hoặc đã có lịch trùng. Hãy chọn lại giáo viên/khung giờ.")
         )
+
+    if doc.is_new() and getattr(doc, "custom_session_status", None) != "Nghỉ - chờ bù":
+        summary = _count_group_sessions(doc.student_group)
+        if summary["total_valid"] >= REQUIRED_COURSE_SESSIONS:
+            frappe.msgprint(
+                _("Lưu ý (BR-TCH-04): Lớp {0} hiện đã có {1}/{2} buổi học hợp lệ.").format(
+                    doc.student_group, summary["total_valid"], REQUIRED_COURSE_SESSIONS
+                ),
+                indicator="orange",
+                alert=True,
+            )
+
+
+def _count_group_sessions(student_group):
+    rows = frappe.db.sql(
+        """
+        SELECT
+            SUM(CASE WHEN IFNULL(custom_session_status, '') != 'Nghỉ - chờ bù' THEN 1 ELSE 0 END) AS total_valid,
+            SUM(CASE WHEN custom_session_status = 'Nghỉ - chờ bù' THEN 1 ELSE 0 END) AS pending_makeup
+        FROM `tabCourse Schedule`
+        WHERE student_group = %s
+          AND docstatus < 2
+        """,
+        (student_group,),
+        as_dict=True,
+    )
+    row = rows[0] if rows else {}
+    total_valid = cint(row.get("total_valid") or 0)
+    pending_makeup = cint(row.get("pending_makeup") or 0)
+    return {
+        "total_valid": total_valid,
+        "required": REQUIRED_COURSE_SESSIONS,
+        "pending_makeup": pending_makeup,
+        "is_complete": total_valid == REQUIRED_COURSE_SESSIONS,
+    }
+
+
+@frappe.whitelist()
+def get_group_session_summary(student_group):
+    """BR-TCH-04: Thống kê số buổi học hợp lệ của lớp so với chuẩn 24 buổi/khóa."""
+    if not student_group:
+        return None
+    frappe.get_doc("Student Group", student_group).check_permission("read")
+    return _count_group_sessions(student_group)

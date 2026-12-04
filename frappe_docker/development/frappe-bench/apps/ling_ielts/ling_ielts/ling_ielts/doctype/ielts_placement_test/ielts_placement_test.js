@@ -15,6 +15,23 @@ function ling_compute_placement_band(frm) {
     return Math.round(average * 2) / 2;
 }
 
+function ling_update_placement_band(frm) {
+    const band = ling_compute_placement_band(frm);
+    if (band === null) {
+        return;
+    }
+    frm.set_value("overall_band", band);
+    frappe.call({
+        method: "ling_ielts.ling_ielts.doctype.ielts_placement_test.ielts_placement_test.get_suggested_program",
+        args: { overall_band: band },
+        callback(r) {
+            if (r.message) {
+                frm.set_value("suggested_program", r.message);
+            }
+        }
+    });
+}
+
 frappe.ui.form.on("IELTS Placement Test", {
     refresh(frm) {
         frm.add_custom_button(__("Tính band"), () => {
@@ -26,24 +43,30 @@ frappe.ui.form.on("IELTS Placement Test", {
         });
     },
 
+    student(frm) {
+        if (frm.doc.student) {
+            frappe.db.get_value("Student", frm.doc.student, "student_name", (r) => {
+                if (r && r.student_name) {
+                    frm.set_value("candidate_name", r.student_name);
+                }
+            });
+        }
+    },
+
     listening(frm) {
-        const band = ling_compute_placement_band(frm);
-        if (band !== null) frm.set_value("overall_band", band);
+        ling_update_placement_band(frm);
     },
 
     reading(frm) {
-        const band = ling_compute_placement_band(frm);
-        if (band !== null) frm.set_value("overall_band", band);
+        ling_update_placement_band(frm);
     },
 
     writing(frm) {
-        const band = ling_compute_placement_band(frm);
-        if (band !== null) frm.set_value("overall_band", band);
+        ling_update_placement_band(frm);
     },
 
     speaking(frm) {
-        const band = ling_compute_placement_band(frm);
-        if (band !== null) frm.set_value("overall_band", band);
+        ling_update_placement_band(frm);
     },
 
     validate(frm) {

@@ -21,6 +21,46 @@ frappe.ui.form.on("Student Group Instructor", {
 
 frappe.ui.form.on("Student Group", {
     refresh(frm) {
+        if (!frm.is_new()) {
+            frappe.call({
+                method: "ling_ielts.ling_scheduling.get_group_session_summary",
+                args: { student_group: frm.doc.name },
+                callback(r) {
+                    const s = r.message;
+                    if (!s) return;
+                    const extra = s.pending_makeup
+                        ? ` (${s.pending_makeup} buổi đang 'Nghỉ - chờ bù')`
+                        : "";
+                    if (s.total_valid === s.required) {
+                        frm.dashboard.set_headline_alert(
+                            __("Đã xếp đủ {0}/{1} buổi học hợp lệ (BR-TCH-04).{2}", [s.total_valid, s.required, extra]),
+                            "green"
+                        );
+                    } else if (s.total_valid < s.required) {
+                        frm.dashboard.set_headline_alert(
+                            __("Lớp hiện mới xếp {0}/{1} buổi học hợp lệ — còn thiếu {2} buổi (BR-TCH-04).{3}", [
+                                s.total_valid,
+                                s.required,
+                                s.required - s.total_valid,
+                                extra
+                            ]),
+                            "orange"
+                        );
+                    } else {
+                        frm.dashboard.set_headline_alert(
+                            __("Lớp đang xếp {0}/{1} buổi học hợp lệ — vượt {2} buổi (BR-TCH-04).{3}", [
+                                s.total_valid,
+                                s.required,
+                                s.total_valid - s.required,
+                                extra
+                            ]),
+                            "red"
+                        );
+                    }
+                }
+            });
+        }
+
         frm.add_custom_button(__("Kiểm tra học phí"), () => {
             const students = (frm.doc.students || [])
                 .map(row => row.student)
