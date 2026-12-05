@@ -9,7 +9,7 @@ if ! ./env/bin/python -c "import ling_ielts" >/dev/null 2>&1; then
     ./env/bin/pip install --no-deps -e apps/ling_ielts
 fi
 if ! grep -qx "ling_ielts" sites/apps.txt; then
-    echo "ling_ielts" >> sites/apps.txt
+    printf '\nling_ielts\n' >> sites/apps.txt
 fi
 if ! bench --site school.localhost list-apps | grep -Eq "(^|[[:space:]])ling_ielts([[:space:]]|$)"; then
     bench --site school.localhost install-app ling_ielts

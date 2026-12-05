@@ -1,0 +1,19 @@
+{
+ "doctype": "Fee Structure",
+ "custom_fields": [
+  {
+   "doctype": "Custom Field",
+   "dt": "Fee Structure",
+   "name": "Fee Structure-custom_ling_income_account",
+   "fieldname": "custom_ling_income_account",
+   "fieldtype": "Link",
+   "options": "Account",
+   "label": "Tài khoản thu học phí (Fees)",
+   "insert_after": "receivable_account",
+   "module": "Ling Ielts"
+  }
+ ],
+ "property_setters": [],
+ "custom_perms": [],
+ "sync_on_migrate": 1
+}

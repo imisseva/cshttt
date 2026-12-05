@@ -28,7 +28,16 @@
   "new_room",
   "makeup_course_schedule",
   "approved_by",
-  "th\u1eddi_\u0111i\u1ec3m_duy\u1ec7t"
+  "thời_điểm_duyệt",
+  "original_schedule_data",
+  "applied_schedule_data",
+  "cancelled_makeup_data",
+  "cancellation_review_section",
+  "cancellation_decision",
+  "cancellation_review_reason",
+  "cancellation_reviewed_by",
+  "cancellation_reviewed_at",
+  "cancellation_review_data"
  ],
  "fields": [
   {
@@ -49,7 +58,7 @@
    "fieldname": "instructor",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Gi\u00e1o vi\u00ean",
+   "label": "Giáo viên",
    "options": "Instructor",
    "reqd": 1
   },
@@ -57,7 +66,7 @@
    "fieldname": "course_schedule",
    "fieldtype": "Link",
    "in_list_view": 1,
-   "label": "Bu\u1ed5i h\u1ecdc c\u1ea7n ngh\u1ec9",
+   "label": "Buổi học cần nghỉ",
    "options": "Course Schedule",
    "reqd": 1
   },
@@ -65,7 +74,7 @@
    "fetch_from": "course_schedule.student_group",
    "fieldname": "student_group",
    "fieldtype": "Link",
-   "label": "L\u1edbp h\u1ecdc",
+   "label": "Lớp học",
    "options": "Student Group",
    "read_only": 1
   },
@@ -73,7 +82,7 @@
    "fetch_from": "course_schedule.program",
    "fieldname": "program",
    "fieldtype": "Link",
-   "label": "C\u1ea5p \u0111\u1ed9",
+   "label": "Cấp độ",
    "options": "Program",
    "read_only": 1
   },
@@ -81,109 +90,182 @@
    "fetch_from": "course_schedule.schedule_date",
    "fieldname": "schedule_date",
    "fieldtype": "Date",
-   "label": "Ng\u00e0y h\u1ecdc c\u0169",
+   "label": "Ngày học cũ",
    "read_only": 1
   },
   {
    "fetch_from": "course_schedule.from_time",
    "fieldname": "from_time",
    "fieldtype": "Time",
-   "label": "T\u1eeb gi\u1edd",
+   "label": "Từ giờ",
    "read_only": 1
   },
   {
    "fetch_from": "course_schedule.to_time",
    "fieldname": "to_time",
    "fieldtype": "Time",
-   "label": "\u0110\u1ebfn gi\u1edd",
+   "label": "Đến giờ",
    "read_only": 1
   },
   {
    "default": "Now",
    "fieldname": "requested_at",
    "fieldtype": "Datetime",
-   "label": "Th\u1eddi \u0111i\u1ec3m g\u1eedi",
+   "label": "Thời điểm gửi",
    "read_only": 1
   },
   {
    "default": "0",
    "fieldname": "is_emergency",
    "fieldtype": "Check",
-   "label": "Ngh\u1ec9 \u0111\u1ed9t xu\u1ea5t",
+   "label": "Nghỉ đột xuất",
    "read_only": 1
   },
   {
    "fieldname": "reason",
    "fieldtype": "Small Text",
    "in_list_view": 1,
-   "label": "L\u00fd do xin ngh\u1ec9",
+   "label": "Lý do xin nghỉ",
    "reqd": 1
   },
   {
-   "default": "Ch\u1edd duy\u1ec7t",
+   "default": "Chờ duyệt",
    "fieldname": "status",
    "fieldtype": "Select",
-   "label": "Tr\u1ea1ng th\u00e1i duy\u1ec7t",
-   "options": "Ch\u1edd duy\u1ec7t\nCh\u1ea5p thu\u1eadn\nT\u1eeb ch\u1ed1i"
+   "label": "Trạng thái duyệt",
+   "options": "Chờ duyệt\nChấp thuận\nTừ chối"
   },
   {
-   "depends_on": "eval:doc.status=='Ch\u1ea5p thu\u1eadn'",
+   "depends_on": "eval:doc.status=='Chấp thuận'",
    "fieldname": "resolution_type",
    "fieldtype": "Select",
-   "label": "Ph\u01b0\u01a1ng \u00e1n x\u1eed l\u00fd",
-   "options": "L\u00f9i l\u1ecbch\n\u0110\u1ed5i gi\u00e1o vi\u00ean\nD\u1ea1y b\u00f9\nD\u1ea1y b\u00f9 online"
+   "label": "Phương án xử lý",
+   "options": "Lùi lịch\nĐổi giáo viên\nDạy bù\nDạy bù online"
   },
   {
-   "depends_on": "eval:doc.status=='Ch\u1ea5p thu\u1eadn' && ['L\u00f9i l\u1ecbch','D\u1ea1y b\u00f9','D\u1ea1y b\u00f9 online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
    "fieldname": "new_schedule_date",
    "fieldtype": "Date",
-   "label": "Ng\u00e0y m\u1edbi "
+   "label": "Ngày mới "
   },
   {
-   "depends_on": "eval:doc.status=='Ch\u1ea5p thu\u1eadn' && ['L\u00f9i l\u1ecbch','D\u1ea1y b\u00f9','D\u1ea1y b\u00f9 online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
    "fieldname": "new_from_time",
    "fieldtype": "Time",
-   "label": "T\u1eeb gi\u1edd m\u1edbi"
+   "label": "Từ giờ mới"
   },
   {
-   "depends_on": "eval:doc.status=='Ch\u1ea5p thu\u1eadn' && ['L\u00f9i l\u1ecbch','D\u1ea1y b\u00f9','D\u1ea1y b\u00f9 online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
    "fieldname": "new_to_time",
    "fieldtype": "Time",
-   "label": "\u0110\u1ebfn gi\u1edd m\u1edbi"
+   "label": "Đến giờ mới"
   },
   {
-   "depends_on": "eval:doc.status=='Ch\u1ea5p thu\u1eadn' && doc.resolution_type=='\u0110\u1ed5i gi\u00e1o vi\u00ean'",
+   "depends_on": "eval:doc.status=='Chấp thuận' && doc.resolution_type=='Đổi giáo viên'",
    "fieldname": "replacement_instructor",
    "fieldtype": "Link",
-   "label": "Gi\u00e1o vi\u00ean d\u1ea1y thay",
+   "label": "Giáo viên dạy thay",
    "options": "Instructor"
   },
   {
-   "depends_on": "eval:doc.status=='Ch\u1ea5p thu\u1eadn' && ['L\u00f9i l\u1ecbch','D\u1ea1y b\u00f9','D\u1ea1y b\u00f9 online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
    "fieldname": "new_room",
    "fieldtype": "Link",
-   "label": "Ph\u00f2ng h\u1ecdc m\u1edbi",
+   "label": "Phòng học mới",
    "options": "Room"
   },
   {
    "fieldname": "makeup_course_schedule",
    "fieldtype": "Link",
-   "label": "Bu\u1ed5i d\u1ea1y b\u00f9 \u0111\u00e3 t\u1ea1o",
+   "label": "Buổi dạy bù đã tạo",
    "options": "Course Schedule",
    "read_only": 1
   },
   {
    "fieldname": "approved_by",
    "fieldtype": "Link",
-   "label": "Ng\u01b0\u1eddi duy\u1ec7t",
+   "label": "Người duyệt",
    "options": "User",
    "read_only": 1
   },
   {
-   "fieldname": "th\u1eddi_\u0111i\u1ec3m_duy\u1ec7t",
+   "fieldname": "thời_điểm_duyệt",
    "fieldtype": "Datetime",
-   "label": "Th\u1eddi \u0111i\u1ec3m duy\u1ec7t",
+   "label": "Thời điểm duyệt",
    "read_only": 1
+  },
+  {
+   "fieldname": "original_schedule_data",
+   "label": "Lịch trước thay đổi",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "applied_schedule_data",
+   "label": "Lịch sau thay đổi",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancelled_makeup_data",
+   "label": "Bản lưu buổi bù đã hủy",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "read_only": 1,
+   "hidden": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_review_section",
+   "fieldtype": "Section Break",
+   "label": "Đối chiếu hủy đơn",
+   "depends_on": "eval:doc.cancellation_decision",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_decision",
+   "fieldtype": "Data",
+   "label": "Cách xử lý khi hủy",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_review_reason",
+   "fieldtype": "Small Text",
+   "label": "Lý do và căn cứ đối chiếu",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_reviewed_by",
+   "fieldtype": "Link",
+   "options": "User",
+   "label": "Người đối chiếu",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_reviewed_at",
+   "fieldtype": "Datetime",
+   "label": "Thời điểm đối chiếu",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "cancellation_review_data",
+   "fieldtype": "Code",
+   "options": "JSON",
+   "label": "Hồ sơ trước khi hủy (lịch và điểm danh)",
+   "collapsible": 1,
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "grid_page_length": 50,
@@ -208,7 +290,8 @@
    "role": "System Manager",
    "share": 1,
    "submit": 1,
-   "write": 1
+   "write": 1,
+   "cancel": 1
   },
   {
    "cancel": 1,
@@ -240,5 +323,6 @@
  "rows_threshold_for_grid_search": 20,
  "sort_field": "creation",
  "sort_order": "DESC",
- "states": []
+ "states": [],
+ "track_changes": 1
 }

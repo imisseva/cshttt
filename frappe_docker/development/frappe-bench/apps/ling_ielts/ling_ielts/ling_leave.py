@@ -134,6 +134,10 @@ def validate_student_leave(doc, method=None):
     """Kiểm tra BR-LEAVE-05, BR-LEAVE-06 và ghi nhận Submitted At / Processed By / Processed At."""
     now = now_datetime()
     is_new = doc.is_new()
+    # This audit field is written only by the scheduled server task.
+    doc.custom_overdue_notified_at = None if is_new else frappe.db.get_value(
+        doc.doctype, doc.name, "custom_overdue_notified_at"
+    )
 
     if not getattr(doc, "custom_submitted_at", None):
         doc.custom_submitted_at = now

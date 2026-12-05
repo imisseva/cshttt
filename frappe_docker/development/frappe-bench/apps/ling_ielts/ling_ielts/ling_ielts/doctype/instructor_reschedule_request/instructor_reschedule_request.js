@@ -126,6 +126,13 @@ frappe.ui.form.on("Instructor Reschedule Request", {
 
     refresh(frm) {
         ling_set_reschedule_course_query(frm);
+        if (frm.doc.docstatus === 2 && frm.doc.cancellation_decision === "Giữ nguyên lịch và điểm danh") {
+            frm.dashboard.set_headline_alert(__("Đơn đã hủy theo đối chiếu. Lịch, buổi bù và điểm danh vẫn được giữ nguyên."), "yellow");
+        }
+        if (frm.doc.docstatus === 1 && frm.doc.status === "Chấp thuận" &&
+            ["Education Manager", "System Manager"].some(role => frappe.user.has_role(role))) {
+            frm.add_custom_button(__("Đối chiếu và hủy đơn"), () => ling_review_cancellation(frm));
+        }
         if (frm.doc.docstatus === 0) {
             frm.add_custom_button(__("Gợi ý phương án (BR-TCH-03)"), () => {
                 if (!frm.doc.course_schedule) {
@@ -149,3 +156,50 @@ frappe.ui.form.on("Instructor Reschedule Request", {
         }
     }
 });
+
+async function ling_review_cancellation(frm) {
+    const method = "ling_ielts.reschedule_reconciliation.";
+    const { message: report } = await frappe.call({method: method + "inspect_cancellation", args: {name: frm.doc.name}});
+    const esc = value => frappe.utils.escape_html(String(value ?? ""));
+    const warning = report.blockers.length ? report.blockers.map(esc).join("<br>") : __("Chưa phát hiện trở ngại hoàn nguyên tự động.");
+    const schedules = report.schedules.map(s => `<tr><td>${esc(s.name)}</td><td>${esc(s.schedule_date)}</td><td>${esc(s.from_time)}–${esc(s.to_time)}</td><td>${esc(s.instructor)}</td><td>${esc(s.custom_session_status)}</td></tr>`).join("");
+    const attendance = report.attendance.map(a => `${esc(a.name)} — ${esc(a.student)} — ${esc(a.status)} (${esc(a.docstatus)})`).join("<br>") || __("Chưa có điểm danh.");
+    const original = report.original ? `<p><strong>${__("Lịch gốc đã lưu:")}</strong> ${esc(report.original.schedule_date)} | ${esc(report.original.from_time)}–${esc(report.original.to_time)} | ${esc(report.original.instructor)} | ${esc(report.original.room || "Không có phòng")} | ${esc(report.original.custom_session_status)}</p>` : `<p>${__("Chưa có bản sao lịch gốc. Không lấy lịch hiện tại làm lịch gốc; hãy xác minh với hồ sơ và giáo viên.")}</p>`;
+    const fields = [
+        {fieldtype: "HTML", fieldname: "evidence", options: `<div class="alert alert-warning">${warning}</div>${original}
+            <p>${__("Lịch hiện tại (hãy đối chiếu với hồ sơ/giáo viên):")}</p>
+            <div class="table-responsive"><table class="table table-bordered"><thead><tr><th>ID</th><th>Ngày</th><th>Giờ</th><th>Giáo viên</th><th>Trạng thái</th></tr></thead><tbody>${schedules}</tbody></table></div><p>${attendance}</p>
+            <p>${__("Giữ nguyên: chỉ hủy hiệu lực đơn; mọi lịch, buổi bù và điểm danh vẫn được giữ. Khôi phục: chỉ thực hiện khi lịch còn ở tương lai, chưa có điểm danh và không bị thay đổi tiếp.")}</p>`},
+        {fieldtype: "Select", fieldname: "decision", label: __("Cách xử lý"), options: "\nKhôi phục lịch gốc\nGiữ nguyên lịch và điểm danh", reqd: 1},
+        {fieldtype: "Small Text", fieldname: "reason", label: __("Lý do và căn cứ đối chiếu (hồ sơ, người xác nhận...)"), reqd: 1},
+    ];
+    if (report.missing_original) {
+        fields.push({fieldtype: "Section Break", label: __("Lịch gốc đã xác minh — chỉ nhập khi chọn khôi phục"), depends_on: "eval:doc.decision=='Khôi phục lịch gốc'"});
+        for (const [fieldname, fieldtype, label, options] of [
+            ["schedule_date", "Date", "Ngày gốc"], ["from_time", "Time", "Từ giờ gốc"], ["to_time", "Time", "Đến giờ gốc"],
+            ["instructor", "Link", "Giáo viên gốc", "Instructor"], ["room", "Link", "Phòng gốc", "Room"],
+            ["custom_is_online", "Check", "Học online"], ["custom_session_status", "Select", "Trạng thái gốc", "\nĐã xếp\nĐã dạy\nNghỉ - chờ bù\nĐã dời lịch\nDạy bù"]]) {
+            fields.push({fieldname, fieldtype, label: __(label), options,
+                depends_on: "eval:doc.decision=='Khôi phục lịch gốc'"});
+        }
+    }
+    fields.push({fieldtype: "Section Break"}, {fieldtype: "Check", fieldname: "confirmed", label: __("Tôi đã đối chiếu và chịu trách nhiệm về cách xử lý đã chọn"), reqd: 1});
+    const dialog = new frappe.ui.Dialog({title: __("Đối chiếu trước khi hủy đơn"), size: "extra-large", fields,
+        primary_action_label: __("Xác nhận hủy đơn"),
+        async primary_action(data) {
+            const original = {};
+            if (report.missing_original && data.decision === "Khôi phục lịch gốc") {
+                for (const key of ["schedule_date", "from_time", "to_time", "instructor", "room", "custom_is_online", "custom_session_status"]) original[key] = data[key] ?? null;
+            }
+            dialog.disable_primary_action();
+            try {
+                await frappe.call({method: method + "reconcile_and_cancel", args: {name: frm.doc.name, fingerprint: report.fingerprint,
+                    decision: data.decision, reason: data.reason, confirmed: data.confirmed, original: JSON.stringify(original)}, freeze: true});
+                dialog.hide();
+                await frm.reload_doc();
+                frappe.show_alert({message: __("Đã hủy đơn và lưu hồ sơ đối chiếu."), indicator: "green"});
+            } finally { dialog.enable_primary_action(); }
+        }
+    });
+    dialog.show();
+}

@@ -1,0 +1,19 @@
+{
+ "doctype": "Assessment Plan",
+ "custom_fields": [
+  {
+   "doctype": "Custom Field",
+   "dt": "Assessment Plan",
+   "name": "Assessment Plan-custom_ling_assessment_kind",
+   "fieldname": "custom_ling_assessment_kind",
+   "fieldtype": "Select",
+   "label": "Loại đánh giá Ling IELTS",
+   "insert_after": "assessment_name",
+   "module": "Ling Ielts",
+   "options": "\nTuần\nCuối tháng"
+  }
+ ],
+ "property_setters": [],
+ "custom_perms": [],
+ "sync_on_migrate": 1
+}

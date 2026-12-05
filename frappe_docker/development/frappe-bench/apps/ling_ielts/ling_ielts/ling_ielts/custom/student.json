@@ -166,7 +166,7 @@
    "property": "reqd",
    "property_type": "Check",
    "row_name": null,
-   "value": "1"
+   "value": "0"
   },
   {
    "_assign": null,
@@ -328,6 +328,16 @@
    "property_type": "Select",
    "row_name": null,
    "value": "1"
+  },
+  {
+   "name": "Student-date_of_birth-reqd",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "date_of_birth",
+   "property": "reqd",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
   }
  ],
  "sync_on_migrate": 1

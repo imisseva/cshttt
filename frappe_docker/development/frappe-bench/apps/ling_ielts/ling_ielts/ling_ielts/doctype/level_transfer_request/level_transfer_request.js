@@ -5,6 +5,28 @@ frappe.ui.form.on("Level Transfer Request", {
     refresh(frm) {
         // Tự động tính khi mở form
         calculate_additional_fee(frm);
+        if (frm.doc.docstatus === 0) {
+            frm.add_custom_button(__("Kiểm tra điều kiện chuyển cấp"), () => {
+                frm.call({method: "refresh_checks", freeze: true, callback(r) {
+                    if (r.message) {
+                        frm.set_value("remaining_sessions", r.message.remaining_sessions);
+                        frm.set_value("additional_fee", r.message.additional_fee);
+                        frappe.msgprint(__("Đã kiểm tra điểm và số buổi. Hãy lưu yêu cầu."));
+                    }
+                }});
+            });
+        }
+        if (!frm.is_new() && frm.doc.fees_doc) {
+            frm.add_custom_button(__("Mở phiếu phụ thu"), () => frappe.set_route("Form", "Fees", frm.doc.fees_doc));
+        } else if (!frm.is_new() && frm.doc.docstatus === 0 && frm.doc.additional_fee > 0 && frm.doc.status === "Học viên đồng ý") {
+            frm.add_custom_button(__("Tạo phiếu phụ thu"), () => {
+                if (frm.is_dirty()) {
+                    frappe.msgprint(__("Hãy lưu thay đổi trước khi tạo phụ thu."));
+                    return;
+                }
+                frm.call({method: "create_surcharge_invoice", freeze: true, callback: () => frm.reload_doc()});
+            });
+        }
     },
 
     current_student_group(frm) {

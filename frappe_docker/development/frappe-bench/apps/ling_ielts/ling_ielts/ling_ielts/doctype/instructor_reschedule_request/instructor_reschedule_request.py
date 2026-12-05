@@ -10,6 +10,7 @@ from frappe.utils import add_days, get_datetime, get_time, getdate, now_datetime
 
 from ling_ielts.ling_room import get_required_room_type
 from ling_ielts.ling_scheduling import is_available
+from ling_ielts.reschedule_audit import capture_before, capture_after, rollback_schedule
 
 EMERGENCY_THRESHOLD_SECONDS = 24 * 3600
 
@@ -186,6 +187,8 @@ def _generate_candidate_windows(avail_from, avail_to, duration_td):
 
 class InstructorRescheduleRequest(Document):
     def validate(self):
+        from ling_ielts.reschedule_reconciliation import protect_audit
+        protect_audit(self)
         self._sync_course_schedule_details()
         self._validate_instructor_ownership()
         self._update_emergency_flag()
@@ -225,6 +228,7 @@ class InstructorRescheduleRequest(Document):
         if self.status != "Chấp thuận":
             return
 
+        capture_before(self)
         cs = frappe.get_doc("Course Schedule", self.course_schedule)
 
         if self.resolution_type == "Lùi lịch":
@@ -282,9 +286,14 @@ class InstructorRescheduleRequest(Document):
             makeup.insert(ignore_permissions=True)
             self.db_set("makeup_course_schedule", makeup.name)
 
+        capture_after(self)
+
+    def before_cancel(self):
+        from ling_ielts.reschedule_reconciliation import protect_audit
+        protect_audit(self)
+
     def on_cancel(self):
-        if self.makeup_course_schedule and frappe.db.exists("Course Schedule", self.makeup_course_schedule):
-            self.db_set("makeup_course_schedule", None)
+        rollback_schedule(self)
 
     def _sync_course_schedule_details(self):
         if not self.course_schedule:

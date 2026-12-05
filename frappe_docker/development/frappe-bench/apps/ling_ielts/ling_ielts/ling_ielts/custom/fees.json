@@ -212,6 +212,19 @@
    "translatable": 1,
    "unique": 0,
    "width": null
+  },
+  {
+   "doctype": "Custom Field",
+   "dt": "Fees",
+   "name": "Fees-custom_ling_transfer_request",
+   "fieldname": "custom_ling_transfer_request",
+   "fieldtype": "Link",
+   "options": "Level Transfer Request",
+   "label": "Yêu cầu chuyển cấp liên quan",
+   "read_only": 1,
+   "no_copy": 1,
+   "insert_after": "student",
+   "module": "Ling Ielts"
   }
  ],
  "custom_perms": [],
@@ -240,6 +253,16 @@
    "property_type": "Data",
    "row_name": null,
    "value": "[\"naming_series\", \"student\", \"student_name\", \"include_payment\", \"send_payment_request\", \"column_break_4\", \"company\", \"posting_date\", \"posting_time\", \"due_date\", \"set_posting_time\", \"student_details\", \"program_enrollment\", \"program\", \"column_break_16\", \"academic_year\", \"academic_term\", \"section_break_7\", \"fee_structure\", \"fee_schedule\", \"currency\", \"components\", \"section_break_10\", \"amended_from\", \"column_break_11\", \"grand_total\", \"grand_total_in_words\", \"outstanding_amount\", \"custom_discount_amount\", \"custom_discount_reason\", \"custom_discount_applied_by\", \"student_details_tab\", \"contact_email\", \"student_category\", \"column_break_ywbf\", \"student_batch\", \"accounts_tab\", \"account\", \"receivable_account\", \"column_break_39\", \"income_account\", \"accounting_dimensions_section\", \"cost_center\", \"dimension_col_break\", \"print_settings_tab\", \"edit_printing_settings\", \"letter_head\", \"column_break_32\", \"select_print_heading\"]"
+  },
+  {
+   "name": "Fees-income_account-fetch_from",
+   "doctype_or_field": "DocField",
+   "doc_type": "Fees",
+   "field_name": "income_account",
+   "property": "fetch_from",
+   "property_type": "Small Text",
+   "value": "fee_structure.custom_ling_income_account",
+   "module": "Ling Ielts"
   }
  ],
  "sync_on_migrate": 1

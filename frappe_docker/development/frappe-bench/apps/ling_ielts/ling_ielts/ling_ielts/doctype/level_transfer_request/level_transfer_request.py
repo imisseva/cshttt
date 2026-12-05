@@ -5,9 +5,42 @@ import frappe
 from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, today
+from ling_ielts.transfer_checks import refresh_transfer_checks
 
 
 class LevelTransferRequest(Document):
+    @frappe.whitelist()
+    def refresh_checks(self):
+        self.check_permission("write")
+        if self.docstatus != 0:
+            frappe.throw(_("Chỉ kiểm tra lại yêu cầu nháp."))
+        return refresh_transfer_checks(self)
+
+    @frappe.whitelist()
+    def create_surcharge_invoice(self):
+        if self.is_new():
+            frappe.throw(_("Hãy lưu yêu cầu trước khi tạo phụ thu."))
+        self.check_permission("write")
+        if not frappe.has_permission("Fees", "create"):
+            frappe.throw(_("Bạn chưa có quyền lập phiếu học phí."), frappe.PermissionError)
+        frappe.db.sql("SELECT name FROM `tabLevel Transfer Request` WHERE name=%s FOR UPDATE", self.name)
+        self.reload()
+        if self.docstatus != 0 or self.status not in ("Học viên đồng ý", "Đã thanh toán phụ thu"):
+            frappe.throw(_("Chỉ lập phụ thu cho yêu cầu nháp đã được học viên đồng ý."))
+        refresh_transfer_checks(self)
+        if self.fees_doc:
+            fee = frappe.get_doc("Fees", self.fees_doc)
+            if fee.docstatus == 2:
+                frappe.throw(_("Phiếu phụ thu đã hủy. Hãy xử lý yêu cầu trước khi lập lại."))
+            return fee.name
+        if flt(self.additional_fee) <= 0:
+            frappe.throw(_("Yêu cầu này không phát sinh phụ thu."))
+        fee_name = self._create_additional_fee_doc()
+        self.db_set("remaining_sessions", self.remaining_sessions)
+        self.db_set("additional_fee", self.additional_fee)
+        self.db_set("fees_doc", fee_name)
+        return fee_name
+
     def before_validate(self):
         if self.current_student_group and not self.current_program:
             self.current_program = frappe.db.get_value("Student Group", self.current_student_group, "program")
@@ -40,6 +73,9 @@ class LevelTransferRequest(Document):
             self.additional_fee = 0
 
     def before_submit(self):
+        if not set(frappe.get_roles()).intersection({"System Manager", "Education Manager"}):
+            frappe.throw(_("Quản lý giáo dục mới được xác nhận chuyển lớp."), frappe.PermissionError)
+        refresh_transfer_checks(self)
         if self.status == "Học viên từ chối":
             frappe.throw(
                 _("Không thể Submit đề xuất khi học viên đã từ chối chuyển cấp (BR-TR-04).")
@@ -60,11 +96,18 @@ class LevelTransferRequest(Document):
                 )
 
     def on_submit(self):
-        # BR-TR-03: Tạo phiếu Fees phụ thu (nếu additional_fee > 0) và chuyển học viên sang lớp mới
-        if flt(self.additional_fee) > 0 and not self.fees_doc:
-            fee_name = self._create_additional_fee_doc()
-            self.db_set("fees_doc", fee_name)
-
+        # Never move a student merely because a surcharge invoice was created.
+        if flt(self.additional_fee) > 0:
+            if not self.fees_doc:
+                frappe.throw(_("Hãy lập và thanh toán phiếu phụ thu trước khi chuyển lớp (BR-TR-07)."))
+            fee = frappe.get_doc("Fees", self.fees_doc)
+            if (fee.docstatus != 1 or fee.student != self.student
+                    or fee.program != self.new_program
+                    or fee.company != self._get_company()
+                    or getattr(fee, "custom_ling_transfer_request", None) != self.name
+                    or flt(fee.grand_total) < flt(self.additional_fee)
+                    or flt(fee.outstanding_amount) > 0):
+                frappe.throw(_("Phiếu phụ thu phải đúng học viên, cấp mới, đủ số tiền và đã thanh toán hết (BR-TR-07)."))
         self._transfer_student_groups()
         self.db_set("status", "Hoàn tất chuyển lớp")
 
@@ -79,11 +122,14 @@ class LevelTransferRequest(Document):
 
     def _get_company(self):
         company = (
-            frappe.defaults.get_defaults().get("company")
+            self.get("company")
+            or frappe.defaults.get_defaults().get("company")
             or frappe.db.get_single_value("Global Defaults", "default_company")
         )
         if not company:
-            companies = frappe.get_all("Company", pluck="name", limit_page_length=1)
+            companies = frappe.get_all("Company", pluck="name", limit_page_length=2)
+            if len(companies) > 1:
+                frappe.throw(_("Có nhiều Company. Hãy chọn Company thu phụ thu trên yêu cầu chuyển cấp."))
             company = companies[0] if companies else None
         if not company:
             frappe.throw(_("Chưa cấu hình Company mặc định trong hệ thống để tạo phiếu Fees."))
@@ -169,12 +215,13 @@ class LevelTransferRequest(Document):
         return cat.name
 
     def _get_fee_structure(self):
+        receivable = frappe.db.get_value("Company", self._get_company(), "default_receivable_account")
         for filters in (
             {"program": self.new_program, "docstatus": 1},
             {"program": self.current_program, "docstatus": 1},
             {"docstatus": 1},
         ):
-            structures = frappe.get_all("Fee Structure", filters=filters, pluck="name", limit_page_length=1)
+            structures = frappe.get_all("Fee Structure", filters={**filters, "receivable_account": receivable}, pluck="name", limit_page_length=1)
             if structures:
                 return structures[0]
         return None
@@ -189,6 +236,7 @@ class LevelTransferRequest(Document):
         fee = frappe.get_doc(
             {
                 "doctype": "Fees",
+                "custom_ling_transfer_request": self.name,
                 "student": self.student,
                 "company": company,
                 "posting_date": today(),

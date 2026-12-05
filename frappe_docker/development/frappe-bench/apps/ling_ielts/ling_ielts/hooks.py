@@ -53,6 +53,8 @@ add_to_apps_screen = [
 
 # include js in doctype views
 doctype_js = {
+	"Fees": "public/js/fees.js",
+	"Student": "public/js/student.js",
 	"Course Schedule": "public/js/course_schedule.js",
 	"Student Group": "public/js/student_group.js",
 }
@@ -163,7 +165,20 @@ after_migrate = ["ling_ielts.setup_roles.ensure_ling_roles_and_profiles"]
 # ---------------
 # Hook on document methods and events
 
+override_doctype_class = {
+    "Student Leave Application": "ling_ielts.student_leave.LingStudentLeaveApplication"
+}
+
+has_permission = {
+    "Student Leave Application": "ling_ielts.leave_permissions.has_permission"
+}
+permission_query_conditions = {
+    "Student Leave Application": "ling_ielts.leave_permissions.query_conditions"
+}
+
 doc_events = {
+    "Student": {"before_validate": "ling_ielts.student_guardian.validate_guardian_by_age"},
+    "Student Attendance": {"validate": "ling_ielts.student_leave.guard_attendance"},
 	"Course Schedule": {
 		"validate": [
 			"ling_ielts.ling_scheduling.validate_course_schedule",
@@ -178,13 +193,17 @@ doc_events = {
 	},
 	"Student Leave Application": {
 		"before_insert": "ling_ielts.ling_leave.before_insert_student_leave",
-		"before_validate": "ling_ielts.ling_leave.validate_student_leave",
+		"before_validate": ["ling_ielts.leave_permissions.validate_access", "ling_ielts.ling_leave.validate_student_leave"],
 		"before_submit": "ling_ielts.ling_leave.before_submit_student_leave",
 	},
 }
 
 # Scheduled Tasks
 # ---------------
+
+scheduler_events = {
+    "cron": {"*/5 * * * *": ["ling_ielts.tasks.notify_overdue_leave_requests"]}
+}
 
 # scheduler_events = {
 # 	"all": [
