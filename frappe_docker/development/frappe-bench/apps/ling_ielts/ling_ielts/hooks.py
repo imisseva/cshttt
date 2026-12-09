@@ -202,8 +202,23 @@ doc_events = {
 # ---------------
 
 scheduler_events = {
-    "cron": {"*/5 * * * *": ["ling_ielts.tasks.notify_overdue_leave_requests"]}
+    "cron": {
+        "*/5 * * * *": ["ling_ielts.tasks.notify_overdue_leave_requests"],
+        "* * * * *": ["ling_ielts.ai.agent.expire_turns", "ling_ielts.ai.reports.expire_stale_reports"],
+        "0 6 1 * *": ["ling_ielts.ai.reports.scheduled_reports"],
+    }
 }
+
+has_permission.update({
+    "Ling AI Chat Session": "ling_ielts.ai.security.has_permission",
+    "Ling AI Chat Message": "ling_ielts.ai.security.has_permission",
+    "Ling AI Progress Report": "ling_ielts.ai.security.has_permission",
+})
+permission_query_conditions.update({
+    "Ling AI Chat Session": "ling_ielts.ai.security.query_conditions",
+    "Ling AI Chat Message": "ling_ielts.ai.security.message_query_conditions",
+    "Ling AI Progress Report": "ling_ielts.ai.security.report_query_conditions",
+})
 
 # scheduler_events = {
 # 	"all": [

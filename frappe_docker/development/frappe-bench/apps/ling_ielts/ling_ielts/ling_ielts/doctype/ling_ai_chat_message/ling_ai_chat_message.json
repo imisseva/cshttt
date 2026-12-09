@@ -1,0 +1,123 @@
+{
+ "doctype": "DocType",
+ "name": "Ling AI Chat Message",
+ "module": "Ling Ielts",
+ "autoname": "hash",
+ "engine": "InnoDB",
+ "field_order": [
+  "session",
+  "turn_id",
+  "sequence",
+  "kind",
+  "payload",
+  "sources"
+ ],
+ "fields": [
+  {
+   "fieldname": "session",
+   "fieldtype": "Link",
+   "label": "Session",
+   "options": "Ling AI Chat Session",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "turn_id",
+   "fieldtype": "Data",
+   "label": "Turn Id",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "search_index": 1
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Sequence",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "kind",
+   "fieldtype": "Data",
+   "label": "Kind",
+   "reqd": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "payload",
+   "fieldtype": "Code",
+   "label": "Payload",
+   "options": "JSON",
+   "permlevel": 1,
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "sources",
+   "fieldtype": "Code",
+   "label": "Sources",
+   "options": "JSON",
+   "permlevel": 1,
+   "read_only": 1,
+   "no_copy": 1
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Academics User",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Instructor",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Student",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Guardian",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  }
+ ],
+ "track_changes": 0,
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}
