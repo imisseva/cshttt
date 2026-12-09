@@ -1,0 +1,367 @@
+Student,Học viên
+Students,Học viên
+Student Name,Tên học viên
+Student Details,Thông tin học viên
+Student Applicant,Hồ sơ đăng ký học
+Student Category,Nhóm học viên
+Student Batch,Khóa học
+Student Email,Email học viên
+Student Email Address,Email học viên
+Student Mobile Number,Số điện thoại học viên
+Instructor,Giáo viên
+Instructors,Giáo viên
+Instructor Name,Tên giáo viên
+Instructor Type,Loại giáo viên
+Instructor Log,Nhật ký giảng dạy
+Teaching Levels,Các cấp độ có thể giảng dạy
+Guardian,Người giám hộ
+Guardians,Người giám hộ
+Guardian Name,Tên người giám hộ
+Guardian Details,Thông tin người giám hộ
+Relation,Quan hệ
+Relations,Quan hệ gia đình
+Sibling Details,Thông tin anh chị em
+Siblings,Anh chị em
+Student Group,Lớp học
+Student Group Name,Tên lớp học
+Group Based on,Phân lớp theo
+Max Strength,Sĩ số tối đa
+Get Students,Lấy danh sách học viên
+Program,Cấp độ IELTS
+Program Name,Tên cấp độ IELTS
+Program Abbreviation,Tên viết tắt cấp độ
+Program Enrollment,Ghi danh khóa học
+Enrollment Date,Ngày ghi danh
+Enrolled courses,Các môn đã ghi danh
+Course,Môn học
+Courses,Các môn học
+Course Name,Tên môn học
+Course Schedule,Lịch buổi học
+Class Schedule Color,Màu hiển thị trên lịch
+Schedule,Lịch
+Schedule Date,Ngày học
+From Time,Giờ bắt đầu
+To Time,Giờ kết thúc
+Start Time,Giờ bắt đầu
+End Time,Giờ kết thúc
+Is Online,Học trực tuyến
+Online Meeting Link,Liên kết phòng học trực tuyến
+Session Status,Trạng thái buổi học
+Room,Phòng học
+Room Name,Tên phòng học
+Room Number,Số phòng
+Room Type,Loại phòng
+Required Room Type,Loại phòng yêu cầu
+Seating Capacity,Số chỗ ngồi
+Academic Year,Năm học
+Academic Term,Học kỳ
+Term Name,Tên học kỳ
+Year Start Date,Ngày bắt đầu năm học
+Year End Date,Ngày kết thúc năm học
+Term Start Date,Ngày bắt đầu học kỳ
+Term End Date,Ngày kết thúc học kỳ
+Batch,Khóa học
+School House,Nhóm sinh hoạt
+Boarding Student,Học viên nội trú
+Assessment,Kiểm tra đánh giá
+Assessment Plan,Kế hoạch kiểm tra
+Assessment Name,Tên bài kiểm tra
+Assessment Group,Nhóm kiểm tra
+Assessment Criteria,Tiêu chí đánh giá
+Assessment Result,Kết quả kiểm tra
+Assessment Results,Các kết quả kiểm tra
+Grading Scale,Thang xếp loại
+Default Grading Scale,Thang xếp loại mặc định
+Maximum Assessment Score,Điểm tối đa của bài kiểm tra
+Maximum Score,Điểm tối đa
+Total Score,Tổng điểm
+Score,Điểm số
+Grade,Xếp loại
+Result,Kết quả
+Evaluate,Chấm điểm
+Examiner,Giáo viên chấm bài
+Examiner Name,Tên giáo viên chấm bài
+Supervisor,Người giám sát
+Supervisor Name,Tên người giám sát
+Summary,Tóm tắt
+Comment,Nhận xét
+Student Attendance,Điểm danh học viên
+Student Attendance Tool,Công cụ điểm danh
+Attendance Based On,Điểm danh theo
+Present,Có mặt
+Absent,Vắng mặt
+Leave,Nghỉ có phép
+Leave Application,Đơn xin nghỉ
+Student Leave Application,Đơn xin nghỉ học viên
+Mark as Present,Ghi nhận có mặt
+Leave Status,Trạng thái đơn nghỉ
+Total Leave Days,Tổng số ngày nghỉ
+Submitted At,Thời điểm gửi
+Processed By,Người xử lý
+Processed At,Thời điểm xử lý
+Reason,Lý do
+IELTS Placement Test,Bài kiểm tra đầu vào IELTS
+Instructor Availability,Lịch rảnh giáo viên
+Instructor Reschedule Request,Đề nghị đổi lịch giáo viên
+Level Transfer Request,Đề xuất chuyển cấp độ
+Listening,Kỹ năng nghe
+Reading,Kỹ năng đọc
+Writing,Kỹ năng viết
+Speaking,Kỹ năng nói
+Fees,Phiếu học phí
+Fee Structure,Biểu phí
+Fee Schedule,Kế hoạch thu học phí
+Fee Category,Loại khoản thu
+Components,Các khoản thu
+Amount,Số tiền
+Total Amount,Tổng số tiền
+Grand Total,Tổng tiền thanh toán
+In Words,Số tiền bằng chữ
+Outstanding Amount,Số tiền còn phải thu
+Discount Amount,Số tiền giảm
+Discount Reason,Lý do giảm học phí
+Discount Applied By,Người áp dụng giảm học phí
+Payment Entry,Phiếu thu / chi
+Sales Invoice,Hóa đơn bán hàng
+Payment Request,Yêu cầu thanh toán
+Send Payment Request,Gửi yêu cầu thanh toán
+Due Date,Hạn thanh toán
+Paid,Đã thanh toán
+Unpaid,Chưa thanh toán
+Partly Paid,Đã thanh toán một phần
+Overdue,Quá hạn
+Posting Date,Ngày ghi sổ
+Posting Time,Giờ ghi sổ
+Edit Posting Date and Time,Chỉnh sửa ngày và giờ ghi sổ
+Institution,Đơn vị đào tạo
+Company,Đơn vị kế toán
+Accounts,Tài khoản kế toán
+Accounting,Kế toán
+Receivable Account,Tài khoản phải thu
+Income Account,Tài khoản doanh thu
+Accounting Dimensions,Chiều phân tích kế toán
+Cost Center,Trung tâm chi phí
+Customer,Khách hàng
+Customer Group,Nhóm khách hàng
+Customer Details,Thông tin thanh toán
+User,Tài khoản
+Users,Tài khoản
+User ID,Tài khoản đăng nhập
+Username,Tên đăng nhập
+User Type,Loại tài khoản
+User Details,Thông tin tài khoản
+Full Name,Họ và tên
+First Name,Tên
+Middle Name,Tên đệm
+Last Name,Họ
+Basic Info,Thông tin cơ bản
+Language,Ngôn ngữ
+Time Zone,Múi giờ
+Role,Vai trò
+Roles,Các vai trò
+Role Profile,Nhóm vai trò
+Role Profiles,Các nhóm vai trò
+Roles & Permissions,Vai trò và phân quyền
+User Permission,Giới hạn dữ liệu theo tài khoản
+System Manager,Quản trị hệ thống
+Education Manager,Quản lý đào tạo
+Academics User,Nhân viên đào tạo
+Accounts User,Nhân viên kế toán
+Accounts Manager,Quản lý kế toán
+Settings,Cài đặt
+My Settings,Cài đặt tài khoản
+My Profile,Hồ sơ của tôi
+Log out,Đăng xuất
+Logout,Đăng xuất
+Search,Tìm kiếm
+Search Bar,Thanh tìm kiếm
+Notification,Thông báo
+Notifications,Thông báo
+Sidebar,Thanh điều hướng
+Sidebar Menu,Menu điều hướng
+Collapse sidebar,Thu gọn thanh điều hướng
+User Menu,Menu tài khoản
+List,Danh sách
+List View,Dạng danh sách
+Report,Báo cáo
+Report View,Dạng báo cáo
+Calendar,Lịch
+Calendar View,Dạng lịch
+Filter,Lọc
+Filters,Bộ lọc
+Add Filter,Thêm điều kiện lọc
+Clear Filters,Xóa bộ lọc
+Clear all filters,Xóa tất cả bộ lọc
+Sort By,Sắp xếp theo
+Created On,Ngày tạo
+Last Updated On,Ngày cập nhật
+Last Modified,Chỉnh sửa lần cuối
+Modified By,Người chỉnh sửa
+Last Edited By,Người chỉnh sửa gần nhất
+Created By,Người tạo
+Ascending,Tăng dần
+Descending,Giảm dần
+ID,Mã
+Name,Tên
+Status,Trạng thái
+Enabled,Đang hoạt động
+Disabled,Ngừng hoạt động
+Active,Đang hoạt động
+Inactive,Ngừng hoạt động
+Draft,Bản nháp
+Submitted,Đã xác nhận
+Cancelled,Đã hủy
+Pending,Chờ xử lý
+Approved,Đã duyệt
+Rejected,Đã từ chối
+Open,Đang mở
+Closed,Đã đóng
+Save,Lưu
+Submit,Xác nhận
+Cancel,Hủy
+Close,Đóng
+Discard,Bỏ thay đổi
+Delete,Xóa
+Edit,Chỉnh sửa
+Add,Thêm
+New,Tạo mới
+Update,Cập nhật
+Refresh,Làm mới
+Actions,Thao tác
+Menu,Thao tác
+Duplicate,Tạo bản sao
+Rename,Đổi tên mã
+Amend,Tạo bản điều chỉnh
+Amended From,Điều chỉnh từ
+Print,In
+Print Settings,Cài đặt in
+Printing Settings,Tùy chọn in
+Print Heading,Tiêu đề bản in
+Letter Head,Đầu trang in
+Download,Tải xuống
+Export,Xuất dữ liệu
+Import,Nhập dữ liệu
+Show More,Xem thêm
+Show Less,Thu gọn
+Show All,Xem tất cả
+Select All,Chọn tất cả
+Clear,Xóa lựa chọn
+Reset,Đặt lại
+Apply,Áp dụng
+Yes,Có
+No,Không
+All,Tất cả
+None,Không có
+Add Row,Thêm dòng
+Add Multiple,Thêm nhiều dòng
+Delete Row,Xóa dòng
+Insert Above,Chèn dòng phía trên
+Insert Below,Chèn dòng phía dưới
+Go to List,Mở danh sách
+Back,Quay lại
+Next,Tiếp theo
+Previous,Trước đó
+More,Thêm
+Help,Trợ giúp
+Details,Thông tin chi tiết
+Description,Mô tả
+Personal Details,Thông tin cá nhân
+Connections,Liên kết
+Joining Date,Ngày nhập học
+Date of Birth,Ngày sinh
+Birth Date,Ngày sinh
+Blood Group,Nhóm máu
+Gender,Giới tính
+Nationality,Quốc tịch
+Female,Nữ
+Male,Nam
+Other,Khác
+Phone,Điện thoại
+Mobile No,Số điện thoại di động
+Address,Địa chỉ
+Address Line 1,Địa chỉ dòng 1
+Address Line 2,Địa chỉ dòng 2
+Pincode,Mã bưu chính
+City,Thành phố
+State,Tỉnh / Thành
+Country,Quốc gia
+Department,Bộ phận
+Employee,Nhân viên
+Exit,Thông tin ngừng học
+Date of Leaving,Ngày ngừng học
+Leaving Certificate Number,Số giấy xác nhận ngừng học
+Reason For Leaving,Lý do ngừng học
+Topics,Các chủ đề
+Date,Ngày
+From Date,Từ ngày
+To Date,Đến ngày
+Naming Series,Quy tắc tạo mã
+Series,Dãy mã
+Comments,Bình luận
+Activity,Lịch sử thao tác
+Timeline,Lịch sử
+Attachments,Tệp đính kèm
+Attach,Đính kèm
+Assign,Phân công
+Assigned To,Người được phân công
+Assign To,Phân công cho
+Tags,Nhãn
+Share,Chia sẻ
+Shared With,Đã chia sẻ với
+Add a comment,Thêm bình luận
+No records found,Không tìm thấy bản ghi
+Nothing to show,Chưa có dữ liệu
+Loading...,Đang tải...
+Not Saved,Chưa lưu
+Saved,Đã lưu
+Mandatory,Bắt buộc
+Read,Đọc
+Write,Chỉnh sửa
+Create,Tạo mới
+Select,Chọn
+Read Only,Chỉ đọc
+Permission,Quyền truy cập
+Permissions,Phân quyền
+Insufficient Permission,Không đủ quyền truy cập
+Not Permitted,Không được phép
+Message,Thông báo
+Warning,Cảnh báo
+Error,Lỗi
+Success,Thành công
+Add {0},Thêm {0}
+New {0},Tạo {0} mới
+Edit {0},Chỉnh sửa {0}
+View {0},Xem {0}
+Go to {0} List,Mở danh sách {0}
+Select {0},Chọn {0}
+Add Student,Thêm học viên
+Add User,Thêm tài khoản
+Add Instructor,Thêm giáo viên
+Add Student Group,Thêm lớp học
+Add Course Schedule,Thêm lịch buổi học
+Add Assessment Result,Thêm kết quả kiểm tra
+Add Assessment Plan,Thêm kế hoạch kiểm tra
+Tài khoản (User),Tài khoản
+Nhóm quyền (Role Profile),Nhóm vai trò
+Phân quyền DocType,Phân quyền chứng từ
+Test đầu vào IELTS,Kiểm tra đầu vào IELTS
+Workspace,Không gian làm việc
+Education Settings,Cài đặt đào tạo
+List Settings,Cài đặt danh sách
+Customize,Tùy chỉnh
+Customize Form,Tùy chỉnh biểu mẫu
+Customize List,Tùy chỉnh danh sách
+Save View,Lưu kiểu hiển thị
+Reset View,Đặt lại kiểu hiển thị
+Edit Filters,Chỉnh sửa bộ lọc
+Set as Default,Đặt làm mặc định
+Document Follow,Theo dõi chứng từ
+Desk Settings,Cài đặt không gian làm việc
+Navigation Settings,Cài đặt điều hướng
+Form Settings,Cài đặt biểu mẫu
+Report Settings,Cài đặt báo cáo
+More Information,Thông tin bổ sung
+Default Workspace,Không gian làm việc mặc định
+Default App,Ứng dụng mặc định
+Last Login,Đăng nhập gần nhất
+Last Active,Hoạt động gần nhất

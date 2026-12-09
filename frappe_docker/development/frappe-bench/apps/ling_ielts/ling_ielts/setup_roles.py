@@ -7,11 +7,9 @@ LING_ROLE_PROFILES = {
         "Academics User",
         "Accounts Manager",
         "Accounts User",
-        "System Manager",
     ],
     "Ling IELTS - Giáo viên": [
         "Instructor",
-        "Academics User",
     ],
     "Ling IELTS - Học viên": [
         "Student",
@@ -23,7 +21,7 @@ LING_ROLE_PROFILES = {
 
 MANAGER_DOC_PERMS = [
     ("User", {"read": 1, "write": 1, "create": 1}),
-    ("Role Profile", {"read": 1, "write": 1, "create": 1}),
+    ("Role Profile", {"read": 1}),
     ("Role", {"read": 1}),
     ("User Permission", {"read": 1, "write": 1, "create": 1, "delete": 1}),
 ]
@@ -31,6 +29,8 @@ MANAGER_DOC_PERMS = [
 
 def ensure_ling_roles_and_profiles():
     """Tạo sẵn 4 Role Profile của Ling IELTS và cấp quyền quản lý User cho Education Manager."""
+    from ling_ielts.role_setup import apply_role_permissions, narrow_teacher_roles
+    apply_role_permissions()
     for profile_name, role_names in LING_ROLE_PROFILES.items():
         valid_roles = [r for r in role_names if frappe.db.exists("Role", r)]
         if not frappe.db.exists("Role Profile", profile_name):
@@ -42,6 +42,11 @@ def ensure_ling_roles_and_profiles():
                 }
             )
             doc.insert(ignore_permissions=True)
+        else:
+            doc = frappe.get_doc("Role Profile", profile_name)
+            if {row.role for row in doc.roles} != set(valid_roles):
+                doc.set("roles", [{"role": role} for role in valid_roles])
+                doc.save(ignore_permissions=True)
 
     for dt, perms in MANAGER_DOC_PERMS:
         if not frappe.db.exists("Role", "Education Manager") or not frappe.db.exists("DocType", dt):
@@ -63,3 +68,5 @@ def ensure_ling_roles_and_profiles():
                 }
             )
             perm_doc.insert(ignore_permissions=True)
+
+    narrow_teacher_roles()

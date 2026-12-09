@@ -20,6 +20,9 @@ def has_permission(doc, user=None, permission_type=None, ptype=None, **kwargs):
         return True
     if action in ("read", "select", "print", "report", "export") and roles.intersection({"System Manager", "Education Manager"}):
         return True
+    if "Guardian" in roles and action in ("read", "select", "print", "report"):
+        from education.education.api import is_guardian_of
+        return bool(is_guardian_of(doc.student, user))
     if action in ("read", "select", "create", "print") and doc.student in own_students(user):
         return True
     return False
@@ -39,6 +42,8 @@ def query_conditions(user=None):
     employee_match = " OR e.user_id={u}".format(u=esc) if employee_join else ""
     return """(
         student IN (SELECT name FROM `tabStudent` WHERE `user`={u} OR student_email_id={u})
+        OR student IN (SELECT parent FROM `tabStudent Guardian` WHERE parenttype='Student' AND guardian IN
+            (SELECT name FROM `tabGuardian` WHERE `user`={u}))
         OR course_schedule IN (
             SELECT cs.name FROM `tabCourse Schedule` cs JOIN `tabInstructor` i ON i.name=cs.instructor
             {employee_join} WHERE i.custom_email={u}{employee_match})

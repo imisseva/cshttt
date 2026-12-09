@@ -16,7 +16,7 @@ add_to_apps_screen = [
 		"name": "ling_ielts",
 		"logo": "/assets/ling_ielts/ling-logo.svg",
 		"title": "Ling IELTS",
-		"route": "/desk/ling-ielts",
+		"route": "/desk/ling-ielts/ling-overview",
 		"has_permission": "ling_ielts.api.permission.has_app_permission",
 	}
 ]
@@ -34,8 +34,8 @@ add_to_apps_screen = [
 # ------------------
 
 # include js, css files in header of desk.html
-# app_include_css = "/assets/ling_ielts/css/ling_ielts.css"
-# app_include_js = "/assets/ling_ielts/js/ling_ielts.js"
+app_include_css = ["ling_ui.bundle.css"]
+app_include_js = ["ling_ui.bundle.js"]
 
 # include js, css files in header of web template
 # web_include_css = "/assets/ling_ielts/css/ling_ielts.css"
@@ -102,7 +102,11 @@ doctype_js = {
 
 # before_install = "ling_ielts.install.before_install"
 # after_install = "ling_ielts.install.after_install"
-after_migrate = ["ling_ielts.setup_roles.ensure_ling_roles_and_profiles"]
+after_migrate = [
+    "ling_ielts.setup_roles.ensure_ling_roles_and_profiles",
+    "ling_ielts.localization.enable_vietnamese_once",
+]
+boot_session = "ling_ielts.role_ui.boot_session"
 
 # Uninstallation
 # ------------
@@ -219,6 +223,29 @@ permission_query_conditions.update({
     "Ling AI Chat Message": "ling_ielts.ai.security.message_query_conditions",
     "Ling AI Progress Report": "ling_ielts.ai.security.report_query_conditions",
 })
+
+# Add restrictive hooks alongside native controllers; native hooks still run.
+for _dt in (
+    "User", "Role", "Role Profile", "User Permission", "Custom DocPerm", "DocPerm",
+    "Student", "Guardian", "Instructor", "Student Group", "Course Schedule", "Program Enrollment",
+    "Student Attendance", "Assessment Plan", "Assessment Result", "Fees", "Instructor Availability",
+    "IELTS Placement Test", "Level Transfer Request", "Instructor Reschedule Request",
+):
+    has_permission[_dt] = "ling_ielts.role_access.has_permission"
+    permission_query_conditions[_dt] = "ling_ielts.role_access.query_conditions"
+
+for _dt in ("Program", "Course", "Room"):
+    has_permission[_dt] = "ling_ielts.role_access.has_permission"
+
+for _dt in ("User", "Role Profile", "Instructor Availability", "IELTS Placement Test", "Level Transfer Request",
+            "Instructor Reschedule Request", "Assessment Plan", "Assessment Result", "Student Attendance"):
+    doc_events.setdefault(_dt, {}).setdefault("before_validate", [])
+    doc_events[_dt]["before_validate"].append("ling_ielts.role_access.validate_actor_changes")
+
+override_whitelisted_methods = {
+    "education.education.doctype.student_attendance_tool.student_attendance_tool.get_student_attendance_records":
+        "ling_ielts.role_access.attendance_records",
+}
 
 # scheduler_events = {
 # 	"all": [
