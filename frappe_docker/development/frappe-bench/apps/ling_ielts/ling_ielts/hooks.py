@@ -75,9 +75,10 @@ doctype_js = {
 # home_page = "login"
 
 # website user home page (by Role)
-# role_home_page = {
-# 	"Role": "home_page"
-# }
+role_home_page = {
+	"Student": "ling-portal",
+	"Guardian": "ling-portal",
+}
 
 # Generators
 # ----------
@@ -187,7 +188,9 @@ doc_events = {
 		"validate": [
 			"ling_ielts.ling_scheduling.validate_course_schedule",
 			"ling_ielts.ling_room.validate_course_schedule_room",
-		]
+		],
+		"on_update": "ling_ielts.ling_online.on_course_schedule_update",
+		"on_trash": "ling_ielts.ling_online.on_course_schedule_trash",
 	},
 	"Fees": {
 		"validate": "ling_ielts.ling_fees.validate_fees_discount"

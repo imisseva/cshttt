@@ -70,3 +70,7 @@ def ensure_ling_roles_and_profiles():
             perm_doc.insert(ignore_permissions=True)
 
     narrow_teacher_roles()
+
+    for portal_role in ("Student", "Guardian"):
+        if frappe.db.exists("Role", portal_role):
+            frappe.db.set_value("Role", portal_role, "home_page", "ling-portal")

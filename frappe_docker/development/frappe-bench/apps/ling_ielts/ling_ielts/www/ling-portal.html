@@ -1,0 +1,2015 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>{{ title or "Ling IELTS Portal" }}</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --sidebar-bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-subtle: #f8fafc;
+      --text: #0f172a;
+      --text-secondary: #475569;
+      --border: #e2e8f0;
+      --border-strong: #cbd5e1;
+      --primary: #1d4ed8;
+      --primary-hover: #1e40af;
+      --primary-soft: #eff6ff;
+      --accent-gold: #fbbf24;
+      --success: #047857;
+      --success-bg: #ecfdf5;
+      --warn: #b45309;
+      --warn-bg: #fffbeb;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --radius-card: 12px;
+      --radius-ctrl: 8px;
+      --sidebar-w: 256px;
+    }
+
+    * { box-sizing: border-box; }
+
+    ::selection {
+      background: #dbeafe;
+      color: var(--text);
+    }
+
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      font-size: 14px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .tabular {
+      font-variant-numeric: tabular-nums;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+
+    /* Layout shell */
+    .app-shell {
+      display: flex;
+      min-height: 100vh;
+    }
+
+    .sidebar {
+      width: var(--sidebar-w);
+      flex-shrink: 0;
+      background: var(--sidebar-bg);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+      z-index: 30;
+    }
+
+    .sidebar-brand {
+      padding: 18px 18px 14px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .sidebar-brand img {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .role-pill {
+      display: inline-block;
+      margin-top: 2px;
+      padding: 1px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 600;
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .sidebar-student {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .student-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-ctrl);
+      padding: 10px 12px;
+    }
+
+    .student-box-label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+      display: block;
+    }
+
+    .student-box-name {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .student-box-id {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 1px;
+    }
+
+    .sidebar-nav {
+      padding: 12px 10px;
+      flex: 1;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      font-family: inherit;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background-color 160ms ease, color 160ms ease, border-color 160ms ease;
+    }
+
+    .nav-btn:hover {
+      background: #eef2f7;
+      color: var(--text);
+    }
+
+    .nav-btn.active {
+      background: var(--surface);
+      color: var(--primary);
+      border-color: var(--border);
+    }
+
+    .nav-btn svg {
+      width: 18px;
+      height: 18px;
+      flex-shrink: 0;
+    }
+
+    .nav-label {
+      flex: 1;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .nav-count {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: #e2e8f0;
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .nav-btn.active .nav-count {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    .nav-count.is-alert {
+      background: var(--danger-bg);
+      color: var(--danger);
+    }
+
+    .nav-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 6px 4px;
+    }
+
+    /* Slide-out Notification Panel (giống SidebarPanel của Desk) */
+    .notif-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.2);
+      z-index: 26;
+    }
+    .notif-backdrop.open { display: block; }
+
+    .notif-panel {
+      position: fixed;
+      top: 0;
+      left: var(--sidebar-w);
+      width: 380px;
+      max-width: calc(100vw - var(--sidebar-w));
+      height: 100vh;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      box-shadow: 12px 0 28px rgba(15, 23, 42, 0.08);
+      z-index: 28;
+      display: flex;
+      flex-direction: column;
+      transform: translateX(-16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+    .notif-panel.open {
+      transform: translateX(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .notif-header {
+      padding: 16px 18px 12px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .notif-title {
+      margin: 0;
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .notif-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      width: 30px;
+      height: 30px;
+      border-radius: 6px;
+      border: 1px solid transparent;
+      background: transparent;
+      color: var(--text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .icon-btn:hover { background: #f1f5f9; color: var(--text); }
+
+    .notif-toolbar {
+      padding: 10px 18px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--surface-subtle);
+    }
+
+    .notif-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 6px 0;
+    }
+
+    .notif-item {
+      width: 100%;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 12px 18px;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      text-align: left;
+      font-family: inherit;
+      cursor: pointer;
+      transition: background-color 140ms ease;
+    }
+    .notif-item:last-child { border-bottom: none; }
+    .notif-item:hover { background: #f8fafc; }
+    .notif-item.is-unread { background: #f8fbff; }
+    .notif-item.is-unread:hover { background: #eff6ff; }
+
+    .notif-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 999px;
+      margin-top: 6px;
+      flex-shrink: 0;
+      background: transparent;
+    }
+    .notif-item.is-unread .notif-dot { background: var(--primary); }
+
+    .notif-item-content {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .notif-item-subject {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text);
+      line-height: 1.4;
+    }
+    .notif-item.is-unread .notif-item-subject { font-weight: 700; }
+
+    .notif-item-desc {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+      line-height: 1.45;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    .notif-item-meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 6px;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+
+    .sidebar-footer {
+      padding: 12px 14px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .user-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    .avatar {
+      width: 32px;
+      height: 32px;
+      border-radius: 999px;
+      background: var(--primary);
+      color: #ffffff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+
+    .user-text {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .user-fullname {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .user-email {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .footer-actions {
+      display: flex;
+      gap: 8px;
+    }
+
+    /* Main workspace */
+    .main-wrap {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .mobile-bar {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .mobile-brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .mobile-brand img {
+      width: 26px;
+      height: 26px;
+      border-radius: 6px;
+    }
+
+    .sidebar-backdrop {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.4);
+      z-index: 25;
+    }
+
+    main {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 24px 48px;
+    }
+
+    .page-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .page-title {
+      margin: 0;
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    .page-subtitle {
+      margin: 3px 0 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .header-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* Buttons & Controls */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 14px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      text-decoration: none;
+      transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .btn:hover:not(:disabled) { background: #f8fafc; }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--primary-hover);
+      border-color: var(--primary-hover);
+    }
+
+    .btn-sm { padding: 6px 11px; font-size: 12.5px; }
+    .btn-block { width: 100%; }
+
+    select, textarea {
+      font: inherit;
+      padding: 8px 10px;
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-ctrl);
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    select { width: 100%; font-size: 13px; font-weight: 500; }
+
+    /* Cards & Grids */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 18px 20px;
+      margin-bottom: 18px;
+    }
+
+    .card-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 14px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .link-btn {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--primary);
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .link-btn:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+    /* Alert */
+    .alert {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 16px;
+      border-radius: var(--radius-card);
+      border: 1px solid var(--border);
+      margin-bottom: 18px;
+      font-size: 13.5px;
+      font-weight: 500;
+    }
+    .alert.is-error { background: var(--danger-bg); border-color: #fecaca; color: var(--danger); }
+    .alert.is-info { background: var(--primary-soft); border-color: #bfdbfe; color: var(--primary-hover); }
+    .alert.is-ok { background: var(--success-bg); border-color: #a7f3d0; color: var(--success); }
+
+    /* Next session spotlight */
+    .spotlight {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 20px 22px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .spotlight-main {
+      min-width: 240px;
+      flex: 1;
+    }
+
+    .spotlight-title {
+      margin: 0 0 6px;
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--text);
+    }
+
+    .spotlight-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px 16px;
+      font-size: 13.5px;
+      color: var(--text-secondary);
+    }
+
+    .meta-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .meta-item svg {
+      width: 15px;
+      height: 15px;
+      color: var(--text-secondary);
+      flex-shrink: 0;
+    }
+
+    .spotlight-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    /* KPI row */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 15px 18px;
+    }
+
+    .stat-label {
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+    }
+
+    .stat-value {
+      font-size: 22px;
+      font-weight: 700;
+      margin-top: 6px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      letter-spacing: -0.02em;
+    }
+
+    .stat-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    .overview-grid {
+      display: grid;
+      grid-template-columns: 1.35fr 1fr;
+      gap: 18px;
+      align-items: start;
+    }
+
+    .list-stack {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .list-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 11px 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .list-item:first-child { padding-top: 0; }
+    .list-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+    .list-item-title {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--text);
+    }
+    .list-item-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* Segmented filter */
+    .seg-group {
+      display: inline-flex;
+      background: var(--bg);
+      padding: 3px;
+      border-radius: var(--radius-ctrl);
+      border: 1px solid var(--border);
+      gap: 2px;
+    }
+
+    .seg-btn {
+      padding: 5px 11px;
+      border-radius: 6px;
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      font: inherit;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .seg-btn.active {
+      background: var(--surface);
+      color: var(--text);
+    }
+
+    /* Tables */
+    .table-wrap { overflow-x: auto; }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+    }
+    th, td {
+      text-align: left;
+      padding: 11px 12px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+    th {
+      color: var(--text-secondary);
+      font-weight: 600;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover td { background: #f8fafc; }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 12px;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .badge-ok { background: var(--success-bg); color: var(--success); }
+    .badge-warn { background: var(--warn-bg); color: var(--warn); }
+    .badge-danger { background: var(--danger-bg); color: var(--danger); }
+    .badge-info { background: var(--primary-soft); color: var(--primary); }
+    .badge-neutral { background: #f1f5f9; color: var(--text-secondary); }
+
+    /* Progress bar */
+    .progress-track {
+      width: 100%;
+      height: 8px;
+      background: #e2e8f0;
+      border-radius: 999px;
+      overflow: hidden;
+      margin: 10px 0 8px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: var(--primary);
+      border-radius: 999px;
+      transition: width 240ms ease;
+    }
+
+    /* Empty & Skeleton states */
+    .empty {
+      color: var(--text-secondary);
+      text-align: center;
+      padding: 28px 16px;
+      font-size: 13.5px;
+    }
+
+    .skeleton-line {
+      height: 14px;
+      border-radius: 6px;
+      background: linear-gradient(90deg, #e2e8f0 25%, #f1f5f9 50%, #e2e8f0 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.2s infinite linear;
+    }
+    @keyframes shimmer {
+      from { background-position: 200% 0; }
+      to { background-position: -200% 0; }
+    }
+
+    /* Dialog */
+    dialog {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 22px;
+      max-width: 460px;
+      width: 92%;
+      color: var(--text);
+    }
+    dialog::backdrop { background: rgba(15, 23, 42, 0.45); }
+    .form-field { margin-bottom: 12px; }
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-bottom: 5px;
+    }
+
+    @media (max-width: 1080px) {
+      .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .overview-grid { grid-template-columns: 1fr; }
+    }
+
+    @media (max-width: 899px) {
+      .sidebar {
+        position: fixed;
+        left: 0;
+        top: 0;
+        transform: translateX(-100%);
+        transition: transform 200ms ease;
+      }
+      .sidebar.open { transform: translateX(0); }
+      .sidebar-backdrop.open { display: block; }
+      .notif-panel {
+        left: 0;
+        width: 100%;
+        max-width: 390px;
+        z-index: 35;
+      }
+      .notif-backdrop { z-index: 32; }
+      .mobile-bar { display: flex; }
+      main { padding: 18px 16px 40px; }
+    }
+
+    @media (max-width: 560px) {
+      .stats { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
+
+    <aside id="sidebar" class="sidebar" aria-label="Điều hướng cổng học viên">
+      <div class="sidebar-brand">
+        <img src="/assets/ling_ielts/ling-logo.svg" alt="Ling IELTS" />
+        <div>
+          <div class="brand-title">Ling IELTS</div>
+          <span id="role-pill" class="role-pill">Đang tải...</span>
+        </div>
+      </div>
+
+      <div id="sidebar-student-wrap" class="sidebar-student" style="display:none;">
+        <div class="student-box">
+          <label id="student-picker-label" for="student-picker" class="student-box-label">Hồ sơ đang xem</label>
+          <div id="student-single" style="display:none;">
+            <div id="student-single-name" class="student-box-name"></div>
+            <div id="student-single-id" class="student-box-id tabular"></div>
+          </div>
+          <select id="student-picker" style="display:none;"></select>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav" id="sidebar-nav">
+        <button id="notif-toggle-btn" class="nav-btn" type="button" aria-expanded="false" aria-controls="notif-panel">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span class="nav-label">Thông báo</span>
+          <span id="badge-notifications" class="nav-count is-alert" style="display:none;">0</span>
+        </button>
+        <div class="nav-divider" aria-hidden="true"></div>
+        <button class="nav-btn active" data-tab="overview" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
+          <span class="nav-label">Tổng quan</span>
+        </button>
+        <button class="nav-btn" data-tab="schedules" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+          <span class="nav-label">Lịch học &amp; Meet</span>
+          <span id="badge-schedules" class="nav-count" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-tab="results" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+          <span class="nav-label">Chuyên cần &amp; Điểm</span>
+          <span id="badge-results" class="nav-count" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-tab="leaves" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
+          <span class="nav-label">Đơn xin nghỉ</span>
+          <span id="badge-leaves" class="nav-count" style="display:none;">0</span>
+        </button>
+        <button class="nav-btn" data-tab="fees" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
+          <span class="nav-label">Học phí &amp; Chuyển cấp</span>
+          <span id="badge-fees" class="nav-count" style="display:none;">0</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-meta">
+          <span id="user-avatar" class="avatar">HV</span>
+          <div class="user-text">
+            <div id="user-name" class="user-fullname">{{ user_fullname | e }}</div>
+            <div id="user-email" class="user-email"></div>
+          </div>
+        </div>
+        <div class="footer-actions">
+          <a id="desk-link" class="btn btn-sm btn-block" href="/app" style="display:none;">Mở Desk</a>
+          <button id="logout-btn" class="btn btn-sm btn-block" type="button">Đăng xuất</button>
+        </div>
+      </div>
+    </aside>
+
+    <div id="notif-backdrop" class="notif-backdrop"></div>
+    <aside id="notif-panel" class="notif-panel" role="dialog" aria-label="Thông báo" aria-hidden="true">
+      <div class="notif-header">
+        <h2 class="notif-title">Thông báo</h2>
+        <div class="notif-header-actions">
+          <button id="notif-mark-all" class="btn btn-sm" type="button">Đánh dấu đã đọc</button>
+          <button id="notif-close" class="icon-btn" type="button" aria-label="Đóng thông báo">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="notif-toolbar">
+        <div class="seg-group" role="group" aria-label="Lọc thông báo">
+          <button id="notif-filter-all" class="seg-btn active" data-nfilter="all" type="button">Tất cả</button>
+          <button id="notif-filter-unread" class="seg-btn" data-nfilter="unread" type="button">Chưa đọc</button>
+        </div>
+        <button id="notif-refresh" class="link-btn" type="button">Tải lại</button>
+      </div>
+      <div id="notif-list" class="notif-body">
+        <div class="empty">Đang tải thông báo...</div>
+      </div>
+    </aside>
+
+    <div class="main-wrap">
+      <div class="mobile-bar">
+        <div class="mobile-brand">
+          <button id="menu-toggle" class="btn btn-sm" type="button" aria-label="Mở menu" aria-expanded="false">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          </button>
+          <img src="/assets/ling_ielts/ling-logo.svg" alt="Ling IELTS" />
+          <span>Ling IELTS</span>
+        </div>
+        <div style="display:flex;align-items:center;gap:8px;">
+          <button id="mobile-notif-btn" class="btn btn-sm" type="button" aria-label="Mở thông báo">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span id="mobile-badge-notifications" class="nav-count is-alert" style="display:none;">0</span>
+          </button>
+          <span id="mobile-role-pill" class="role-pill">Portal</span>
+        </div>
+      </div>
+
+      <main>
+        <div class="page-header">
+          <div>
+            <h1 id="page-title" class="page-title">Tổng quan học tập</h1>
+            <p id="page-subtitle" class="page-subtitle">Đang tải thông tin học viên...</p>
+          </div>
+          <div class="header-controls">
+            <button id="refresh-btn" class="btn btn-sm" type="button">Làm mới</button>
+          </div>
+        </div>
+
+        <div id="alert-box" class="alert" role="status">
+          <span id="alert-text"></span>
+          <button id="alert-retry" class="btn btn-sm" type="button" style="display:none;">Thử lại</button>
+        </div>
+
+        <div id="workspace-root">
+          <div class="card">
+            <div class="skeleton-line" style="width:42%;margin-bottom:12px;"></div>
+            <div class="skeleton-line" style="width:76%;margin-bottom:10px;"></div>
+            <div class="skeleton-line" style="width:60%;"></div>
+          </div>
+        </div>
+      </main>
+    </div>
+  </div>
+
+  <dialog id="leave-dialog">
+    <h2 style="margin:0 0 12px;font-size:17px;">Gửi đơn xin nghỉ học</h2>
+    <div id="leave-select-wrap" class="form-field" style="display:none;">
+      <label for="leave-schedule-select" class="form-label">Chọn buổi học muốn xin nghỉ</label>
+      <select id="leave-schedule-select"></select>
+    </div>
+    <p id="leave-session-label" style="font-size:13px;color:var(--text-secondary);margin:0 0 10px;"></p>
+    <div class="form-field">
+      <label for="leave-reason" class="form-label">Lý do xin nghỉ</label>
+      <textarea id="leave-reason" rows="4" style="width:100%;" placeholder="Nhập lý do xin nghỉ (trước giờ học tối thiểu 30 phút)..."></textarea>
+    </div>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+      <button id="leave-cancel" class="btn" type="button">Hủy</button>
+      <button id="leave-submit" class="btn btn-primary" type="button">Gửi đơn</button>
+    </div>
+  </dialog>
+
+  <script>
+    const CSRF_TOKEN = {{ csrf_token | tojson }};
+    const TAB_META = {
+      overview: { title: "Tổng quan học tập", desc: "Buổi học tiếp theo, chuyên cần và các thông tin cần chú ý." },
+      schedules: { title: "Lịch học & Google Meet", desc: "Theo dõi lịch học theo buổi, vào lớp trực tuyến hoặc gửi đơn xin nghỉ." },
+      results: { title: "Chuyên cần & Điểm IELTS", desc: "Tỷ lệ tham gia lớp học và kết quả các bài kiểm tra đã duyệt." },
+      leaves: { title: "Đơn xin nghỉ học", desc: "Danh sách đơn xin nghỉ đã gửi và trạng thái duyệt của giáo viên/trung tâm." },
+      fees: { title: "Học phí & Chuyển cấp", desc: "Chi tiết các phiếu học phí và tiến trình yêu cầu chuyển cấp độ." }
+    };
+
+    const ATT_STATUS_MAP = {
+      Present: { label: "Có mặt", cls: "badge-ok" },
+      Absent: { label: "Vắng mặt", cls: "badge-danger" },
+      "Half Day": { label: "Nửa buổi", cls: "badge-warn" },
+      "On Leave": { label: "Nghỉ có phép", cls: "badge-info" }
+    };
+
+    let state = {
+      user: "",
+      role: null,
+      students: [],
+      selectedStudent: null,
+      dashboard: null,
+      activeTab: "overview",
+      scheduleFilter: "upcoming",
+      leaveTargetSchedule: null,
+      notifications: [],
+      unreadCount: 0,
+      notifFilter: "all",
+      notifOpen: false
+    };
+
+    function esc(value) {
+      return String(value ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    function safeUrl(url) {
+      const text = String(url || "").trim();
+      return /^https?:\/\//i.test(text) ? text : "";
+    }
+
+    function fmtMoney(amount) {
+      return new Intl.NumberFormat("vi-VN").format(Number(amount || 0)) + " đ";
+    }
+
+    function fmtDate(isoDate) {
+      if (!isoDate) return "-";
+      const parts = String(isoDate).slice(0, 10).split("-");
+      if (parts.length !== 3) return String(isoDate);
+      return `${parts[2]}/${parts[1]}/${parts[0]}`;
+    }
+
+    function fmtTimeRange(fromTime, toTime) {
+      const a = String(fromTime || "").slice(0, 5);
+      const b = String(toTime || "").slice(0, 5);
+      return a && b ? `${a} – ${b}` : (a || b || "-");
+    }
+
+    function todayIsoLocal() {
+      const now = new Date();
+      const y = now.getFullYear();
+      const m = String(now.getMonth() + 1).padStart(2, "0");
+      const d = String(now.getDate()).padStart(2, "0");
+      return `${y}-${m}-${d}`;
+    }
+
+    function relativeDateTag(isoDate) {
+      if (!isoDate) return "";
+      const today = todayIsoLocal();
+      const d1 = new Date(today + "T00:00:00");
+      const d2 = new Date(String(isoDate).slice(0, 10) + "T00:00:00");
+      const diff = Math.round((d2 - d1) / 86400000);
+      if (diff === 0) return "Hôm nay";
+      if (diff === 1) return "Ngày mai";
+      if (diff > 1 && diff <= 7) return `Còn ${diff} ngày`;
+      return "";
+    }
+
+    function isUpcomingSchedule(s) {
+      const today = todayIsoLocal();
+      const status = s.custom_session_status || "";
+      return String(s.schedule_date || "") >= today && status !== "Đã dạy";
+    }
+
+    function canRequestLeave(s, leaveBySchedule) {
+      const status = s.custom_session_status || "Đã xếp";
+      if (status === "Nghỉ - chờ bù" || status === "Đã dạy") return false;
+      if (leaveBySchedule.has(s.name)) return false;
+      return String(s.schedule_date || "") >= todayIsoLocal();
+    }
+
+    function leaveStatusBadge(status) {
+      const s = status || "Chờ duyệt";
+      if (s === "Đã duyệt") return `<span class="badge badge-ok">${esc(s)}</span>`;
+      if (s === "Từ chối") return `<span class="badge badge-danger">${esc(s)}</span>`;
+      return `<span class="badge badge-warn">${esc(s)}</span>`;
+    }
+
+    async function callApi(method, args = {}) {
+      const resp = await fetch(`/api/method/${method}`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Frappe-CSRF-Token": CSRF_TOKEN
+        },
+        body: JSON.stringify(args)
+      });
+      const json = await resp.json();
+      if (!resp.ok || json.exc) {
+        let msg = "Không thể xử lý yêu cầu.";
+        if (json._server_messages) {
+          try {
+            const parsed = JSON.parse(json._server_messages);
+            msg = JSON.parse(parsed[0]).message || msg;
+          } catch (_) {}
+        }
+        throw new Error(msg);
+      }
+      return json.message;
+    }
+
+    function showAlert(msg, type = "info", canRetry = false) {
+      const box = document.getElementById("alert-box");
+      const text = document.getElementById("alert-text");
+      const retryBtn = document.getElementById("alert-retry");
+      if (!msg) {
+        box.style.display = "none";
+        return;
+      }
+      box.className = `alert is-${type}`;
+      box.style.display = "flex";
+      text.textContent = msg;
+      retryBtn.style.display = canRetry ? "inline-flex" : "none";
+    }
+
+    function renderLoadingSkeleton() {
+      document.getElementById("workspace-root").innerHTML = `
+        <div class="card">
+          <div class="skeleton-line" style="width:36%;margin-bottom:14px;"></div>
+          <div class="skeleton-line" style="width:72%;margin-bottom:10px;"></div>
+          <div class="skeleton-line" style="width:52%;"></div>
+        </div>
+        <div class="stats">
+          <div class="stat-box"><div class="skeleton-line" style="width:60%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:40%;height:24px;"></div></div>
+          <div class="stat-box"><div class="skeleton-line" style="width:60%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:40%;height:24px;"></div></div>
+          <div class="stat-box"><div class="skeleton-line" style="width:60%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:40%;height:24px;"></div></div>
+          <div class="stat-box"><div class="skeleton-line" style="width:60%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:40%;height:24px;"></div></div>
+        </div>
+      `;
+    }
+
+    function updateNavBadges() {
+      const d = state.dashboard;
+      if (!d) return;
+      const upcomingCount = d.schedules.filter(isUpcomingSchedule).length;
+      const resultsCount = d.results.length;
+      const pendingLeaves = d.leaves.filter(l => (l.custom_leave_status || "Chờ duyệt") === "Chờ duyệt").length;
+      const unpaidFees = d.fees.filter(f => Number(f.outstanding_amount || 0) > 0).length;
+
+      const setBadge = (id, count, alert = false) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = String(count);
+          el.style.display = "inline-block";
+          el.classList.toggle("is-alert", alert);
+        } else {
+          el.style.display = "none";
+        }
+      };
+
+      setBadge("badge-schedules", upcomingCount, false);
+      setBadge("badge-results", resultsCount, false);
+      setBadge("badge-leaves", pendingLeaves, false);
+      setBadge("badge-fees", unpaidFees, unpaidFees > 0);
+    }
+
+    function renderHeaderMeta() {
+      const meta = TAB_META[state.activeTab] || TAB_META.overview;
+      document.getElementById("page-title").textContent = meta.title;
+      const stu = state.dashboard?.student;
+      if (stu) {
+        const groups = state.dashboard.student_groups || [];
+        const groupText = groups.length ? `Lớp: ${groups.join(", ")}` : "Chưa xếp lớp";
+        document.getElementById("page-subtitle").textContent = `${stu.student_name} (${stu.name}) · ${groupText}`;
+      } else {
+        document.getElementById("page-subtitle").textContent = meta.desc;
+      }
+    }
+
+    function renderNextSessionCard(d, leaveBySchedule) {
+      const upcoming = d.schedules.filter(isUpcomingSchedule);
+      const next = upcoming[0];
+      if (!next) {
+        return `
+          <section class="spotlight">
+            <div class="spotlight-main">
+              <h2 class="spotlight-title">Chưa có buổi học sắp tới</h2>
+              <div class="spotlight-meta">Hiện chưa có buổi học mới được xếp trong lịch. Bạn vẫn có thể xem lại các buổi đã học.</div>
+            </div>
+            <div class="spotlight-actions">
+              <button class="btn btn-sm js-goto-tab" data-tab="schedules" type="button">Xem toàn bộ lịch học</button>
+            </div>
+          </section>
+        `;
+      }
+
+      const isOnline = Number(next.custom_is_online) === 1;
+      const link = safeUrl(next.custom_online_meeting_link);
+      const status = next.custom_session_status || "Đã xếp";
+      const rel = relativeDateTag(next.schedule_date);
+      const leaveApplied = leaveBySchedule.get(next.name);
+
+      let actionHtml = "";
+      if (isOnline) {
+        actionHtml += link
+          ? `<a class="btn btn-primary" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Tham gia Google Meet</a>`
+          : `<span class="badge badge-warn">Đang cập nhật link Meet</span>`;
+      }
+      if (leaveApplied) {
+        actionHtml += `<span class="badge badge-info">Đã xin nghỉ (${esc(leaveApplied.custom_leave_status || "Chờ duyệt")})</span>`;
+      } else if (canRequestLeave(next, leaveBySchedule)) {
+        actionHtml += `<button class="btn js-leave-btn" type="button" data-schedule="${esc(next.name)}" data-label="${esc(next.course)} (${esc(fmtDate(next.schedule_date))})">Xin nghỉ buổi này</button>`;
+      }
+
+      return `
+        <section class="spotlight" aria-label="Buổi học tiếp theo">
+          <div class="spotlight-main">
+            <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:6px;">
+              ${rel ? `<span class="badge badge-info">${esc(rel)}</span>` : ""}
+              ${isOnline ? '<span class="badge badge-info">Học Online</span>' : '<span class="badge badge-ok">Học trực tiếp</span>'}
+              <span class="badge badge-neutral">${esc(status)}</span>
+            </div>
+            <h2 class="spotlight-title">${esc(next.course)} — ${esc(next.student_group)}</h2>
+            <div class="spotlight-meta tabular">
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                ${esc(fmtDate(next.schedule_date))} · ${esc(fmtTimeRange(next.from_time, next.to_time))}
+              </span>
+              <span class="meta-item">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+                GV: ${esc(next.instructor_name || "Đang cập nhật")}
+              </span>
+              ${!isOnline ? `<span class="meta-item">Phòng: ${esc(next.room || "-")}</span>` : ""}
+            </div>
+          </div>
+          <div class="spotlight-actions">${actionHtml}</div>
+        </section>
+      `;
+    }
+
+    function renderOverview(d, leaveBySchedule) {
+      const upcoming = d.schedules.filter(isUpcomingSchedule);
+      const totalAtt = d.attendance.length;
+      const presentAtt = d.attendance.filter(a => a.status === "Present").length;
+      const attPct = totalAtt ? Math.round((presentAtt / totalAtt) * 100) : null;
+      const latestResult = d.results[0];
+      const outstanding = d.fees.reduce((acc, f) => acc + Number(f.outstanding_amount || 0), 0);
+      const unpaidCount = d.fees.filter(f => Number(f.outstanding_amount || 0) > 0).length;
+
+      const upcomingItems = upcoming.slice(0, 4).map(s => {
+        const isOnline = Number(s.custom_is_online) === 1;
+        const link = safeUrl(s.custom_online_meeting_link);
+        const rightCtrl = isOnline
+          ? (link
+              ? `<a class="btn btn-primary btn-sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Vào Meet</a>`
+              : `<span class="badge badge-warn">Chưa có link</span>`)
+          : `<span class="badge badge-neutral">Phòng ${esc(s.room || "-")}</span>`;
+        return `
+          <div class="list-item">
+            <div>
+              <div class="list-item-title">${esc(s.course)} <span style="font-weight:500;color:var(--text-secondary);">· ${esc(s.student_group)}</span></div>
+              <div class="list-item-sub tabular">${esc(fmtDate(s.schedule_date))} · ${esc(fmtTimeRange(s.from_time, s.to_time))} · ${esc(s.instructor_name || "-")}</div>
+            </div>
+            <div>${rightCtrl}</div>
+          </div>
+        `;
+      }).join("");
+
+      const notices = [];
+      if (outstanding > 0) {
+        notices.push(`
+          <div class="list-item">
+            <div>
+              <div class="list-item-title">Học phí chưa thanh toán</div>
+              <div class="list-item-sub tabular">${unpaidCount} phiếu còn nợ tổng cộng ${esc(fmtMoney(outstanding))}</div>
+            </div>
+            <button class="btn btn-sm js-goto-tab" data-tab="fees" type="button">Xem học phí</button>
+          </div>
+        `);
+      }
+      d.leaves.slice(0, 2).forEach(l => {
+        notices.push(`
+          <div class="list-item">
+            <div>
+              <div class="list-item-title">Đơn xin nghỉ ngày ${esc(fmtDate(l.from_date))}</div>
+              <div class="list-item-sub">${esc(l.reason)}</div>
+            </div>
+            <div>${leaveStatusBadge(l.custom_leave_status)}</div>
+          </div>
+        `);
+      });
+      d.transfers.slice(0, 2).forEach(t => {
+        notices.push(`
+          <div class="list-item">
+            <div>
+              <div class="list-item-title">Chuyển cấp: ${esc(t.current_program)} → ${esc(t.new_program)}</div>
+              <div class="list-item-sub tabular">Phụ thu: ${esc(fmtMoney(t.additional_fee))}</div>
+            </div>
+            <div><span class="badge ${t.docstatus === 1 ? "badge-ok" : "badge-warn"}">${esc(t.status || (t.docstatus === 1 ? "Đã duyệt" : "Đang xử lý"))}</span></div>
+          </div>
+        `);
+      });
+
+      return `
+        ${renderNextSessionCard(d, leaveBySchedule)}
+
+        <section class="stats" aria-label="Thống kê nhanh">
+          <div class="stat-box">
+            <div class="stat-label">Buổi học sắp tới</div>
+            <div class="stat-value">${upcoming.length}</div>
+            <div class="stat-sub tabular">Tổng lịch đã xếp: ${d.schedules.length} buổi</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Tỷ lệ chuyên cần</div>
+            <div class="stat-value">${attPct !== null ? attPct + "%" : "—"}</div>
+            <div class="stat-sub tabular">${totalAtt ? `${presentAtt}/${totalAtt} buổi có mặt` : "Chưa có dữ liệu điểm danh"}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Điểm IELTS gần nhất</div>
+            <div class="stat-value">${latestResult ? `${esc(latestResult.total_score)} / ${esc(latestResult.maximum_score)}` : "—"}</div>
+            <div class="stat-sub">${latestResult ? esc(latestResult.course || latestResult.assessment_plan) : "Chưa có bài kiểm tra"}</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Học phí còn nợ</div>
+            <div class="stat-value" style="color:${outstanding > 0 ? "var(--danger)" : "var(--success)"};">${fmtMoney(outstanding)}</div>
+            <div class="stat-sub tabular">${d.fees.length ? `${d.fees.length} phiếu học phí` : "Chưa phát sinh phiếu thu"}</div>
+          </div>
+        </section>
+
+        <section class="overview-grid">
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Lịch học sắp tới</h2>
+              <button class="link-btn js-goto-tab" data-tab="schedules" type="button">Xem tất cả →</button>
+            </div>
+            ${upcomingItems ? `<div class="list-stack">${upcomingItems}</div>` : '<div class="empty">Chưa có buổi học sắp tới.</div>'}
+          </div>
+
+          <div class="card">
+            <div class="card-head">
+              <h2 class="card-title">Thông báo &amp; Thủ tục</h2>
+              <button class="link-btn js-goto-tab" data-tab="leaves" type="button">Đơn xin nghỉ →</button>
+            </div>
+            ${notices.length ? `<div class="list-stack">${notices.join("")}</div>` : '<div class="empty">Không có khoản nợ hay thủ tục nào đang chờ xử lý.</div>'}
+          </div>
+        </section>
+      `;
+    }
+
+    function renderSchedules(d, leaveBySchedule) {
+      const today = todayIsoLocal();
+      const filtered = d.schedules.filter(s => {
+        if (state.scheduleFilter === "upcoming") return isUpcomingSchedule(s);
+        if (state.scheduleFilter === "past") return !isUpcomingSchedule(s);
+        return true;
+      });
+
+      const rows = filtered.map(s => {
+        const isOnline = Number(s.custom_is_online) === 1;
+        const link = safeUrl(s.custom_online_meeting_link);
+        const status = s.custom_session_status || "Đã xếp";
+        const leave = leaveBySchedule.get(s.name);
+        const meetCell = isOnline
+          ? (link
+              ? `<a class="btn btn-primary btn-sm" href="${esc(link)}" target="_blank" rel="noopener noreferrer">Tham gia Google Meet</a>`
+              : `<span class="badge badge-warn">Đang cập nhật link Meet</span>`)
+          : `<span>Phòng: ${esc(s.room || "-")}</span>`;
+
+        let actionCell = `<span style="color:var(--text-secondary);font-size:12.5px;">—</span>`;
+        if (leave) {
+          actionCell = leaveStatusBadge(leave.custom_leave_status);
+        } else if (canRequestLeave(s, leaveBySchedule)) {
+          actionCell = `<button class="btn btn-sm js-leave-btn" type="button" data-schedule="${esc(s.name)}" data-label="${esc(s.course)} (${esc(fmtDate(s.schedule_date))})">Xin nghỉ</button>`;
+        } else if (String(s.schedule_date || "") < today) {
+          actionCell = `<span class="badge badge-neutral">Đã qua</span>`;
+        }
+
+        return `
+          <tr>
+            <td class="tabular"><strong>${esc(fmtDate(s.schedule_date))}</strong><br><span style="color:var(--text-secondary);font-size:12.5px;">${esc(fmtTimeRange(s.from_time, s.to_time))}</span></td>
+            <td><strong>${esc(s.course)}</strong><br><span style="color:var(--text-secondary);font-size:12.5px;">${esc(s.student_group)}</span></td>
+            <td>${esc(s.instructor_name || "-")}</td>
+            <td>${isOnline ? '<span class="badge badge-info">Online</span>' : '<span class="badge badge-ok">Trực tiếp</span>'} <span class="badge badge-neutral">${esc(status)}</span></td>
+            <td>${meetCell}</td>
+            <td>${actionCell}</td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Danh sách buổi học (${filtered.length})</h2>
+            <div class="seg-group" role="group" aria-label="Lọc lịch học">
+              <button class="seg-btn ${state.scheduleFilter === "upcoming" ? "active" : ""}" data-filter="upcoming" type="button">Sắp tới</button>
+              <button class="seg-btn ${state.scheduleFilter === "all" ? "active" : ""}" data-filter="all" type="button">Tất cả</button>
+              <button class="seg-btn ${state.scheduleFilter === "past" ? "active" : ""}" data-filter="past" type="button">Đã qua</button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            ${rows
+              ? `<table><thead><tr><th>Thời gian</th><th>Môn / Lớp</th><th>Giáo viên</th><th>Hình thức</th><th>Phòng / Google Meet</th><th>Thao tác</th></tr></thead><tbody>${rows}</tbody></table>`
+              : `<div class="empty">Không có buổi học nào trong bộ lọc này.</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderResults(d) {
+      const total = d.attendance.length;
+      const present = d.attendance.filter(a => a.status === "Present").length;
+      const absent = d.attendance.filter(a => a.status === "Absent").length;
+      const pct = total ? Math.round((present / total) * 100) : 0;
+
+      const resRows = d.results.map(r => `
+        <tr>
+          <td><strong>${esc(r.course || "-")}</strong></td>
+          <td>${esc(r.assessment_plan)}</td>
+          <td class="tabular"><strong>${esc(r.total_score)} / ${esc(r.maximum_score)}</strong></td>
+          <td>${r.grade ? `<span class="badge badge-info">${esc(r.grade)}</span>` : "—"}</td>
+        </tr>
+      `).join("");
+
+      const attRows = d.attendance.map(a => {
+        const mapped = ATT_STATUS_MAP[a.status] || { label: a.status, cls: "badge-neutral" };
+        return `
+          <tr>
+            <td class="tabular">${esc(fmtDate(a.date))}</td>
+            <td>${esc(a.student_group)}</td>
+            <td><span class="badge ${mapped.cls}">${esc(mapped.label)}</span></td>
+          </tr>
+        `;
+      }).join("");
+
+      return `
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Tổng quan chuyên cần</h2>
+            <span class="tabular" style="font-weight:700;color:var(--primary);">${total ? `${pct}% có mặt` : "Chưa có dữ liệu"}</span>
+          </div>
+          <div class="progress-track"><div class="progress-fill" style="width:${pct}%;"></div></div>
+          <div style="display:flex;flex-wrap:wrap;gap:16px;font-size:13px;color:var(--text-secondary);" class="tabular">
+            <span>Tổng buổi điểm danh: <strong>${total}</strong></span>
+            <span>Có mặt: <strong style="color:var(--success);">${present}</strong></span>
+            <span>Vắng: <strong style="color:var(--danger);">${absent}</strong></span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Kết quả kiểm tra IELTS</h2></div>
+          <div class="table-wrap">
+            ${resRows
+              ? `<table><thead><tr><th>Môn học</th><th>Bài kiểm tra</th><th>Điểm</th><th>Xếp loại</th></tr></thead><tbody>${resRows}</tbody></table>`
+              : '<div class="empty">Chưa có kết quả kiểm tra nào được duyệt.</div>'}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Lịch sử điểm danh</h2></div>
+          <div class="table-wrap">
+            ${attRows
+              ? `<table><thead><tr><th>Ngày học</th><th>Lớp</th><th>Trạng thái</th></tr></thead><tbody>${attRows}</tbody></table>`
+              : '<div class="empty">Chưa có dữ liệu điểm danh.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderLeaves(d, leaveBySchedule) {
+      const eligible = d.schedules.filter(s => canRequestLeave(s, leaveBySchedule));
+      const rows = d.leaves.map(l => `
+        <tr>
+          <td class="tabular">${esc(fmtDate(l.from_date))}</td>
+          <td>${esc(l.student_group || "-")}</td>
+          <td>${esc(l.reason)}</td>
+          <td>${leaveStatusBadge(l.custom_leave_status)}</td>
+        </tr>
+      `).join("");
+
+      return `
+        <div class="card">
+          <div class="card-head">
+            <h2 class="card-title">Danh sách đơn xin nghỉ (${d.leaves.length})</h2>
+            <button id="new-leave-btn" class="btn btn-primary btn-sm" type="button" ${eligible.length ? "" : "disabled"}>Gửi đơn xin nghỉ</button>
+          </div>
+          <div class="table-wrap">
+            ${rows
+              ? `<table><thead><tr><th>Ngày học</th><th>Lớp</th><th>Lý do</th><th>Trạng thái</th></tr></thead><tbody>${rows}</tbody></table>`
+              : `<div class="empty">${eligible.length ? "Chưa có đơn xin nghỉ nào. Bấm “Gửi đơn xin nghỉ” ở góc trên khi cần xin vắng buổi sắp tới." : "Chưa có đơn xin nghỉ nào."}</div>`}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderFees(d) {
+      const totalFee = d.fees.reduce((acc, f) => acc + Number(f.grand_total || 0), 0);
+      const totalPaid = d.fees.reduce((acc, f) => acc + Number(f.paid_amount || 0), 0);
+      const totalOut = d.fees.reduce((acc, f) => acc + Number(f.outstanding_amount || 0), 0);
+
+      const feeRows = d.fees.map(f => `
+        <tr>
+          <td class="tabular"><strong>${esc(f.name)}</strong></td>
+          <td class="tabular">${esc(fmtDate(f.due_date || f.posting_date))}</td>
+          <td>${esc(f.program || "-")}</td>
+          <td class="tabular">${fmtMoney(f.grand_total)}</td>
+          <td class="tabular">${fmtMoney(f.paid_amount)}</td>
+          <td class="tabular"><span class="badge ${Number(f.outstanding_amount) > 0 ? "badge-danger" : "badge-ok"}">${fmtMoney(f.outstanding_amount)}</span></td>
+        </tr>
+      `).join("");
+
+      const trRows = d.transfers.map(t => `
+        <tr>
+          <td><strong>${esc(t.current_program)}</strong> → <strong>${esc(t.new_program)}</strong></td>
+          <td class="tabular">${fmtMoney(t.additional_fee)}</td>
+          <td><span class="badge ${t.docstatus === 1 ? "badge-ok" : "badge-warn"}">${esc(t.status || (t.docstatus === 1 ? "Đã duyệt chuyển cấp" : "Đang xử lý"))}</span></td>
+        </tr>
+      `).join("");
+
+      return `
+        <section class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">
+          <div class="stat-box"><div class="stat-label">Tổng học phí</div><div class="stat-value">${fmtMoney(totalFee)}</div></div>
+          <div class="stat-box"><div class="stat-label">Đã thanh toán</div><div class="stat-value" style="color:var(--success);">${fmtMoney(totalPaid)}</div></div>
+          <div class="stat-box"><div class="stat-label">Còn phải đóng</div><div class="stat-value" style="color:${totalOut > 0 ? "var(--danger)" : "var(--success)"};">${fmtMoney(totalOut)}</div></div>
+        </section>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Phiếu học phí</h2></div>
+          <div class="table-wrap">
+            ${feeRows
+              ? `<table><thead><tr><th>Mã phiếu</th><th>Hạn / Ngày lập</th><th>Cấp độ</th><th>Tổng tiền</th><th>Đã đóng</th><th>Còn nợ</th></tr></thead><tbody>${feeRows}</tbody></table>`
+              : '<div class="empty">Chưa có phiếu học phí nào.</div>'}
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><h2 class="card-title">Yêu cầu chuyển cấp độ</h2></div>
+          <div class="table-wrap">
+            ${trRows
+              ? `<table><thead><tr><th>Lộ trình chuyển</th><th>Phụ thu</th><th>Trạng thái</th></tr></thead><tbody>${trRows}</tbody></table>`
+              : '<div class="empty">Chưa có yêu cầu chuyển cấp độ nào.</div>'}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderActiveView() {
+      const d = state.dashboard;
+      renderHeaderMeta();
+      if (!d) return;
+
+      const leaveBySchedule = new Map();
+      (d.leaves || []).forEach(l => {
+        if (l.course_schedule && !leaveBySchedule.has(l.course_schedule)) {
+          leaveBySchedule.set(l.course_schedule, l);
+        }
+      });
+
+      const root = document.getElementById("workspace-root");
+      if (state.activeTab === "overview") root.innerHTML = renderOverview(d, leaveBySchedule);
+      else if (state.activeTab === "schedules") root.innerHTML = renderSchedules(d, leaveBySchedule);
+      else if (state.activeTab === "results") root.innerHTML = renderResults(d);
+      else if (state.activeTab === "leaves") root.innerHTML = renderLeaves(d, leaveBySchedule);
+      else if (state.activeTab === "fees") root.innerHTML = renderFees(d);
+    }
+
+    function setActiveTab(tab) {
+      if (!TAB_META[tab]) return;
+      state.activeTab = tab;
+      document.querySelectorAll(".nav-btn[data-tab]").forEach(btn => {
+        btn.classList.toggle("active", btn.dataset.tab === tab);
+      });
+      renderActiveView();
+      closeMobileMenu();
+    }
+
+    const DOC_TO_TAB = {
+      "Course Schedule": { tab: "schedules", label: "Lịch học" },
+      "Student Leave Application": { tab: "leaves", label: "Đơn xin nghỉ" },
+      "Student Attendance": { tab: "results", label: "Điểm danh" },
+      "Assessment Result": { tab: "results", label: "Điểm IELTS" },
+      "Fees": { tab: "fees", label: "Học phí" },
+      "Level Transfer Request": { tab: "fees", label: "Chuyển cấp" }
+    };
+
+    function stripHtmlText(html) {
+      const tmp = document.createElement("div");
+      tmp.innerHTML = String(html || "");
+      return (tmp.textContent || tmp.innerText || "").replace(/\s+/g, " ").trim();
+    }
+
+    function fmtRelativeTime(isoTs) {
+      if (!isoTs) return "";
+      const normalized = String(isoTs).replace(" ", "T");
+      const dt = new Date(normalized);
+      if (Number.isNaN(dt.getTime())) return String(isoTs).slice(0, 16);
+      const diffSec = Math.floor((Date.now() - dt.getTime()) / 1000);
+      if (diffSec < 60) return "Vừa xong";
+      if (diffSec < 3600) return `${Math.floor(diffSec / 60)} phút trước`;
+      if (diffSec < 86400) return `${Math.floor(diffSec / 3600)} giờ trước`;
+      const d = String(dt.getDate()).padStart(2, "0");
+      const m = String(dt.getMonth() + 1).padStart(2, "0");
+      const y = dt.getFullYear();
+      const hh = String(dt.getHours()).padStart(2, "0");
+      const mm = String(dt.getMinutes()).padStart(2, "0");
+      return `${d}/${m}/${y} ${hh}:${mm}`;
+    }
+
+    function updateNotificationBadges() {
+      const count = Number(state.unreadCount || 0);
+      ["badge-notifications", "mobile-badge-notifications"].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (count > 0) {
+          el.textContent = count > 99 ? "99+" : String(count);
+          el.style.display = "inline-block";
+        } else {
+          el.style.display = "none";
+        }
+      });
+      const markAllBtn = document.getElementById("notif-mark-all");
+      if (markAllBtn) markAllBtn.disabled = count === 0;
+    }
+
+    function renderNotifications() {
+      const listEl = document.getElementById("notif-list");
+      const items = (state.notifications || []).filter(n => state.notifFilter === "unread" ? Number(n.read) === 0 : true);
+      if (!items.length) {
+        listEl.innerHTML = `<div class="empty">${state.notifFilter === "unread" ? "Không có thông báo chưa đọc." : "Bạn chưa có thông báo nào."}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = items.map(n => {
+        const isUnread = Number(n.read) === 0;
+        const subject = stripHtmlText(n.title || n.subject || "Thông báo");
+        const desc = stripHtmlText(n.description || n.email_content || "");
+        const mapped = DOC_TO_TAB[n.document_type];
+        const tag = mapped ? mapped.label : "Hệ thống";
+        return `
+          <button class="notif-item ${isUnread ? "is-unread" : ""}" type="button" data-notif="${esc(n.name)}" data-doctype="${esc(n.document_type || "")}">
+            <span class="notif-dot" aria-hidden="true"></span>
+            <span class="notif-item-content">
+              <div class="notif-item-subject">${esc(subject)}</div>
+              ${desc ? `<div class="notif-item-desc">${esc(desc)}</div>` : ""}
+              <div class="notif-item-meta tabular">
+                <span class="badge badge-neutral">${esc(tag)}</span>
+                <span>${esc(fmtRelativeTime(n.creation))}</span>
+              </div>
+            </span>
+          </button>
+        `;
+      }).join("");
+    }
+
+    async function loadNotifications() {
+      try {
+        const res = await callApi("ling_ielts.api.portal.get_portal_notifications", { limit: 30 });
+        state.notifications = res.notifications || [];
+        state.unreadCount = Number(res.unread_count || 0);
+        updateNotificationBadges();
+        renderNotifications();
+      } catch (err) {
+        document.getElementById("notif-list").innerHTML = `<div class="empty">${esc(err.message)}</div>`;
+      }
+    }
+
+    function openNotifPanel() {
+      state.notifOpen = true;
+      closeMobileMenu();
+      document.getElementById("notif-panel").classList.add("open");
+      document.getElementById("notif-panel").setAttribute("aria-hidden", "false");
+      document.getElementById("notif-backdrop").classList.add("open");
+      document.getElementById("notif-toggle-btn").classList.add("active");
+      document.getElementById("notif-toggle-btn").setAttribute("aria-expanded", "true");
+      loadNotifications();
+    }
+
+    function closeNotifPanel() {
+      state.notifOpen = false;
+      document.getElementById("notif-panel").classList.remove("open");
+      document.getElementById("notif-panel").setAttribute("aria-hidden", "true");
+      document.getElementById("notif-backdrop").classList.remove("open");
+      document.getElementById("notif-toggle-btn").classList.remove("active");
+      document.getElementById("notif-toggle-btn").setAttribute("aria-expanded", "false");
+    }
+
+    async function loadDashboard(studentId) {
+      state.selectedStudent = studentId;
+      showAlert("");
+      renderLoadingSkeleton();
+      try {
+        state.dashboard = await callApi("ling_ielts.api.portal.get_student_dashboard", { student: studentId });
+        if (state.scheduleFilter === "upcoming" && !state.dashboard.schedules.some(isUpcomingSchedule) && state.dashboard.schedules.length) {
+          state.scheduleFilter = "all";
+        }
+        updateNavBadges();
+        renderActiveView();
+      } catch (err) {
+        document.getElementById("workspace-root").innerHTML = '<div class="card"><div class="empty">Không thể tải dữ liệu học tập. Vui lòng thử lại.</div></div>';
+        showAlert(err.message, "error", true);
+      }
+    }
+
+    function openLeaveDialog(scheduleId = null, label = "") {
+      const d = state.dashboard;
+      const leaveBySchedule = new Map();
+      (d?.leaves || []).forEach(l => {
+        if (l.course_schedule) leaveBySchedule.set(l.course_schedule, l);
+      });
+      const selectWrap = document.getElementById("leave-select-wrap");
+      const selectEl = document.getElementById("leave-schedule-select");
+      const labelEl = document.getElementById("leave-session-label");
+
+      if (scheduleId) {
+        state.leaveTargetSchedule = scheduleId;
+        selectWrap.style.display = "none";
+        labelEl.style.display = "block";
+        labelEl.textContent = "Buổi học: " + label;
+      } else {
+        const eligible = (d?.schedules || []).filter(s => canRequestLeave(s, leaveBySchedule));
+        if (!eligible.length) {
+          showAlert("Không có buổi học sắp tới nào đủ điều kiện gửi đơn xin nghỉ.", "info");
+          return;
+        }
+        selectEl.innerHTML = eligible.map(s => `<option value="${esc(s.name)}">${esc(s.course)} · ${esc(fmtDate(s.schedule_date))} (${esc(fmtTimeRange(s.from_time, s.to_time))})</option>`).join("");
+        state.leaveTargetSchedule = eligible[0].name;
+        selectWrap.style.display = "block";
+        labelEl.style.display = "none";
+      }
+
+      document.getElementById("leave-reason").value = "";
+      document.getElementById("leave-dialog").showModal();
+    }
+
+    function closeMobileMenu() {
+      document.getElementById("sidebar").classList.remove("open");
+      document.getElementById("sidebar-backdrop").classList.remove("open");
+      document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
+    }
+
+    document.getElementById("menu-toggle").addEventListener("click", () => {
+      const sidebar = document.getElementById("sidebar");
+      const open = !sidebar.classList.contains("open");
+      sidebar.classList.toggle("open", open);
+      document.getElementById("sidebar-backdrop").classList.toggle("open", open);
+      document.getElementById("menu-toggle").setAttribute("aria-expanded", String(open));
+    });
+
+    document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileMenu);
+
+    document.getElementById("sidebar-nav").addEventListener("click", (e) => {
+      if (e.target.closest("#notif-toggle-btn")) {
+        if (state.notifOpen) closeNotifPanel();
+        else openNotifPanel();
+        return;
+      }
+      const btn = e.target.closest(".nav-btn[data-tab]");
+      if (btn) {
+        closeNotifPanel();
+        setActiveTab(btn.dataset.tab);
+      }
+    });
+
+    document.getElementById("mobile-notif-btn").addEventListener("click", () => {
+      if (state.notifOpen) closeNotifPanel();
+      else openNotifPanel();
+    });
+
+    document.getElementById("notif-close").addEventListener("click", closeNotifPanel);
+    document.getElementById("notif-backdrop").addEventListener("click", closeNotifPanel);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && state.notifOpen) closeNotifPanel();
+    });
+
+    document.getElementById("notif-panel").addEventListener("click", async (e) => {
+      const filterBtn = e.target.closest("[data-nfilter]");
+      if (filterBtn) {
+        state.notifFilter = filterBtn.dataset.nfilter;
+        document.querySelectorAll("[data-nfilter]").forEach(b => b.classList.toggle("active", b === filterBtn));
+        renderNotifications();
+        return;
+      }
+      if (e.target.closest("#notif-refresh")) {
+        await loadNotifications();
+        return;
+      }
+      if (e.target.closest("#notif-mark-all")) {
+        try {
+          await callApi("ling_ielts.api.portal.mark_all_notifications_read");
+          state.notifications = state.notifications.map(n => ({ ...n, read: 1 }));
+          state.unreadCount = 0;
+          updateNotificationBadges();
+          renderNotifications();
+        } catch (err) {
+          showAlert(err.message, "error");
+        }
+        return;
+      }
+      const itemBtn = e.target.closest(".notif-item");
+      if (itemBtn) {
+        const name = itemBtn.dataset.notif;
+        const doctype = itemBtn.dataset.doctype;
+        const target = state.notifications.find(n => n.name === name);
+        if (target && Number(target.read) === 0) {
+          target.read = 1;
+          state.unreadCount = Math.max(0, Number(state.unreadCount || 0) - 1);
+          updateNotificationBadges();
+          renderNotifications();
+          callApi("ling_ielts.api.portal.mark_notification_read", { name }).catch(() => {});
+        }
+        const mapped = DOC_TO_TAB[doctype];
+        if (mapped && state.role !== "Staff") {
+          setActiveTab(mapped.tab);
+        }
+        closeNotifPanel();
+      }
+    });
+
+    document.getElementById("workspace-root").addEventListener("click", (e) => {
+      const leaveBtn = e.target.closest(".js-leave-btn");
+      if (leaveBtn) {
+        openLeaveDialog(leaveBtn.dataset.schedule, leaveBtn.dataset.label);
+        return;
+      }
+      const newLeaveBtn = e.target.closest("#new-leave-btn");
+      if (newLeaveBtn) {
+        openLeaveDialog(null, "");
+        return;
+      }
+      const tabBtn = e.target.closest(".js-goto-tab");
+      if (tabBtn) {
+        setActiveTab(tabBtn.dataset.tab);
+        return;
+      }
+      const filterBtn = e.target.closest(".seg-btn");
+      if (filterBtn) {
+        state.scheduleFilter = filterBtn.dataset.filter;
+        renderActiveView();
+      }
+    });
+
+    document.getElementById("leave-schedule-select").addEventListener("change", (e) => {
+      state.leaveTargetSchedule = e.target.value;
+    });
+
+    document.getElementById("leave-cancel").addEventListener("click", () => {
+      document.getElementById("leave-dialog").close();
+    });
+
+    document.getElementById("leave-submit").addEventListener("click", async () => {
+      const reason = document.getElementById("leave-reason").value.trim();
+      const submitBtn = document.getElementById("leave-submit");
+      if (!reason) {
+        alert("Vui lòng nhập lý do xin nghỉ.");
+        return;
+      }
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Đang gửi...";
+      try {
+        await callApi("ling_ielts.api.portal.submit_student_leave", {
+          student: state.selectedStudent,
+          course_schedule: state.leaveTargetSchedule,
+          reason
+        });
+        document.getElementById("leave-dialog").close();
+        await loadDashboard(state.selectedStudent);
+        showAlert("Đã gửi đơn xin nghỉ thành công.", "ok");
+      } catch (err) {
+        alert(err.message);
+      } finally {
+        submitBtn.disabled = false;
+        submitBtn.textContent = "Gửi đơn";
+      }
+    });
+
+    document.getElementById("student-picker").addEventListener("change", (e) => {
+      loadDashboard(e.target.value);
+    });
+
+    document.getElementById("refresh-btn").addEventListener("click", () => {
+      loadNotifications();
+      if (state.selectedStudent) loadDashboard(state.selectedStudent);
+    });
+
+    document.getElementById("alert-retry").addEventListener("click", () => {
+      if (state.selectedStudent) loadDashboard(state.selectedStudent);
+    });
+
+    document.getElementById("logout-btn").addEventListener("click", async () => {
+      await fetch("/api/method/logout", { method: "POST", headers: { "X-Frappe-CSRF-Token": CSRF_TOKEN } });
+      window.location.href = "/login";
+    });
+
+    (async function init() {
+      const fullName = document.getElementById("user-name").textContent.trim();
+      const initials = fullName.split(/\s+/).filter(Boolean).slice(-2).map(w => w[0].toUpperCase()).join("") || "HV";
+      document.getElementById("user-avatar").textContent = initials;
+
+      try {
+        const boot = await callApi("ling_ielts.api.portal.get_portal_bootstrap");
+        state.user = boot.user || "";
+        state.role = boot.role;
+        state.students = boot.students || [];
+        document.getElementById("user-email").textContent = state.user;
+
+        const roleLabel = boot.role === "Guardian" ? "Phụ huynh" : (boot.role === "Student" ? "Học viên" : "Nhân sự");
+        document.getElementById("role-pill").textContent = roleLabel;
+        document.getElementById("mobile-role-pill").textContent = roleLabel;
+
+        if (boot.role === "Staff") {
+          document.getElementById("desk-link").style.display = "inline-flex";
+          document.getElementById("page-title").textContent = "Cổng thông tin Ling IELTS";
+          document.getElementById("page-subtitle").textContent = "Tài khoản nội bộ (Quản lý / Giáo viên)";
+          document.getElementById("workspace-root").innerHTML = `
+            <div class="card">
+              <div class="empty">
+                Tài khoản nội bộ (Quản lý / Giáo viên) hãy bấm <strong>Mở Desk</strong> ở thanh bên trái để làm việc trên hệ thống quản trị.
+              </div>
+            </div>
+          `;
+          loadNotifications();
+          return;
+        }
+
+        if (!state.students.length) {
+          document.getElementById("page-subtitle").textContent = "Chưa liên kết hồ sơ học viên";
+          document.getElementById("workspace-root").innerHTML = `
+            <div class="card">
+              <div class="empty">Tài khoản chưa được liên kết với hồ sơ học viên nào. Vui lòng liên hệ trung tâm để được gán hồ sơ.</div>
+            </div>
+          `;
+          return;
+        }
+
+        const wrap = document.getElementById("sidebar-student-wrap");
+        const picker = document.getElementById("student-picker");
+        const singleBox = document.getElementById("student-single");
+        wrap.style.display = "block";
+
+        if (state.students.length === 1) {
+          document.getElementById("student-single-name").textContent = state.students[0].student_name;
+          document.getElementById("student-single-id").textContent = state.students[0].name;
+          singleBox.style.display = "block";
+          picker.style.display = "none";
+        } else {
+          document.getElementById("student-picker-label").textContent = "Chọn học viên";
+          picker.innerHTML = state.students.map(s => `<option value="${esc(s.name)}">${esc(s.student_name)} (${esc(s.name)})</option>`).join("");
+          picker.style.display = "block";
+          singleBox.style.display = "none";
+        }
+
+        await loadDashboard(state.students[0].name);
+        loadNotifications();
+      } catch (err) {
+        document.getElementById("workspace-root").innerHTML = '<div class="card"><div class="empty">Không thể khởi tạo cổng thông tin.</div></div>';
+        showAlert(err.message, "error");
+      }
+    })();
+  </script>
+</body>
+</html>
