@@ -48,6 +48,20 @@ LEGACY_CLIENT_SCRIPTS = (
 def ensure_ui_fixes():
     """Disable legacy DB Client Scripts superseded by ling_ielts JS and allow creating Fees."""
     changed = False
+    from frappe.custom.doctype.property_setter.property_setter import make_property_setter
+    for doctype in ("Fees", "Assessment Plan"):
+        for prop in ("in_create", "read_only"):
+            make_property_setter(doctype, None, prop, 0, "Check", for_doctype=True)
+        frappe.clear_cache(doctype=doctype)
+    # Keep HR links/data available to integrations, while simplifying the teaching form.
+    for field in ("employee", "department", "naming_series", "log_details", "instructor_log"):
+        make_property_setter("Instructor", field, "hidden", 1, "Check")
+    for field, label in {"instructor_name": "Tên giáo viên", "status": "Trạng thái",
+                         "gender": "Giới tính", "custom_email": "Email tài khoản giáo viên",
+                         "custom_instructor_type": "Loại giáo viên",
+                         "custom_teaching_levels": "Cấp độ có thể giảng dạy"}.items():
+        make_property_setter("Instructor", field, "label", label, "Data")
+    frappe.clear_cache(doctype="Instructor")
     for name in LEGACY_CLIENT_SCRIPTS:
         if frappe.db.get_value("Client Script", name, "enabled"):
             frappe.db.set_value("Client Script", name, "enabled", 0, update_modified=False)

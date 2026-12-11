@@ -53,11 +53,14 @@ app_include_js = ["ling_ui.bundle.js"]
 
 # include js in doctype views
 doctype_js = {
+	"Instructor": "public/js/instructor.js",
+	"Student Attendance Tool": "public/js/attendance_tool.js",
 	"Fees": "public/js/fees.js",
 	"Student": "public/js/student.js",
 	"Course Schedule": "public/js/course_schedule.js",
 	"Student Group": "public/js/student_group.js",
 }
+doctype_list_js = {"Assessment Plan": "public/js/assessment_plan_list.js"}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_kanban_js = {"doctype" : "public/js/doctype_kanban.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}

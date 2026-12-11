@@ -87,19 +87,22 @@ def check_group_fees(students, program=None):
 
     result = []
     for student in students:
-        fees = frappe.get_all(
+        frappe.get_doc("Student", student).check_permission("read")
+        frappe.has_permission("Fees", "read", throw=True)
+        fees = frappe.get_list(
             "Fees",
-            filters={"student": student, "docstatus": 1},
+            filters={"student": student, "docstatus": 1, **({"program": program} if program else {})},
             fields=["name", "program", "outstanding_amount"],
             order_by="outstanding_amount asc",
         )
         result.append(
             {
                 "student": student,
+                "student_name": frappe.db.get_value("Student", student, "student_name") or student,
                 "outstanding_amount": min(
                     (row.get("outstanding_amount") or 0 for row in fees), default=None
                 ),
-                "fully_paid": student_has_full_payment(student, program),
+                "fully_paid": any(flt(row.outstanding_amount) <= 0 for row in fees),
             }
         )
     return result

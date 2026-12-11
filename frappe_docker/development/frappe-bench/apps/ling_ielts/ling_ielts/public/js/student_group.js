@@ -61,6 +61,7 @@ frappe.ui.form.on("Student Group", {
             });
         }
 
+        if (!frappe.model.can_read("Fees")) return;
         frm.add_custom_button(__("Kiểm tra học phí"), () => {
             const students = (frm.doc.students || [])
                 .map(row => row.student)
@@ -79,7 +80,7 @@ frappe.ui.form.on("Student Group", {
                         const outstanding = item.outstanding_amount == null
                             ? "Chưa có phiếu thu"
                             : item.outstanding_amount;
-                        return item.student + " - còn nợ " + outstanding + " - " +
+                        return frappe.utils.escape_html(item.student_name || item.student) + " - còn nợ " + frappe.utils.escape_html(String(outstanding)) + " - " +
                             (item.fully_paid ? "Đã đóng đủ" : "Chưa đóng đủ");
                     });
 
