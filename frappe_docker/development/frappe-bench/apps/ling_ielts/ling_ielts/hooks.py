@@ -194,7 +194,10 @@ doc_events = {
 			"ling_ielts.ling_scheduling.validate_course_schedule",
 			"ling_ielts.ling_room.validate_course_schedule_room",
 		],
-		"on_update": "ling_ielts.ling_online.on_course_schedule_update",
+		"on_update": [
+			"ling_ielts.ling_online.on_course_schedule_update",
+			"ling_ielts.student_leave.on_course_schedule_rescheduled",
+		],
 		"on_trash": "ling_ielts.ling_online.on_course_schedule_trash",
 	},
 	"Fees": {

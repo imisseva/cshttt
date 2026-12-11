@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "instructor",
+  "day_of_week",
   "available_date",
   "from_time",
   "to_time",
@@ -23,11 +24,17 @@
    "reqd": 1
   },
   {
+   "fieldname": "day_of_week",
+   "fieldtype": "Select",
+   "in_list_view": 1,
+   "label": "Thứ trong tuần",
+   "options": "\nThứ 2\nThứ 3\nThứ 4\nThứ 5\nThứ 6\nThứ 7\nChủ nhật"
+  },
+  {
    "fieldname": "available_date",
    "fieldtype": "Date",
    "in_list_view": 1,
-   "label": "Ngày có thể dạy",
-   "reqd": 1
+   "label": "Ngày có thể dạy"
   },
   {
    "fieldname": "from_time",

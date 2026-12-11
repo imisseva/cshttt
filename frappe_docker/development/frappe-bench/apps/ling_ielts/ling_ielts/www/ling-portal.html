@@ -1144,16 +1144,33 @@
       return "";
     }
 
+    function sessionDateTime(isoDate, timeStr, fallbackTime = "23:59:59") {
+      const datePart = String(isoDate || "").slice(0, 10);
+      if (!datePart) return null;
+      const rawTime = String(timeStr || fallbackTime).trim();
+      const parts = rawTime.split(":");
+      const hh = String(parts[0] || "00").padStart(2, "0");
+      const mm = String(parts[1] || "00").padStart(2, "0");
+      const ss = String((parts[2] || "00").split(".")[0]).padStart(2, "0");
+      const dt = new Date(`${datePart}T${hh}:${mm}:${ss}`);
+      return Number.isNaN(dt.getTime()) ? null : dt;
+    }
+
     function isUpcomingSchedule(s) {
-      const today = todayIsoLocal();
       const status = s.custom_session_status || "";
-      return String(s.schedule_date || "") >= today && status !== "Đã dạy";
+      if (status === "Đã dạy" || status === "Nghỉ - chờ bù") return false;
+      const endDt = sessionDateTime(s.schedule_date, s.to_time, "23:59:59");
+      return Boolean(endDt && endDt >= new Date());
     }
 
     function canRequestLeave(s, leaveBySchedule) {
       const status = s.custom_session_status || "Đã xếp";
       if (status === "Nghỉ - chờ bù" || status === "Đã dạy") return false;
       if (leaveBySchedule.has(s.name)) return false;
+      if (s.from_time) {
+        const startDt = sessionDateTime(s.schedule_date, s.from_time, "00:00:00");
+        return Boolean(startDt && (startDt.getTime() - Date.now()) >= 30 * 60 * 1000);
+      }
       return String(s.schedule_date || "") >= todayIsoLocal();
     }
 

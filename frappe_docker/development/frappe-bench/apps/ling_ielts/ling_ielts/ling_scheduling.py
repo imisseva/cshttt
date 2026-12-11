@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import cint, getdate, get_time
 
 REQUIRED_COURSE_SESSIONS = 24
+WEEKDAYS = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
 
 
 def normalize_window(schedule_date, from_time, to_time):
@@ -36,7 +37,10 @@ AVAILABILITY_SQL = """
     SELECT name
     FROM `tabInstructor Availability`
     WHERE instructor = %(instructor)s
-      AND available_date = %(schedule_date)s
+      AND (
+          available_date = %(schedule_date)s
+          OR day_of_week = %(day_of_week)s
+      )
       AND program = %(program)s
       AND from_time <= %(from_time)s
       AND to_time >= %(to_time)s
@@ -66,6 +70,18 @@ ASSESSMENT_CONFLICT_SQL = """
       AND to_time > %(from_time)s
     LIMIT 1
 """
+
+
+def _build_availability_params(instructor, program, date, from_time, to_time, current_schedule=""):
+    return {
+        "instructor": instructor,
+        "program": program,
+        "schedule_date": date,
+        "day_of_week": WEEKDAYS[date.weekday()],
+        "from_time": from_time,
+        "to_time": to_time,
+        "current_schedule": current_schedule,
+    }
 
 
 def is_available(parameters, *, lock=False):
@@ -115,14 +131,9 @@ def instructor_query(doctype, txt, searchfield, start, page_len, filters):
     )
     available = []
     for teacher in teachers:
-        parameters = {
-            "instructor": teacher.name,
-            "program": program,
-            "schedule_date": date,
-            "from_time": from_time,
-            "to_time": to_time,
-            "current_schedule": current_schedule,
-        }
+        parameters = _build_availability_params(
+            teacher.name, program, date, from_time, to_time, current_schedule
+        )
         if is_available(parameters):
             available.append([teacher.name, teacher.instructor_name])
 
@@ -152,14 +163,14 @@ def validate_course_schedule(doc, method=None):
     if not teacher or teacher[0].status != "Active":
         frappe.throw(_("Giáo viên phải có trạng thái Active."))
 
-    parameters = {
-        "instructor": doc.instructor,
-        "program": program,
-        "schedule_date": date,
-        "from_time": from_time,
-        "to_time": to_time,
-        "current_schedule": doc.name if not doc.is_new() else "",
-    }
+    parameters = _build_availability_params(
+        doc.instructor,
+        program,
+        date,
+        from_time,
+        to_time,
+        doc.name if not doc.is_new() else "",
+    )
     if not is_available(parameters, lock=True):
         frappe.throw(
             _("Giáo viên chưa đăng ký giờ rảnh cho cấp này hoặc đã có lịch trùng. Hãy chọn lại giáo viên/khung giờ.")
