@@ -208,3 +208,70 @@ def get_group_session_summary(student_group):
         return None
     frappe.get_doc("Student Group", student_group).check_permission("read")
     return _count_group_sessions(student_group)
+
+
+@frappe.whitelist()
+def get_assessment_plan_events(start, end, filters=None):
+    """Return Assessment Plan events for Calendar view, respecting user permissions."""
+    from frappe.utils import get_time
+
+    rows = frappe.get_list(
+        "Assessment Plan",
+        fields=[
+            "name",
+            "assessment_name",
+            "student_group",
+            "course",
+            "custom_ling_assessment_kind",
+            "schedule_date",
+            "from_time",
+            "to_time",
+        ],
+        filters=(frappe.parse_json(filters) or []) + [
+            ["Assessment Plan", "schedule_date", "between", [getdate(start), getdate(end)]],
+            ["Assessment Plan", "docstatus", "<", 2],
+        ],
+        order_by="schedule_date asc, from_time asc",
+        limit_page_length=0,
+    )
+    events = []
+    for r in rows:
+        start_t = get_time(r.from_time) if r.from_time else time(9, 0)
+        end_t = get_time(r.to_time) if r.to_time else time(10, 0)
+        label = r.assessment_name or r.course or r.name
+        if r.student_group:
+            label = f"{r.student_group}: {label}"
+        events.append({
+            "name": r.name,
+            "title": label,
+            "from_time": f"{r.schedule_date} {start_t.strftime('%H:%M:%S')}",
+            "to_time": f"{r.schedule_date} {end_t.strftime('%H:%M:%S')}",
+            "allDay": 0,
+        })
+    return events
+
+
+def notify_assessment_plan_created(doc, method=None):
+    """Send in-app notification to students and guardians when an Assessment Plan is submitted."""
+    if not getattr(doc, "student_group", None):
+        return
+    from frappe.utils import format_date
+    from ling_ielts.ling_online import _create_in_app_notifications, _get_student_and_guardian_emails, _to_hhmm
+
+    student_emails, guardian_emails = _get_student_and_guardian_emails(doc.student_group)
+    recipients = sorted(set(student_emails) | set(guardian_emails))
+    if not recipients:
+        return
+    date_label = format_date(doc.schedule_date) if doc.schedule_date else ""
+    time_label = f"{_to_hhmm(doc.from_time)}–{_to_hhmm(doc.to_time)}" if doc.from_time else ""
+    title = doc.assessment_name or doc.course or doc.name
+    when = " ".join(p for p in (date_label, time_label) if p)
+    subject = f"Lịch thi mới: {title}" + (f" ({when})" if when else "")
+    parts = [f"Lớp: {doc.student_group}"]
+    if getattr(doc, "custom_ling_assessment_kind", None):
+        parts.append(f"Loại: {doc.custom_ling_assessment_kind}")
+    if getattr(doc, "room", None):
+        parts.append(f"Phòng: {doc.room}")
+    if getattr(doc, "custom_description", None):
+        parts.append(f"Mô tả: {doc.custom_description}")
+    _create_in_app_notifications(recipients, subject, " · ".join(parts), "Assessment Plan", doc.name)

@@ -11,9 +11,30 @@
    "insert_after": "assessment_name",
    "module": "Ling Ielts",
    "options": "\nTuần\nCuối tháng"
+  },
+  {
+   "doctype": "Custom Field",
+   "dt": "Assessment Plan",
+   "name": "Assessment Plan-custom_description",
+   "fieldname": "custom_description",
+   "fieldtype": "Small Text",
+   "label": "Mô tả",
+   "insert_after": "to_time",
+   "module": "Ling Ielts"
   }
  ],
- "property_setters": [],
+ "property_setters": [
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocType",
+   "doc_type": "Assessment Plan",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-main-default_view",
+   "property": "default_view",
+   "property_type": "Select",
+   "value": "Calendar"
+  }
+ ],
  "custom_perms": [],
  "sync_on_migrate": 1
 }

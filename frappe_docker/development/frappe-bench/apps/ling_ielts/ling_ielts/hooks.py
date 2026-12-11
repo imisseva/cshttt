@@ -61,6 +61,7 @@ doctype_js = {
 	"Student Group": "public/js/student_group.js",
 }
 doctype_list_js = {"Assessment Plan": "public/js/assessment_plan_list.js"}
+doctype_calendar_js = {"Assessment Plan": "public/js/assessment_plan_calendar.js"}
 # doctype_list_js = {"doctype" : "public/js/doctype_list.js"}
 # doctype_kanban_js = {"doctype" : "public/js/doctype_kanban.js"}
 # doctype_tree_js = {"doctype" : "public/js/doctype_tree.js"}
@@ -206,6 +207,9 @@ doc_events = {
 		"before_insert": "ling_ielts.ling_leave.before_insert_student_leave",
 		"before_validate": ["ling_ielts.leave_permissions.validate_access", "ling_ielts.ling_leave.validate_student_leave"],
 		"before_submit": "ling_ielts.ling_leave.before_submit_student_leave",
+	},
+	"Assessment Plan": {
+		"on_submit": "ling_ielts.ling_scheduling.notify_assessment_plan_created",
 	},
 }
 

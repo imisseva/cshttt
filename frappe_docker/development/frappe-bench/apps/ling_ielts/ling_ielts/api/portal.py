@@ -218,10 +218,37 @@ def get_student_dashboard(student: str) -> dict:
         limit_page_length=20,
     )
 
+    assessments = []
+    if group_ids:
+        assessment_fields = _existing_fields(
+            "Assessment Plan",
+            [
+                "name",
+                "assessment_name",
+                "course",
+                "student_group",
+                "schedule_date",
+                "from_time",
+                "to_time",
+                "room",
+                "examiner_name",
+                "custom_ling_assessment_kind",
+                "custom_description",
+            ],
+        )
+        assessments = frappe.get_all(
+            "Assessment Plan",
+            filters={"student_group": ["in", group_ids], "docstatus": 1},
+            fields=assessment_fields,
+            order_by="schedule_date asc, from_time asc",
+            limit_page_length=100,
+        )
+
     return {
         "student": student_info,
         "student_groups": group_ids,
         "schedules": schedules,
+        "assessments": assessments,
         "attendance": attendance,
         "results": results,
         "fees": fees,
