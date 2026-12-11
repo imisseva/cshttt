@@ -106,6 +106,7 @@ role_home_page = {
 after_migrate = [
     "ling_ielts.setup_roles.ensure_ling_roles_and_profiles",
     "ling_ielts.localization.enable_vietnamese_once",
+    "ling_ielts.localization.ensure_ui_fixes",
 ]
 boot_session = "ling_ielts.role_ui.boot_session"
 

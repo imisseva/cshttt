@@ -37,3 +37,27 @@ def enable_vietnamese_once():
     frappe.db.set_default(marker, "1")
     from frappe.translate import clear_cache
     clear_cache()
+
+
+LEGACY_CLIENT_SCRIPTS = (
+    "Lọc phòng theo loại phòng",
+    "Kiểm tra học phí Student Group",
+)
+
+
+def ensure_ui_fixes():
+    """Disable legacy DB Client Scripts superseded by ling_ielts JS and allow creating Fees."""
+    changed = False
+    for name in LEGACY_CLIENT_SCRIPTS:
+        if frappe.db.get_value("Client Script", name, "enabled"):
+            frappe.db.set_value("Client Script", name, "enabled", 0, update_modified=False)
+            changed = True
+
+    fees_flags = frappe.db.get_value("DocType", "Fees", ["in_create", "read_only"], as_dict=True)
+    if fees_flags and (fees_flags.in_create or fees_flags.read_only):
+        frappe.db.set_value("DocType", "Fees", {"in_create": 0, "read_only": 0}, update_modified=False)
+        frappe.clear_cache(doctype="Fees")
+        changed = True
+
+    if changed:
+        frappe.clear_cache()
