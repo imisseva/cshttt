@@ -25,12 +25,19 @@ Trả lời bằng tiếng Việt, ngắn gọn, có tên loại chứng từ ng
 Lịch sử có thể đã bị rút gọn. Khi hỏi dữ liệu ERP, đọc lại bằng Tool trước khi kết luận.
 Tài liệu học tập chỉ có metadata nhập tay, không tuyên bố đã đọc file. Giữ nguyên bộ lọc người dùng.
 Kế hoạch AI chỉ là đề xuất tương lai; trả đường dẫn review_url để học viên tự xem và lưu, không nói đã lưu.
+Định dạng trả lời: dùng Markdown nhẹ (**in đậm**, danh sách "-" hoặc "1.", tiêu đề "###"), không dùng bảng.
+Khi liệt kê bản ghi (lịch học, kết quả, học phí, điểm danh, đơn từ), sau 1-2 câu tóm tắt hãy xuất đúng một khối mã:
+```ling-data
+{"title":"...","items":[{"title":"...","subtitle":"...","badge":"...","fields":[{"label":"...","value":"..."}],"note":"..."}]}
+```
+Khối chỉ chứa JSON hợp lệ, không thêm chữ; có thể bỏ trống title/subtitle/badge/fields/note. Mọi giá trị phải lấy từ Tool, không bịa. Phần văn bản ngoài khối giữ ngắn gọn.
 """
 
 
 def identity_context():
     user = frappe.session.user
-    context = {"my_students": [], "guardian_students": [], "my_instructors": []}
+    today = frappe.utils.nowdate()
+    context = {"today": today, "my_students": [], "guardian_students": [], "my_instructors": []}
     if frappe.has_permission("Student", "read"):
         context["my_students"] = frappe.get_list("Student", filters={"user": user}, pluck="name", limit=10)
         from education.education.api import get_guardians_for_user
@@ -46,7 +53,8 @@ def identity_context():
             employees = frappe.get_all("Employee", filters={"user_id": user}, pluck="name", limit=10)
             if employees:
                 context["my_instructors"].extend(frappe.get_list("Instructor", filters={"employee": ["in", employees]}, pluck="name", limit=10))
-    return "\nQuan hệ tài khoản do backend xác minh: " + json.dumps(context)
+    return ("\nNgày hôm nay theo máy chủ là " + today + " (YYYY-MM-DD). Dùng mốc này để hiểu 'sắp tới', 'tuần này', 'tháng này'.\n"
+            "Quan hệ tài khoản do backend xác minh: " + json.dumps(context))
 
 
 def fail(doc, run, code, message):
@@ -138,7 +146,7 @@ def tool_finished(job, connection, *args, **kwargs):
         # so a fast continuation on another worker cannot miss the final callback.
         frappe.cache.set_value("ling-ai-result:" + job.id, value, expires_in_sec=600)
         frappe.enqueue("ling_ielts.ai.agent.run_turn", session=request["session"], turn=request["turn"],
-                       queue="short", timeout=settings()["llm_timeout"] + 30)
+                       queue="short", timeout=settings()["turn_timeout"] + 30)
         frappe.db.commit()
     finally:
         frappe.destroy()
@@ -197,6 +205,33 @@ def collect(doc, run, limits, expired=False):
     return True
 
 
+def execute_tools(calls, run, limits):
+    """Run tool calls in-process (sequentially) instead of forking one RQ job per tool.
+
+    Tools are plain data readers and never call the LLM, so token usage is unchanged;
+    only the ~3.8s fork/init overhead per tool disappears. Frappe's request context is
+    not thread-safe, so calls run in order on the current thread. A per-call deadline
+    check keeps partial results when a turn runs out of time.
+    """
+    results = {}
+    for call in calls:
+        call_id = call["id"]
+        if time.time() > run.get("deadline", 0):
+            results[call_id] = result(error={"code": "TOOL_TIMEOUT",
+                "message": "Tool was not executed before the deadline."})
+            continue
+        try:
+            value = tools.execute(call["function"]["name"], call["function"]["arguments"])
+            tools.validate_result(value)
+            if not scope_valid(value["metadata"]["sources"]):
+                value = result(error={"code": "PERMISSION_DENIED",
+                    "message": "Access changed while retrieving data."})
+        except Exception:
+            value = result(error={"code": "TOOL_FAILURE", "message": "Tool result is unavailable."})
+        results[call_id] = value
+    return results
+
+
 def run_turn(session, turn):
     doc = None
     run = None
@@ -204,7 +239,12 @@ def run_turn(session, turn):
         fresh_permissions()
         require_enabled()
         doc = own_session(session, lock=True)
-        run = state(doc)
+        # Locking read: a forked worker may have opened its transaction (and snapshot)
+        # before the previous run committed, so a plain SELECT could return stale
+        # "running" state and produce a second answer for the same turn.
+        run = frappe.parse_json(
+            frappe.db.get_value("Ling AI Chat Session", session, "run_state", for_update=True) or "{}"
+        )
         if run.get("turn_id") != turn or run.get("status") != "running":
             return
         limits = settings()
@@ -214,19 +254,44 @@ def run_turn(session, turn):
             raise AgentError("TURN_TIMEOUT", "Đã hết thời gian xử lý. Những dữ liệu lấy được vẫn được lưu trong hội thoại.")
         if not scope_valid(run.get("sources", [])):
             raise AgentError("PERMISSION_DENIED", "Quyền dữ liệu đã thay đổi. Hãy bắt đầu yêu cầu mới.")
+        # Legacy: a turn dispatched before inline tools still has pending RQ jobs.
         if run.get("jobs") and not collect(doc, run, limits):
             return
-        if run["rounds"] >= limits["max_rounds"] or run["usage"]["output_tokens"] >= limits["turn_output_budget"]:
-            raise AgentError("EXECUTION_LIMIT", "Đã đạt giới hạn xử lý. Dữ liệu đã đọc được lưu trong lịch sử.")
         definitions = tools.definitions()
-        messages = build_context(session, SYSTEM + identity_context(), definitions, limits, turn)
-        payload, usage = deepseek.complete(messages, definitions, limits,
-                limits["turn_output_budget"] - run["usage"]["output_tokens"])
-        run["rounds"] += 1
-        for key in usage:
-            run["usage"][key] += usage[key]
-        calls = payload.get("tool_calls", [])
-        if calls:
+        partial_key = "ling-ai-partial:" + session
+
+        def publish(text):
+            if text:
+                frappe.cache.set_value(partial_key, frappe.as_json({"turn_id": turn, "text": text}), expires_in_sec=300)
+            else:
+                frappe.cache.delete_value(partial_key)
+
+        # One job now owns every round of the turn: call the model, run its tools
+        # in-process, feed the results back, and continue until the final answer.
+        while True:
+            if time.time() > run["deadline"]:
+                raise AgentError("TURN_TIMEOUT", "Đã hết thời gian xử lý. Những dữ liệu lấy được vẫn được lưu trong hội thoại.")
+            if run["rounds"] >= limits["max_rounds"] or run["usage"]["output_tokens"] >= limits["turn_output_budget"]:
+                raise AgentError("EXECUTION_LIMIT", "Đã đạt giới hạn xử lý. Dữ liệu đã đọc được lưu trong lịch sử.")
+            messages = build_context(session, SYSTEM + identity_context(), definitions, limits, turn)
+            try:
+                payload, usage = deepseek.stream_complete(messages, definitions, limits,
+                        limits["turn_output_budget"] - run["usage"]["output_tokens"], publish)
+            finally:
+                frappe.cache.delete_value(partial_key)
+            run["rounds"] += 1
+            for key in usage:
+                run["usage"][key] += usage[key]
+            calls = payload.get("tool_calls", [])
+            if not calls:
+                payload["content"] = final_output(payload["content"], run.get("facts", []))
+                fresh_permissions()
+                if not scope_valid(run.get("sources", [])):
+                    raise AgentError("PERMISSION_DENIED", "Quyền dữ liệu đã thay đổi trong khi tạo câu trả lời.")
+                append(session, turn, run["sequence"], payload, run.get("sources", []))
+                run.update(status="completed", error=None)
+                save_state(doc, run)
+                return
             if run["calls"] + len(calls) > limits["max_tool_calls"]:
                 raise AgentError("EXECUTION_LIMIT", "Đã đạt giới hạn gọi công cụ.")
             if any(not isinstance(c.get("id"), str) or not isinstance(c.get("function"), dict) or
@@ -239,15 +304,23 @@ def run_turn(session, turn):
             run["sequence"] += 1
             run["calls"] += len(calls)
             run["pending"] = calls
-            run["waiting"] = calls.copy()
-            dispatch(doc, run, limits)
-        else:
-            payload["content"] = final_output(payload["content"], run.get("facts", []))
-            fresh_permissions()
-            if not scope_valid(run["sources"]):
-                raise AgentError("PERMISSION_DENIED", "Quyền dữ liệu đã thay đổi trong khi tạo câu trả lời.")
-            append(session, turn, run["sequence"], payload, run["sources"])
-            run.update(status="completed", error=None)
+            results = execute_tools(calls, run, limits)
+            frappe.db.savepoint("ai_tool_merge")
+            first_sequence, first_sources = run["sequence"], run["sources"].copy()
+            try:
+                for call in calls:
+                    value = results[call["id"]]
+                    refs = value["metadata"]["sources"]
+                    run["sources"].extend(refs)
+                    append(session, turn, run["sequence"], {"role": "tool", "tool_call_id": call["id"],
+                           "content": frappe.as_json(value)}, refs)
+                    run["sequence"] += 1
+            except Exception:
+                frappe.db.rollback(save_point="ai_tool_merge")
+                run["sequence"], run["sources"] = first_sequence, first_sources
+                raise
+            run.pop("pending", None)
+            run.setdefault("facts", []).extend(results.values())
             save_state(doc, run)
     except AgentError as exc:
         if doc and run:

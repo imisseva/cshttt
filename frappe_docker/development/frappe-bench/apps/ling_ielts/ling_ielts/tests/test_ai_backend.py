@@ -33,10 +33,11 @@ class AIBackendTests(unittest.TestCase):
         with patch.object(frappe, "enqueue"):
             return api.send_message(self.session, text, request_id)
 
-    def run_llm(self, turn, payload):
-        with patch.object(deepseek, "complete", return_value=(payload, {"input_tokens": 100, "output_tokens": 20})), patch.object(frappe, "enqueue") as enqueue:
+    def run_llm(self, turn, *payloads):
+        sequence = [(payload, {"input_tokens": 100, "output_tokens": 20}) for payload in payloads]
+        with patch.object(deepseek, "stream_complete", side_effect=sequence) as stream:
             agent.run_turn(self.session, turn)
-        return enqueue
+        return stream
 
     def test_session_isolation_and_resume(self):
         self.assertEqual(api.get_session(self.session)["status"], "idle")
@@ -136,15 +137,11 @@ class AIBackendTests(unittest.TestCase):
         agent.run_turn(self.session,turn)
         self.assertEqual(api.get_session(self.session)["error"]["code"], "EXECUTION_LIMIT")
 
-    def test_multi_tool_calls_fanout_then_followup(self):
+    def test_multi_tool_calls_execute_then_followup(self):
         turn=self.begin()["turn_id"]
         calls=[{"id":"call-"+str(i),"type":"function","function":{"name":name,"arguments":json.dumps({"student":self.student})}} for i,name in enumerate(["get_assessment_results","get_student_attendance_summary"])]
-        enqueued=self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":calls})
-        self.assertEqual(enqueued.call_count,2)
-        run=storage.state(security.own_session(self.session))
-        values={x["job_id"]:agent.tool_job(self.session,turn,x["call"]) for x in run["jobs"]}
-        def fetch(job_id,connection):return SimpleNamespace(get_status=lambda refresh:"finished",return_value=lambda:values[job_id.split("||")[-1]])
-        with patch.object(agent.Job,"fetch",side_effect=fetch): self.run_llm(turn,{"role":"assistant","content":"Dữ liệu đã được tổng hợp."})
+        self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":calls},
+            {"role":"assistant","content":"Dữ liệu đã được tổng hợp."})
         rows=api.get_history(self.session)
         self.assertEqual([r["message"].get("tool_call_id") for r in rows if r["message"]["role"]=="tool"],["call-0","call-1"])
         self.assertEqual(api.get_session(self.session)["status"],"completed")
@@ -199,12 +196,13 @@ class AIBackendTests(unittest.TestCase):
         frappe.set_user("demo.giaoviena@ling-ielts.test")
         with self.assertRaises(frappe.PermissionError):reports.get_report(r["report"])
 
-    def test_expired_turn_closes_pending_calls(self):
-        turn=self.begin()["turn_id"]
+    def test_fail_closes_pending_tool_calls(self):
+        doc=security.own_session(self.session);run=storage.state(doc)
         call={"id":"late-call","type":"function","function":{"name":"get_student_profile","arguments":json.dumps({"student":self.student})}}
-        self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":[call]})
-        doc=security.own_session(self.session);run=storage.state(doc);run["deadline"]=time.time()-1;storage.save_state(doc,run)
-        agent.run_turn(self.session,turn)
+        run.update(turn_id="pending-turn",status="running",sequence=1,pending=[call],sources=[],facts=[],usage={"input_tokens":0,"output_tokens":0})
+        storage.append(self.session,"pending-turn",0,{"role":"user","content":"hi"})
+        storage.save_state(doc,run)
+        agent.fail(doc,run,"TURN_TIMEOUT","timeout")
         self.assertEqual(api.get_session(self.session)["error"]["code"],"TURN_TIMEOUT")
         self.assertEqual(api.get_history(self.session)[-2]["message"]["tool_call_id"],"late-call")
 
@@ -218,31 +216,19 @@ class AIBackendTests(unittest.TestCase):
         self.assertEqual(tools.learning_metrics(rows,True)["per_course_trends"],[])
         self.assertIsNone(tools.learning_metrics(rows,True)["average_score_on_scale_9"])
 
-    def test_expired_turn_preserves_completed_tool_results(self):
-        turn = self.begin()["turn_id"]
-        calls = [{"id": "deadline-" + str(i), "type": "function", "function": {
-            "name": "get_student_profile", "arguments": json.dumps({"student": self.student})
-        }} for i in range(2)]
-        self.run_llm(turn, {"role": "assistant", "content": None, "tool_calls": calls})
-        doc = security.own_session(self.session)
-        run = storage.state(doc)
-        first = run["jobs"][0]["job_id"]
-        run["deadline"] = time.time() - 1
-        storage.save_state(doc, run)
+    def test_execute_tools_inline_preserves_success_and_marks_failure(self):
+        calls = [
+            {"id": "good", "type": "function", "function": {"name": "get_student_profile", "arguments": json.dumps({"student": self.student})}},
+            {"id": "bad", "type": "function", "function": {"name": "execute_sql", "arguments": "{}"}},
+        ]
+        results = agent.execute_tools(calls, {"deadline": time.time() + 60}, config.settings())
+        self.assertTrue(results["good"]["success"])
+        self.assertEqual(results["bad"]["error"]["code"], "UNREGISTERED_TOOL")
 
-        def fetch(job_id, connection):
-            if job_id.endswith(first):
-                return SimpleNamespace(get_status=lambda refresh: "finished", return_value=lambda:
-                    tools.execute("get_student_profile", {"student": self.student}))
-            return SimpleNamespace(get_status=lambda refresh: "started")
-
-        with patch.object(agent.Job, "fetch", side_effect=fetch):
-            agent.run_turn(self.session, turn)
-        outputs = [frappe.parse_json(row["message"]["content"]) for row in api.get_history(self.session)
-                   if row["message"]["role"] == "tool"]
-        self.assertTrue(outputs[0]["success"])
-        self.assertEqual(outputs[1]["error"]["code"], "TOOL_TIMEOUT")
-        self.assertEqual(api.get_session(self.session)["error"]["code"], "TURN_TIMEOUT")
+    def test_execute_tools_respects_deadline(self):
+        calls = [{"id": "late", "type": "function", "function": {"name": "get_student_profile", "arguments": json.dumps({"student": self.student})}}]
+        results = agent.execute_tools(calls, {"deadline": time.time() - 1}, config.settings())
+        self.assertEqual(results["late"]["error"]["code"], "TOOL_TIMEOUT")
 
     def test_report_watchdog_only_expires_stale_queued_reports(self):
         from frappe.utils import add_to_date, now_datetime
@@ -256,33 +242,15 @@ class AIBackendTests(unittest.TestCase):
         self.assertEqual(frappe.db.get_value("Ling AI Progress Report", old, "error_code"), "REPORT_TIMEOUT")
         self.assertEqual(reports.get_report(recent)["status"], "Queued")
 
-    def test_tool_failure_batch_preserves_successful_result(self):
+    def test_inline_batch_preserves_successful_result_when_one_fails(self):
         turn=self.begin()["turn_id"]
-        calls=[{"id":"partial-"+str(i),"type":"function","function":{"name":"get_student_profile","arguments":json.dumps({"student":self.student})}} for i in range(2)]
-        self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":calls})
-        run=storage.state(security.own_session(self.session))
-        first=run["jobs"][0]["job_id"]
-        def fetch(job_id,connection):
-            if job_id.endswith(first):return SimpleNamespace(get_status=lambda refresh:"finished",return_value=lambda:tools.execute("get_student_profile",{"student":self.student}))
-            return SimpleNamespace(get_status=lambda refresh:"failed")
-        with patch.object(agent.Job,"fetch",side_effect=fetch):self.run_llm(turn,{"role":"assistant","content":"Một phần dữ liệu chưa lấy được."})
+        calls=[{"id":"good","type":"function","function":{"name":"get_student_profile","arguments":json.dumps({"student":self.student})}},
+               {"id":"bad","type":"function","function":{"name":"execute_sql","arguments":"{}"}}]
+        self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":calls},
+            {"role":"assistant","content":"Một phần dữ liệu chưa lấy được."})
         outputs=[frappe.parse_json(r["message"]["content"]) for r in api.get_history(self.session) if r["message"]["role"]=="tool"]
         self.assertTrue(outputs[0]["success"])
-        self.assertEqual(outputs[1]["error"]["code"],"TOOL_TIMEOUT")
-
-    def test_callback_result_is_read_before_rq_finished_status(self):
-        from frappe.utils.background_jobs import create_job_id
-        turn=self.begin()["turn_id"]
-        call={"id":"callback","type":"function","function":{"name":"get_student_profile","arguments":json.dumps({"student":self.student})}}
-        self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":[call]})
-        run=storage.state(security.own_session(self.session))
-        key="ling-ai-result:"+create_job_id(run["jobs"][0]["job_id"])
-        try:
-            frappe.cache.set_value(key,tools.execute("get_student_profile",{"student":self.student}),expires_in_sec=60)
-            with patch.object(agent.Job,"fetch",side_effect=AssertionError("RQ status should not be needed")):
-                self.run_llm(turn,{"role":"assistant","content":"Đã lấy hồ sơ."})
-            self.assertEqual(api.get_session(self.session)["status"],"completed")
-        finally:frappe.cache.delete_value(key)
+        self.assertEqual(outputs[1]["error"]["code"],"UNREGISTERED_TOOL")
 
     def test_history_pagination_and_independent_sessions(self):
         other=api.create_session("Independent")["session"]
@@ -309,18 +277,19 @@ class AIBackendTests(unittest.TestCase):
         self.assertEqual(security.check_student(other).name,other)
         self.assertIn(other,json.loads(agent.identity_context().split(": ",1)[1])["guardian_students"])
 
-    def test_dependent_tool_request_waits_for_prior_result(self):
+    def test_dependent_tool_calls_across_rounds(self):
         turn=self.begin()["turn_id"]
         first={"id":"find-profile","type":"function","function":{"name":"get_student_profile","arguments":json.dumps({"student":self.student})}}
-        self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":[first]})
         value=tools.execute("get_student_profile",{"student":self.student})
         next_call={"id":"then-scores","type":"function","function":{"name":"get_assessment_results","arguments":json.dumps({"student":value["data"]["records"][0]["name"]})}}
-        with patch.object(agent.Job,"fetch",return_value=SimpleNamespace(get_status=lambda refresh:"finished",return_value=lambda:value)):
-            next_jobs=self.run_llm(turn,{"role":"assistant","content":None,"tool_calls":[next_call]})
-        self.assertEqual(next_jobs.call_count,1)
+        self.run_llm(turn,
+            {"role":"assistant","content":None,"tool_calls":[first]},
+            {"role":"assistant","content":None,"tool_calls":[next_call]},
+            {"role":"assistant","content":"Đã tổng hợp."})
         stored=api.get_history(self.session)
-        self.assertEqual(stored[-2]["message"]["tool_call_id"],"find-profile")
-        self.assertEqual(stored[-1]["message"]["tool_calls"][0]["id"],"then-scores")
+        tool_ids=[r["message"].get("tool_call_id") for r in stored if r["message"]["role"]=="tool"]
+        self.assertEqual(tool_ids,["find-profile","then-scores"])
+        self.assertEqual(api.get_session(self.session)["status"],"completed")
 
 
 if __name__ == "__main__":

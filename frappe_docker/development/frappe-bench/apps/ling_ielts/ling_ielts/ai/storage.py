@@ -48,18 +48,25 @@ def save_state(doc, value):
 
 def append(session, turn, seq, payload, sources=None, kind=None):
     own_session(session)
-    name = hashlib.sha256(f"{session}:{turn}:{seq}".encode()).hexdigest()
-    if frappe.db.exists("Ling AI Chat Message", name):
-        return name
+    # The doctype uses ``autoname: hash``, so ``set_name`` is ignored and every insert
+    # gets a random name. Dedupe on the logical key so a resumed turn cannot store the
+    # same message twice.
+    existing = frappe.db.get_value(
+        "Ling AI Chat Message",
+        {"session": session, "turn_id": turn, "sequence": seq},
+        "name",
+    )
+    if existing:
+        return existing
     with managed_write():
-        doc = frappe.get_doc({"doctype": "Ling AI Chat Message", "name": name,
+        doc = frappe.get_doc({"doctype": "Ling AI Chat Message",
             "session": session, "turn_id": turn, "sequence": seq,
             "kind": kind or payload["role"], "payload": frappe.as_json(payload),
             "sources": frappe.as_json(sources or [])})
         # Payload/sources deliberately have permlevel 1 to block raw REST access.
         # Only this managed, owner-checked API may write those protected fields;
         # otherwise native field filtering silently drops non-admin messages.
-        doc.insert(set_name=name, ignore_permissions=True)
+        doc.insert(ignore_permissions=True)
     return doc.name
 
 

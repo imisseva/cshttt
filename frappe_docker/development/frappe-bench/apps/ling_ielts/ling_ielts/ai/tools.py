@@ -5,7 +5,7 @@ from collections import Counter
 
 import frappe
 from frappe.model import get_permitted_fields
-from frappe.utils import getdate
+from frappe.utils import add_days, getdate, nowdate
 
 from ling_ielts.ai.config import settings
 from ling_ielts.ai.contracts import AgentError, result, validate_result
@@ -123,7 +123,13 @@ def class_overview(student_group):
     return read_rows("Student Group", ["student_group_name", "program", "course", "disabled"], {"name": student_group})
 
 
-def schedule(from_date, to_date, instructor=None):
+def schedule(from_date=None, to_date=None, instructor=None):
+    # The model does not always know "today"; default to an upcoming window so the
+    # schedule never comes back empty just because a guessed range missed the dates.
+    if not from_date:
+        from_date = nowdate()
+    if not to_date:
+        to_date = add_days(nowdate(), 180)
     filters = {"schedule_date": ["between", [from_date, to_date]], "docstatus": ["<", 2]}
     if instructor:
         check_record("Instructor", instructor)
@@ -141,7 +147,10 @@ def schedule(from_date, to_date, instructor=None):
         if not groups:
             return result({"records": []}, missing=["active_student_group"])
         filters["student_group"] = ["in", groups]
-    return read_rows("Course Schedule", ["student_group", "program", "course", "instructor", "room", "schedule_date", "from_time", "to_time", "custom_session_status", "custom_is_online"], filters)
+    answer = read_rows("Course Schedule", ["student_group", "program", "course", "instructor", "room", "schedule_date", "from_time", "to_time", "custom_session_status", "custom_is_online"], filters)
+    if getdate(to_date) < getdate(nowdate()):
+        answer["metadata"]["missing_data"].append({"reason": "range_ends_before_today", "today": nowdate()})
+    return answer
 
 
 def progress(student):
@@ -191,7 +200,7 @@ for name, kind in [("get_placement_test_results", "placement"),
                    ("get_student_fee_summary", "fees"), ("get_leave_request_status", "leave")]:
     register(name, lambda student, kind=kind: student_data(kind, student), ["Student", DATASETS[kind][0]], {"student": STUDENT}, "Read authorized " + kind + " records. Empty results differ from access denied.")
 register("get_class_overview", class_overview, ["Student Group"], {"student_group": STUDENT}, "Read program and course for an authorized class.")
-register("get_my_learning_schedule", schedule, ["Student", "Student Group", "Course Schedule"], {"from_date": DATE, "to_date": DATE}, "Read schedule for the authenticated user's linked Student.")
+register("get_my_learning_schedule", schedule, ["Student", "Student Group", "Course Schedule"], {"from_date": DATE, "to_date": DATE}, "Read the authenticated user's linked Student schedule. Omit dates to get upcoming sessions (today..+180 days).", required=[])
 register("get_instructor_schedule", schedule, ["Instructor", "Course Schedule"], {"instructor": STUDENT, "from_date": DATE, "to_date": DATE}, "Read an authorized instructor's schedule.")
 
 

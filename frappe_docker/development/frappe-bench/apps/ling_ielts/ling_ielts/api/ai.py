@@ -41,6 +41,18 @@ def get_session(session):
 
 
 @frappe.whitelist()
+def get_partial(session):
+    """Return the answer tokens streamed so far for the active turn."""
+    doc = own_session(session)
+    run = state(doc)
+    partial = frappe.cache.get_value("ling-ai-partial:" + session)
+    if isinstance(partial, str):
+        partial = frappe.parse_json(partial) or {}
+    text = partial.get("text") if isinstance(partial, dict) else ""
+    return {"status": run.get("status", "idle"), "turn_id": run.get("turn_id"), "text": text or ""}
+
+
+@frappe.whitelist()
 def get_history(session, start=0, limit=50, recent=0):
     fresh_permissions()
     start, limit = max(0, int(start)), min(100, max(1, int(limit)))
@@ -97,7 +109,7 @@ def send_message(session, message, request_id):
     save_state(doc, {"turn_id": turn, "status": "running", "deadline": time.time() + limits["turn_timeout"],
                     "rounds": 0, "calls": 0, "sequence": 1, "sources": [], "usage": {"input_tokens": 0, "output_tokens": 0}})
     frappe.enqueue("ling_ielts.ai.agent.run_turn", session=session, turn=turn, queue="short",
-                   timeout=limits["llm_timeout"] + 30, enqueue_after_commit=True)
+                   timeout=limits["turn_timeout"] + 30, enqueue_after_commit=True)
     return {"session": session, "turn_id": turn, "status": "running"}
 
 

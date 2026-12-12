@@ -1,5 +1,133 @@
 /* Shared authenticated UI. Every record and tool remains authorized by the server. */
 (() => {
+    // Safe, dependency-free renderer: escape first, then apply a small markdown subset
+    // (bold/italic/code/links/headings/lists) and optional JSON data cards.
+    const escapeHtml = (value) => String(value ?? '')
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+
+    const inlineFormat = (value) => {
+        let text = escapeHtml(value);
+        text = text.replace(/`([^`]+)`/g, (_, code) => '<code>' + code + '</code>');
+        text = text.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+        text = text.replace(/__([^_]+)__/g, '<strong>$1</strong>');
+        text = text.replace(/(^|[^*])\*([^*\n]+)\*/g, '$1<em>$2</em>');
+        text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+        return text;
+    };
+
+    const markdownBlocks = (value) => {
+        const lines = String(value ?? '').split('\n');
+        const html = [];
+        let paragraph = [];
+        const flush = () => { if (paragraph.length) { html.push('<p>' + paragraph.join('<br>') + '</p>'); paragraph = []; } };
+        let index = 0;
+        while (index < lines.length) {
+            const line = lines[index];
+            if (!line.trim()) { flush(); index += 1; continue; }
+            let match;
+            if ((match = line.match(/^(#{1,4})\s+(.*)$/))) {
+                flush(); const level = match[1].length;
+                html.push('<h' + level + '>' + inlineFormat(match[2]) + '</h' + level + '>'); index += 1; continue;
+            }
+            if ((match = line.match(/^\s*[-*•]\s+(.*)$/))) {
+                flush(); const items = [];
+                while (index < lines.length && (match = lines[index].match(/^\s*[-*•]\s+(.*)$/))) { items.push('<li>' + inlineFormat(match[1]) + '</li>'); index += 1; }
+                html.push('<ul>' + items.join('') + '</ul>'); continue;
+            }
+            if ((match = line.match(/^\s*\d+[.)]\s+(.*)$/))) {
+                flush(); const items = [];
+                while (index < lines.length && (match = lines[index].match(/^\s*\d+[.)]\s+(.*)$/))) { items.push('<li>' + inlineFormat(match[1]) + '</li>'); index += 1; }
+                html.push('<ol>' + items.join('') + '</ol>'); continue;
+            }
+            paragraph.push(inlineFormat(line)); index += 1;
+        }
+        flush();
+        return html.join('');
+    };
+
+    const splitFences = (value) => {
+        const lines = String(value ?? '').split('\n');
+        const parts = []; let buffer = []; let index = 0;
+        while (index < lines.length) {
+            const match = lines[index].match(/^```(.*)$/);
+            if (!match) { buffer.push(lines[index]); index += 1; continue; }
+            if (buffer.length) { parts.push({ type: 'text', text: buffer.join('\n') }); buffer = []; }
+            const lang = (match[1] || '').trim().toLowerCase();
+            const code = []; index += 1;
+            while (index < lines.length && !/^```\s*$/.test(lines[index])) { code.push(lines[index]); index += 1; }
+            index += 1;
+            parts.push({ type: 'code', lang, text: code.join('\n') });
+        }
+        if (buffer.length) parts.push({ type: 'text', text: buffer.join('\n') });
+        return parts;
+    };
+
+    const DATA_LANGS = new Set(['ling-data', 'ling-cards', 'ling-json', 'json']);
+
+    const normalizeFields = (fields) => {
+        if (!Array.isArray(fields)) return [];
+        return fields.map((field) => {
+            if (Array.isArray(field) && field.length >= 2) return { label: String(field[0]), value: String(field[1]) };
+            if (field && typeof field === 'object') return { label: String(field.label ?? field.name ?? ''), value: String(field.value ?? field.text ?? '') };
+            return field == null ? null : { label: '', value: String(field) };
+        }).filter((field) => field && (field.label || field.value));
+    };
+
+    const renderCards = (container, data) => {
+        if (!data || typeof data !== 'object' || !Array.isArray(data.items)) return false;
+        const wrap = document.createElement('div'); wrap.className = 'lai-cards';
+        if (data.title) { const title = document.createElement('div'); title.className = 'lai-cards-title'; title.textContent = data.title; wrap.append(title); }
+        for (const item of data.items) {
+            if (item == null) continue;
+            const card = document.createElement('div'); card.className = 'lai-card';
+            if (typeof item !== 'object') { card.textContent = String(item); wrap.append(card); continue; }
+            const head = document.createElement('div'); head.className = 'lai-card-head';
+            const left = document.createElement('div');
+            const title = document.createElement('div'); title.className = 'lai-card-title'; title.textContent = item.title ?? item.name ?? ''; left.append(title);
+            if (item.subtitle) { const subtitle = document.createElement('div'); subtitle.className = 'lai-card-subtitle'; subtitle.textContent = item.subtitle; left.append(subtitle); }
+            head.append(left);
+            if (item.badge) { const badge = document.createElement('span'); badge.className = 'lai-badge'; badge.textContent = item.badge; head.append(badge); }
+            card.append(head);
+            const fields = normalizeFields(item.fields);
+            if (fields.length) {
+                const grid = document.createElement('div'); grid.className = 'lai-card-fields';
+                for (const field of fields) {
+                    const cell = document.createElement('div'); cell.className = 'lai-field';
+                    if (field.label) { const label = document.createElement('span'); label.className = 'lai-field-label'; label.textContent = field.label; cell.append(label); }
+                    const value = document.createElement('span'); value.className = 'lai-field-value'; value.textContent = field.value; cell.append(value);
+                    grid.append(cell);
+                }
+                card.append(grid);
+            }
+            if (item.note) { const note = document.createElement('div'); note.className = 'lai-card-note'; note.textContent = item.note; card.append(note); }
+            wrap.append(card);
+        }
+        container.append(wrap);
+        return true;
+    };
+
+    const renderRich = (container, value) => {
+        container.replaceChildren();
+        const text = String(value ?? '');
+        for (const part of splitFences(text)) {
+            if (part.type === 'text') {
+                const block = document.createElement('div');
+                block.innerHTML = markdownBlocks(part.text);
+                if (block.innerHTML) container.append(block);
+                continue;
+            }
+            if (DATA_LANGS.has(part.lang)) {
+                let parsed = null;
+                try { parsed = JSON.parse(part.text); } catch (_) { parsed = null; }
+                if (parsed && renderCards(container, parsed)) continue;
+            }
+            const pre = document.createElement('pre'); const code = document.createElement('code');
+            code.textContent = part.text; pre.append(code); container.append(pre);
+        }
+        if (!container.childNodes.length) container.textContent = text;
+    };
+
     class LingAIChat {
         constructor(root, options = {}) {
             this.root = root; this.csrf = options.csrf || window.frappe?.csrf_token;
@@ -42,7 +170,7 @@
         notice(message, error = false) { const el = this.root.querySelector('.lai-status'); el.textContent = message; el.dataset.error = String(error); }
         progress(message) { this.root.querySelector('.lai-progress').textContent = message; }
         setBusy(value) { this.busy = value; this.send.disabled = value || !this.boot?.ai_ready; this.input.disabled = value || !this.boot?.ai_ready; this.progress(value ? 'Trợ lý đang tra cứu và kiểm tra quyền dữ liệu…' : ''); }
-        stop() { this.version++; clearTimeout(this.timer); }
+        stop() { this.version++; clearTimeout(this.timer); clearTimeout(this.streamTimer); this.clearPartial?.(); }
         async init() {
             this.boot = await this.api('ling_ielts.api.assistant.bootstrap');
             const labels = {manager: 'Quản lý', teacher: 'Giáo viên', student: 'Học viên', guardian: 'Phụ huynh', staff: 'Nhân viên'};
@@ -81,12 +209,15 @@
             this.stop(); this.session=name; const version=this.version;
             await this.refreshHistory(); if(version!==this.version) return;
             await this.threads(); const state=await this.api('ling_ielts.api.ai.get_session',{session:name});
-            this.setBusy(state.status==='running'); if(this.busy) this.poll(version); else if(state.error) this.notice(state.error.message || 'Yêu cầu trước chưa hoàn tất.',true);
+            this.setBusy(state.status==='running'); if(this.busy){this.poll(version);this.streamPoll(version);} else if(state.error) this.notice(state.error.message || 'Yêu cầu trước chưa hoàn tất.',true);
         }
         bubble(role, content, redacted=false) {
             const article=document.createElement('article'); article.className='lai-message'; article.dataset.role=role; article.dataset.redacted=String(redacted);
             const label=document.createElement('header'); label.textContent=role==='user'?'Bạn':'Trợ lý Ling IELTS';
-            const text=document.createElement('div'); text.textContent=content; article.append(label,text); this.messages.append(article);
+            const text=document.createElement('div');
+            if(redacted || role!=='assistant') text.textContent=content;
+            else { text.className='lai-rich'; renderRich(text, content); }
+            article.append(label,text); this.messages.append(article);
         }
         async refreshHistory() {
             const name=this.session, version=this.version;
@@ -110,7 +241,7 @@
                 if(!this.pending || this.pending.text!==text || this.pending.session!==this.session) this.pending={session:this.session,text,id:crypto.randomUUID()};
                 await this.api('ling_ielts.api.ai.send_message',{session:this.session,message:text,request_id:this.pending.id},true);
                 if(version!==this.version)return;
-                this.input.value=''; this.pending=null; await this.refreshHistory(); this.poll(this.version);
+                this.input.value=''; this.pending=null; await this.refreshHistory(); this.poll(this.version); this.streamPoll(this.version);
             } catch(error) {if(version===this.version){this.setBusy(false);this.notice(error.message,true);}}
         }
         poll(version, failures=0) {
@@ -122,9 +253,43 @@
                     if(version!==this.version) return;
                     await this.refreshHistory();
                     if(state.status==='running') this.poll(version);
-                    else {this.setBusy(false); if(state.error) this.notice(state.error.message || 'Dịch vụ AI chưa phản hồi. Hãy thử lại.',true);else this.notice('Đã trả lời từ phạm vi dữ liệu được phép. Gợi ý học tập cần được đối chiếu với giáo viên.');}
+                    else {this.clearPartial(); this.setBusy(false); if(state.error) this.notice(state.error.message || 'Dịch vụ AI chưa phản hồi. Hãy thử lại.',true);else this.notice('Đã trả lời từ phạm vi dữ liệu được phép. Gợi ý học tập cần được đối chiếu với giáo viên.');}
                 } catch(error) {if(failures<3) this.poll(version,failures+1);else {this.setBusy(false);this.notice('Mất kết nối. Mở lại hội thoại để kiểm tra kết quả trước khi gửi tiếp.',true);}}
             },2000);
+        }
+        clearPartial() {
+            const node = this.messages?.querySelector('.lai-streaming');
+            if (node) node.remove();
+        }
+        renderPartial(text) {
+            let node = this.messages.querySelector('.lai-streaming');
+            if (!node) {
+                node = document.createElement('article');
+                node.className = 'lai-message lai-streaming';
+                node.dataset.role = 'assistant';
+                const header = document.createElement('header');
+                header.textContent = 'Trợ lý Ling IELTS';
+                const body = document.createElement('div');
+                body.className = 'lai-rich';
+                node.append(header, body);
+                this.messages.append(node);
+            }
+            renderRich(node.querySelector('.lai-rich') || node.querySelector('div'), text);
+            const scroll = this.root.querySelector('.lai-scroll');
+            scroll.scrollTop = scroll.scrollHeight;
+        }
+        streamPoll(version) {
+            clearTimeout(this.streamTimer);
+            this.streamTimer = setTimeout(async () => {
+                if (version !== this.version || !this.root.isConnected) return;
+                try {
+                    const partial = await this.api('ling_ielts.api.ai.get_partial', {session: this.session});
+                    if (version !== this.version) return;
+                    if (partial && partial.status === 'running' && partial.text) this.renderPartial(partial.text);
+                    else this.clearPartial();
+                    if (partial && partial.status === 'running') this.streamPoll(version);
+                } catch (_) { this.clearPartial(); }
+            }, 400);
         }
     }
     window.LingAIChat=LingAIChat;
