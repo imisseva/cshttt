@@ -329,6 +329,8 @@ try:
     # 2. TEST COURSE SCHEDULE IS ONLINE (ling_room.py)
     print("\n== 2. Course Schedule Is Online (ling_room.py) ==")
     cs_date_future = add_days(today(), 2)
+    if get_datetime(cs_date_future).weekday() == 6:
+        cs_date_future = add_days(cs_date_future, 1)
     av_future = frappe.get_doc(
         {
             "doctype": "Instructor Availability",

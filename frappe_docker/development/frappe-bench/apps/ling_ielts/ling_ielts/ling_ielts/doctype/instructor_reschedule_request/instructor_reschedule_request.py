@@ -221,8 +221,41 @@ class InstructorRescheduleRequest(Document):
                     else:
                         frappe.throw(_("Vui lòng chọn Phòng học mới."))
 
+                if self.resolution_type == "Lùi lịch":
+                    self._validate_shift()
+
         self.approved_by = frappe.session.user
         self.thời_điểm_duyệt = now_datetime()
+
+    def _validate_shift(self):
+        cs = frappe.get_doc("Course Schedule", self.course_schedule, for_update=True)
+        original = getdate(cs.schedule_date)
+        day = getdate(self.new_schedule_date)
+        start, end = _to_time(self.new_from_time), _to_time(self.new_to_time)
+        now = now_datetime()
+        if cs.docstatus == 2 or cs.custom_session_status in ("Đã dạy", "Nghỉ - chờ bù"):
+            frappe.throw(_("Buổi gốc không còn ở trạng thái có thể lùi lịch."))
+        if frappe.db.exists("Student Attendance", {"course_schedule": cs.name, "docstatus": ["!=", 2]}):
+            frappe.throw(_("Buổi học đã có điểm danh. Không thể lùi lịch."))
+        if datetime.combine(original, _to_time(cs.from_time)) <= now:
+            frappe.throw(_("Buổi gốc đã đến giờ bắt đầu. Không thể lùi lịch."))
+        if datetime.combine(day, start) <= now:
+            frappe.throw(_("Giờ học mới phải ở tương lai."))
+        if day.isocalendar()[:2] != original.isocalendar()[:2]:
+            frappe.throw(_("Chỉ được lùi lịch trong cùng tuần từ thứ Hai đến Chủ nhật. Hãy chọn Dạy bù nếu khác tuần."))
+        first, last = _get_term_bounds(cs.student_group, original)
+        if not first <= day <= last:
+            frappe.throw(_("Ngày mới nằm ngoài kỳ học."))
+        if _time_diff_td(start, end) != _time_diff_td(cs.from_time, cs.to_time):
+            frappe.throw(_("Thời lượng buổi mới phải bằng buổi gốc."))
+        if day == original and start == _to_time(cs.from_time):
+            frappe.throw(_("Lịch mới trùng với lịch gốc."))
+        if _has_student_group_conflict(cs.student_group, day, start, end, cs.name):
+            frappe.throw(_("Lớp đã có lịch học hoặc lịch kiểm tra trong khung giờ này."))
+        if not cs.custom_is_online and not any(
+            room["room"] == self.new_room for room in _find_free_rooms(cs.course, day, start, end, cs.name)
+        ):
+            frappe.throw(_("Phòng đã có lịch hoặc không phù hợp với môn học."))
 
     def on_submit(self):
         if self.status != "Chấp thuận":
@@ -380,7 +413,8 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
     duration_td = _time_diff_td(orig_from, orig_to)
     program = cs.program or frappe.db.get_value("Student Group", cs.student_group, "program")
 
-    today_date = getdate(now_datetime())
+    now = now_datetime()
+    today_date = getdate(now)
     term_start, term_end = _get_term_bounds(cs.student_group, orig_date)
     search_start = max(today_date, term_start)
 
@@ -411,6 +445,8 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
     for av in avails:
         av_date = getdate(av.available_date)
         for cand_from, cand_to in _generate_candidate_windows(av.from_time, av.to_time, duration_td):
+            if datetime.combine(av_date, cand_from) <= now:
+                continue
             if av_date == orig_date and cand_from == orig_from and cand_to == orig_to:
                 continue
 

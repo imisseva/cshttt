@@ -13,7 +13,7 @@ def context():
 
 def boot_session(bootinfo):
     bootinfo.ling_access = context()
-    for entry in (bootinfo.get("module_sidebars") or {}).values():
+    for shell, entry in (bootinfo.get("module_sidebars") or {}).items():
         if entry.get("app") != "ling_ielts":
             continue
         if not any(row.get("link_to") == "ling-ai-chat" for row in entry.get("items", [])):
@@ -45,3 +45,11 @@ def boot_session(bootinfo):
                     items.append(item)
         flush()
         entry["items"] = items
+        # Unscoped form links (including after save) use the canonical sidebar.
+        # Explicit Education URLs still resolve through Frappe's normal router.
+        if bootinfo.ling_access["persona"] in ("manager", "teacher"):
+            routes = (bootinfo.get("canonical_shell") or {}).get("DocType", {})
+            for item in items:
+                target = item.get("link_to")
+                if item.get("link_type") == "DocType" and routes.get(target) == "Education":
+                    routes[target] = shell

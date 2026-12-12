@@ -23,7 +23,8 @@ class ReconciliationTests(unittest.TestCase):
         self.original = audit.values(self.cs)
         # Keep the fixture in the future even when the demo semester has ended.
         before = get_datetime(self.cs.schedule_date) - timedelta(days=1)
-        for module in (audit, review):
+        from ling_ielts.ling_ielts.doctype.instructor_reschedule_request import instructor_reschedule_request
+        for module in (audit, review, instructor_reschedule_request):
             self.enterContext(patch.object(module, "now_datetime", return_value=before))
 
     def tearDown(self):
@@ -46,6 +47,27 @@ class ReconciliationTests(unittest.TestCase):
                     reason="Đã đối chiếu hồ sơ DEMO với giáo viên; giữ lịch sử buổi học.", confirmed=1)
         args.update(kwargs)
         return review.reconcile_and_cancel(**args)
+
+    def test_shift_blockers(self):
+        from ling_ielts.ling_ielts.doctype.instructor_reschedule_request import instructor_reschedule_request as controller
+        request = frappe.get_doc(dict(doctype="Instructor Reschedule Request", status="Chấp thuận",
+            resolution_type="Lùi lịch", course_schedule=self.cs.name, new_room=self.cs.room,
+            new_schedule_date=self.cs.schedule_date, new_from_time="16:00:00", new_to_time="18:00:00"))
+        with patch.object(frappe.db, "exists", return_value=True), self.assertRaisesRegex(frappe.ValidationError, "đã có điểm danh"):
+            request._validate_shift()
+        with patch.object(controller, "_has_student_group_conflict", return_value=True), self.assertRaisesRegex(frappe.ValidationError, "Lớp đã có"):
+            request._validate_shift()
+        with patch.object(controller, "_has_student_group_conflict", return_value=False), patch.object(controller, "_find_free_rooms", return_value=[]), self.assertRaisesRegex(frappe.ValidationError, "Phòng đã"):
+            request._validate_shift()
+
+    def test_invalid_shift(self):
+        from frappe.utils import add_days
+        for day, end, message in [(0, "21:00:00", "Thời lượng"), (7, "18:00:00", "cùng tuần")]:
+            with self.subTest(day=day), self.assertRaisesRegex(frappe.ValidationError, message):
+                frappe.get_doc(dict(doctype="Instructor Reschedule Request", status="Chấp thuận",
+                    resolution_type="Lùi lịch", course_schedule=self.cs.name, new_room=self.cs.room,
+                    new_schedule_date=add_days(self.cs.schedule_date, day),
+                    new_from_time="16:00:00", new_to_time=end)).before_submit()
 
     def test_legacy_future_restores_verified_original(self):
         doc = self.request()

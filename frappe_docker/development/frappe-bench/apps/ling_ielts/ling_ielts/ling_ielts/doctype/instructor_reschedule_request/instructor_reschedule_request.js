@@ -105,7 +105,35 @@ function ling_set_reschedule_course_query(frm) {
     });
 }
 
+function ling_shift_preview(frm) {
+    const d = frm.doc;
+    if (d.docstatus !== 0) return;
+    const shift = d.resolution_type === "Lùi lịch";
+    frm.toggle_enable("new_to_time", !shift);
+    let note = "";
+    if (shift && d.from_time && d.to_time && d.new_from_time) {
+        const seconds = value => {
+            const [h, m, s = 0] = value.split(":").map(Number);
+            return h * 3600 + m * 60 + s;
+        };
+        const end = seconds(d.new_from_time) + seconds(d.to_time) - seconds(d.from_time);
+        const time = end > 0 && end < 86400
+            ? [Math.floor(end / 3600), Math.floor(end / 60) % 60, end % 60]
+                .map(n => String(n).padStart(2, "0")).join(":") : null;
+        if (time !== d.new_to_time) frm.set_value("new_to_time", time);
+        note = time ? frappe.utils.escape_html(
+            `Gốc: ${d.schedule_date || ""} ${d.from_time}–${d.to_time} → Mới: ${d.new_schedule_date || ""} ${d.new_from_time}–${time}`
+        ) : __("Buổi học phải kết thúc trong ngày. Hãy chọn giờ bắt đầu sớm hơn.");
+    }
+    frm.set_df_property("new_from_time", "description", note);
+}
+
 frappe.ui.form.on("Instructor Reschedule Request", {
+    resolution_type: ling_shift_preview,
+    new_from_time: ling_shift_preview,
+    new_schedule_date: ling_shift_preview,
+    from_time: ling_shift_preview,
+    to_time: ling_shift_preview,
     setup(frm) {
         ling_set_reschedule_course_query(frm);
     },
@@ -115,16 +143,17 @@ frappe.ui.form.on("Instructor Reschedule Request", {
     },
 
     course_schedule(frm) {
-        if (frm.doc.course_schedule && !frm.doc.instructor) {
-            frappe.db.get_value("Course Schedule", frm.doc.course_schedule, "instructor", (r) => {
-                if (r && r.instructor) {
-                    frm.set_value("instructor", r.instructor);
-                }
+        const name = frm.doc.course_schedule;
+        if (name && !frm.doc.docstatus) {
+            frappe.db.get_value("Course Schedule", name, ["instructor", "schedule_date", "from_time", "to_time"], (r) => {
+                if (!r || frm.doc.course_schedule !== name || frm.doc.docstatus) return;
+                frm.set_value({...r, instructor: frm.doc.instructor || r.instructor});
             });
         }
     },
 
     refresh(frm) {
+        ling_shift_preview(frm);
         ling_set_reschedule_course_query(frm);
         if (frm.doc.docstatus === 2 && frm.doc.cancellation_decision === "Giữ nguyên lịch và điểm danh") {
             frm.dashboard.set_headline_alert(__("Đơn đã hủy theo đối chiếu. Lịch, buổi bù và điểm danh vẫn được giữ nguyên."), "yellow");

@@ -201,10 +201,16 @@ class RoleAccessTests(unittest.TestCase):
         import copy
         for user, kind in [(TEACHER, "teacher"), (STUDENT, "student"), (MANAGER, "manager")]:
             frappe.set_user(user)
-            boot = frappe._dict(module_sidebars={"Ling Ielts": copy.deepcopy(source)})
+            routes = {"Student Attendance Tool": "Education", "Course": "Education", "User": "Core"}
+            boot = frappe._dict(module_sidebars={"Ling Ielts": copy.deepcopy(source)},
+                                canonical_shell={"DocType": routes})
             role_ui.boot_session(boot)
             links = [row.get("link_to") for row in boot.module_sidebars["Ling Ielts"]["items"]]
             self.assertEqual("User" in links, kind == "manager")
+            self.assertEqual(routes["Student Attendance Tool"],
+                             "Ling Ielts" if kind in ("teacher", "manager") and "Student Attendance Tool" in links else "Education")
+            self.assertEqual(routes["Course"], "Education")
+            self.assertEqual(routes["User"], "Core")
             self.assertEqual(boot.ling_access["persona"], kind)
             data = get_overview("2026-12-09")
             self.assertEqual(data["access"]["persona"], kind)
