@@ -1,0 +1,108 @@
+{
+ "doctype": "DocType",
+ "name": "Learning Resource Settings",
+ "module": "Ling Ielts",
+ "engine": "InnoDB",
+ "field_order": [
+  "max_file_size_mb",
+  "max_attachments",
+  "allowed_extensions",
+  "allowed_mime_types",
+  "embedding_enabled",
+  "gemini_api_key",
+  "embedding_model",
+  "embedding_dimension",
+  "search_default_limit",
+  "search_max_limit"
+ ],
+ "fields": [
+  {
+   "fieldname": "max_file_size_mb",
+   "fieldtype": "Int",
+   "label": "Dung lượng tối đa mỗi file (MB)",
+   "reqd": 1,
+   "default": "25"
+  },
+  {
+   "fieldname": "max_attachments",
+   "fieldtype": "Int",
+   "label": "Số file tối đa mỗi tài liệu",
+   "reqd": 1,
+   "default": "20"
+  },
+  {
+   "fieldname": "allowed_extensions",
+   "fieldtype": "Small Text",
+   "label": "Đuôi file được phép",
+   "reqd": 1,
+   "default": "pdf\ndocx\nxlsx\nmp3\nwav\nmp4\npng\njpg\njpeg\nwebp"
+  },
+  {
+   "fieldname": "allowed_mime_types",
+   "fieldtype": "Small Text",
+   "label": "MIME được phép",
+   "reqd": 1,
+   "default": "application/pdf\napplication/vnd.openxmlformats-officedocument.wordprocessingml.document\napplication/vnd.openxmlformats-officedocument.spreadsheetml.sheet\naudio/mpeg\naudio/wav\nvideo/mp4\nimage/png\nimage/jpeg\nimage/webp"
+  },
+  {
+   "fieldname": "embedding_enabled",
+   "fieldtype": "Check",
+   "label": "Bật Gemini embedding",
+   "default": "0"
+  },
+  {
+   "fieldname": "gemini_api_key",
+   "fieldtype": "Password",
+   "label": "Gemini API key"
+  },
+  {
+   "fieldname": "embedding_model",
+   "fieldtype": "Data",
+   "label": "Embedding model",
+   "default": "gemini-embedding-001",
+   "read_only": 1
+  },
+  {
+   "fieldname": "embedding_dimension",
+   "fieldtype": "Int",
+   "label": "Số chiều vector",
+   "default": "768",
+   "read_only": 1
+  },
+  {
+   "fieldname": "search_default_limit",
+   "fieldtype": "Int",
+   "label": "Số kết quả mặc định",
+   "default": "10"
+  },
+  {
+   "fieldname": "search_max_limit",
+   "fieldtype": "Int",
+   "label": "Số kết quả tối đa",
+   "default": "50"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  }
+ ],
+ "autoname": "",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "issingle": 1
+}

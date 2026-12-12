@@ -25,7 +25,7 @@ window.lingUI = window.lingUI || {};
     function applyScope() {
         const path = location.pathname;
         const route = frappe.get_route?.() || [];
-        const active = /^\/(desk|app)\/ling-ielts(?:\/|$)/.test(path) || route[0] === "ling-overview";
+        const active = /^\/(desk|app)(?:\/|$)/.test(path);
         document.body.classList.toggle("ling-ui", active);
         document.body.classList.toggle("ling-dashboard-page", active && route[0] === "ling-overview");
     }

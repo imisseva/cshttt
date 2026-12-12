@@ -1,0 +1,127 @@
+{
+ "doctype": "DocType",
+ "name": "Learning Plan",
+ "module": "Ling Ielts",
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "student",
+   "fieldtype": "Link",
+   "label": "Học viên",
+   "options": "Student",
+   "reqd": 1,
+   "read_only": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Tiêu đề",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Mục tiêu"
+  },
+  {
+   "fieldname": "current_level",
+   "fieldtype": "Link",
+   "label": "Cấp độ hiện tại",
+   "options": "Program"
+  },
+  {
+   "fieldname": "target_level",
+   "fieldtype": "Link",
+   "label": "Cấp độ mục tiêu",
+   "options": "Program"
+  },
+  {
+   "fieldname": "start_date",
+   "fieldtype": "Date",
+   "label": "Từ ngày",
+   "reqd": 1
+  },
+  {
+   "fieldname": "end_date",
+   "fieldtype": "Date",
+   "label": "Đến ngày",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "options": "Draft\nActive\nCompleted\nArchived",
+   "default": "Draft",
+   "reqd": 1
+  },
+  {
+   "fieldname": "created_by_type",
+   "fieldtype": "Select",
+   "label": "Nguồn",
+   "options": "Student\nAI",
+   "default": "Student",
+   "read_only": 1
+  },
+  {
+   "fieldname": "generation_model",
+   "fieldtype": "Data",
+   "label": "Model tạo đề xuất",
+   "read_only": 1
+  },
+  {
+   "fieldname": "proposal_token",
+   "fieldtype": "Data",
+   "label": "Proposal token",
+   "read_only": 1,
+   "hidden": 1,
+   "unique": 1
+  }
+ ],
+ "field_order": [
+  "student",
+  "title",
+  "description",
+  "current_level",
+  "target_level",
+  "start_date",
+  "end_date",
+  "status",
+  "created_by_type",
+  "generation_model",
+  "proposal_token"
+ ],
+ "permissions": [
+  {
+   "role": "Student",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Guardian",
+   "read": 1
+  },
+  {
+   "role": "Instructor",
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1
+  }
+ ],
+ "autoname": "hash",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "title_field": "title"
+}

@@ -38,7 +38,10 @@ app_include_css = ["ling_ui.bundle.css"]
 app_include_js = ["ling_ui.bundle.js"]
 
 # include js, css files in header of web template
-# web_include_css = "/assets/ling_ielts/css/ling_ielts.css"
+web_include_css = [
+    "/assets/ling_ielts/css/design_tokens.css?v=20261212-ui2",
+    "/assets/ling_ielts/css/shared_components.css?v=20261212-ui2",
+]
 # web_include_js = "/assets/ling_ielts/js/ling_ielts.js"
 
 # include custom scss in every website theme (without file extension ".scss")
@@ -53,6 +56,8 @@ app_include_js = ["ling_ui.bundle.js"]
 
 # include js in doctype views
 doctype_js = {
+    "Learning Resource": "public/js/resource_sharing.js",
+    "Learning Resource File": "public/js/resource_sharing.js",
 	"Instructor": "public/js/instructor.js",
 	"Student Attendance Tool": "public/js/attendance_tool.js",
 	"Fees": "public/js/fees.js",
@@ -187,6 +192,10 @@ permission_query_conditions = {
 }
 
 doc_events = {
+    "DocShare": {
+        "validate": ["ling_ielts.resources.model.validate_share", "ling_ielts.resources.file_security.validate_file_share"],
+        "on_trash": "ling_ielts.resources.sharing.on_share_removed",
+    },
     "Student": {"before_validate": "ling_ielts.student_guardian.validate_guardian_by_age"},
     "Student Attendance": {"validate": "ling_ielts.student_leave.guard_attendance"},
 	"Course Schedule": {
@@ -224,9 +233,12 @@ scheduler_events = {
     "cron": {
         "*/5 * * * *": ["ling_ielts.tasks.notify_overdue_leave_requests"],
         "* * * * *": ["ling_ielts.ai.agent.expire_turns", "ling_ielts.ai.reports.expire_stale_reports"],
-        "0 6 1 * *": ["ling_ielts.ai.reports.scheduled_reports"],
+        "0 8 1 * *": ["ling_ielts.ai.monthly.schedule_due"],
     }
 }
+
+# Monthly delivery owns its optional email; native Notification Log must not email twice.
+notification_skip_email_types = ["Ling Monthly Learning"]
 
 has_permission.update({
     "Ling AI Chat Session": "ling_ielts.ai.security.has_permission",
@@ -238,6 +250,12 @@ permission_query_conditions.update({
     "Ling AI Chat Message": "ling_ielts.ai.security.message_query_conditions",
     "Ling AI Progress Report": "ling_ielts.ai.security.report_query_conditions",
 })
+
+# Resource model: Phase 1 is staff-only. Native Share remains the grant mechanism;
+# learner and file policies are introduced in their separately approved phases.
+for _resource_dt in ("Learning Resource", "Learning Material", "Assessment Resource"):
+    has_permission[_resource_dt] = "ling_ielts.resources.model.has_permission"
+    permission_query_conditions[_resource_dt] = "ling_ielts.resources.model.query_conditions"
 
 # Add restrictive hooks alongside native controllers; native hooks still run.
 for _dt in (
@@ -258,9 +276,39 @@ for _dt in ("User", "Role Profile", "Instructor Availability", "IELTS Placement 
     doc_events[_dt]["before_validate"].append("ling_ielts.role_access.validate_actor_changes")
 
 override_whitelisted_methods = {
+    "frappe.share.add": "ling_ielts.resources.sharing.share_add",
+    "frappe.share.set_permission": "ling_ielts.resources.sharing.share_set_permission",
+    "upload_file": "ling_ielts.api.resources.upload_file",
+    "frappe.handler.upload_file": "ling_ielts.api.resources.upload_file",
+    "frappe.core.api.file.zip_files": "ling_ielts.resources.file_security.zip_files",
+    "frappe.core.doctype.file.file.zip_files": "ling_ielts.resources.file_security.zip_files",
     "education.education.doctype.student_attendance_tool.student_attendance_tool.get_student_attendance_records":
         "ling_ielts.role_access.attendance_records",
 }
+
+extend_doctype_class = {"File": ["ling_ielts.resources.file_security.ResourceFileMixin"]}
+has_permission["File"] = "ling_ielts.resources.file_security.file_permission"
+has_permission["Learning Resource File"] = "ling_ielts.resources.file_model.has_permission"
+permission_query_conditions["Learning Resource File"] = "ling_ielts.resources.file_model.query_conditions"
+
+for _account_dt in ("Student", "Guardian", "User"):
+    doc_events.setdefault(_account_dt, {}).setdefault("on_update", [])
+    doc_events[_account_dt]["on_update"].append("ling_ielts.resources.sharing.reconcile_accounts")
+    doc_events[_account_dt]["after_delete"] = "ling_ielts.resources.sharing.reconcile_accounts"
+
+doc_events["Learning Resource"] = {
+    "before_validate": "ling_ielts.resources.embedding.before_validate",
+    "on_update": "ling_ielts.resources.embedding.on_update",
+    "on_trash": "ling_ielts.resources.embedding.on_trash",
+}
+for _metadata_dt in ("Learning Material", "Assessment Resource", "Learning Skill", "Learning Material Type", "Assessment Type", "Program"):
+    doc_events.setdefault(_metadata_dt, {}).setdefault("on_update", [])
+    doc_events[_metadata_dt]["on_update"].append("ling_ielts.resources.embedding.refresh_metadata")
+    doc_events[_metadata_dt]["after_rename"] = "ling_ielts.resources.embedding.refresh_metadata"
+for _plan_dt in ("Learning Plan", "Learning Plan Item"):
+    has_permission[_plan_dt] = "ling_ielts.learning_plans.service.has_permission"
+    permission_query_conditions[_plan_dt] = "ling_ielts.learning_plans.service.query_conditions"
+doc_events["DocShare"]["validate"].append("ling_ielts.learning_plans.service.reject_share")
 
 # scheduler_events = {
 # 	"all": [

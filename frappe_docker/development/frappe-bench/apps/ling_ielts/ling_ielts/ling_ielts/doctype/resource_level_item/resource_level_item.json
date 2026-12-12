@@ -1,0 +1,24 @@
+{
+ "doctype": "DocType",
+ "name": "Resource Level Item",
+ "module": "Ling Ielts",
+ "engine": "InnoDB",
+ "field_order": [
+  "level"
+ ],
+ "fields": [
+  {
+   "fieldname": "level",
+   "fieldtype": "Link",
+   "label": "Level",
+   "options": "Program",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "istable": 1
+}

@@ -7,7 +7,9 @@
   "instructions",
   "enabled",
   "api_key",
-  "model"
+  "model",
+  "monthly_reports_enabled",
+  "monthly_reports_email"
  ],
  "fields": [
   {
@@ -33,6 +35,20 @@
    "fieldtype": "Data",
    "default": "deepseek-flash",
    "description": "Nhập đúng mã model mà tài khoản DeepSeek của bạn được sử dụng."
+  },
+  {
+   "fieldname": "monthly_reports_enabled",
+   "fieldtype": "Check",
+   "label": "Gửi kết quả và gợi ý cải thiện hằng tháng",
+   "default": "1",
+   "description": "08:00 ngày 1 theo múi giờ site, báo cáo tháng trước. Thông báo trong Portal, không cần bật AI."
+  },
+  {
+   "fieldname": "monthly_reports_email",
+   "fieldtype": "Check",
+   "label": "Gửi thêm email thông báo",
+   "default": "0",
+   "description": "Cần tài khoản email outgoing. Email chỉ chứa liên kết bảo mật, không kèm điểm hoặc thông tin chi tiết."
   }
  ],
  "permissions": [

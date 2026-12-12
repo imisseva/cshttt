@@ -17,7 +17,10 @@
   "missing_data",
   "usage",
   "generated_at",
-  "error_code"
+  "error_code",
+  "monthly_key",
+  "monthly_notification",
+  "monthly_email_queued"
  ],
  "fields": [
   {
@@ -129,6 +132,30 @@
    "fieldname": "error_code",
    "fieldtype": "Data",
    "label": "Error Code",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "monthly_key",
+   "fieldtype": "Data",
+   "label": "Monthly delivery key",
+   "unique": 1,
+   "read_only": 1,
+   "no_copy": 1,
+   "hidden": 1
+  },
+  {
+   "fieldname": "monthly_notification",
+   "fieldtype": "Link",
+   "label": "Thông báo tháng",
+   "options": "Notification Log",
+   "read_only": 1,
+   "no_copy": 1
+  },
+  {
+   "fieldname": "monthly_email_queued",
+   "fieldtype": "Check",
+   "label": "Đã xếp email tháng",
    "read_only": 1,
    "no_copy": 1
   }

@@ -1,0 +1,52 @@
+/* Shared component skin. Layout remains owned by Desk, Portal, chat and hub. */
+:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub){font-family:var(--ds-font);background:var(--ds-bg);color:var(--ds-ink);accent-color:var(--ds-ink)}
+:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub) :is(button,a,input,select,textarea,summary):focus-visible{outline:3px solid var(--ds-focus);outline-offset:3px}
+:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub) :is(button,input,select,textarea){font-family:inherit}
+:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub) :is(button,.btn,.nav-btn,a){transition:background-color var(--ds-motion) var(--ds-ease),border-color var(--ds-motion) var(--ds-ease),color var(--ds-motion) var(--ds-ease)}
+:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub) :is(button:disabled,input:disabled,select:disabled,textarea:disabled){cursor:not-allowed}
+:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub) svg{stroke-linecap:round;stroke-linejoin:round}
+body.ling-ui :is(.navbar,.page-head){border-color:var(--ds-line);box-shadow:none}
+body.ling-ui :is(.navbar .search-bar,.search-bar .awesomplete input){background:var(--ds-surface);border-radius:var(--ds-radius-999)}
+body.ling-ui :is(.modal-content,.dropdown-menu,.awesomplete>ul){box-shadow:var(--ds-shadow-float)}
+body.ling-ui :is(.chart-container,.chart-container text){font-family:var(--ds-font)}
+body.ling-ui .datatable :is(.dt-header,.dt-row-header){background:var(--ds-subtle)}
+body.ling-ui .datatable :is(.dt-cell,.dt-scrollable){border-color:var(--ds-line)}
+body.ling-ui :is(.dt-cell__content,.report-wrapper){font-size:var(--ds-text-13)}
+body.ling-ui :is(.dt-dropdown__list,.popover,.datepicker){border:1px solid var(--ds-line);border-radius:var(--ds-radius-12);box-shadow:var(--ds-shadow-float)}
+body.ling-ui :is(.notification-list,.notifications-list,.search-dialog){background:var(--ds-surface);color:var(--ds-ink)}
+body.ling-ui :is(.alert,.msgprint){overflow-wrap:anywhere}
+body.ling-ui .form-grid{overflow-x:auto}
+body.ling-ui .frappe-control input:is([type=checkbox],[type=radio]){min-height:initial}
+body.ling-portal{--bg:var(--ds-bg);--sidebar-bg:var(--ds-bg);--surface:var(--ds-surface);--surface-subtle:var(--ds-subtle);--text:var(--ds-ink);--text-secondary:var(--ds-muted);--border:var(--ds-line);--border-strong:var(--ds-line-strong);--primary:var(--ds-ink);--primary-hover:var(--ds-accent-ink);--primary-soft:var(--ds-accent-soft);--accent-gold:var(--ds-yellow);--success:var(--ds-success);--success-bg:var(--ds-success-bg);--warn:var(--ds-warning);--warn-bg:var(--ds-warning-bg);--danger:var(--ds-danger);--danger-bg:var(--ds-danger-bg);--radius-card:var(--ds-radius-22);--radius-ctrl:var(--ds-radius-12)}
+body.ling-portal{--sidebar-w:var(--ds-sidebar-width)}
+body.ling-portal .nav-btn.active{background:var(--ds-accent);color:var(--ds-ink);border-color:var(--ds-accent)}
+body.ling-portal :is(.card,.stat-box,.notif-panel){box-shadow:var(--ds-shadow-sm)}
+body.ling-portal :is(.btn,.icon-btn,.seg-btn){border-radius:var(--ds-radius-999)}
+body.ling-portal .spotlight{background:var(--ds-accent-soft);border-color:var(--ds-line)}
+body.ling-portal .stat-box{background:var(--ds-surface);border-radius:var(--ds-radius-16)}
+body.ling-portal :is(.empty,.alert){border-radius:var(--ds-radius-16);line-height:1.65}
+body.ling-portal .empty{padding:var(--ds-space-24);background:var(--ds-subtle);color:var(--ds-muted);border:1px dashed var(--ds-line-strong)}
+body.ling-portal dialog{background:var(--ds-surface);border:1px solid var(--ds-line);border-radius:var(--ds-radius-24);box-shadow:var(--ds-shadow-float);max-width:calc(100vw - 32px);max-height:calc(100dvh - 32px);overflow:auto}
+body.ling-portal dialog::backdrop{background:var(--ds-overlay)}
+body.ling-hub>header{margin:var(--ds-space-16);border:1px solid var(--ds-line);border-radius:var(--ds-radius-22);padding:var(--ds-space-20) var(--ds-space-24)}
+body.ling-hub .brand{display:inline-flex;align-items:center;gap:var(--ds-space-10)}
+body.ling-hub nav a{padding:var(--ds-space-8) var(--ds-space-12);border-radius:var(--ds-radius-999)}
+body.ling-hub nav a:hover{background:var(--ds-hover)}
+body.ling-hub nav a[aria-current=page]{background:var(--ds-accent);font-weight:650}
+body.ling-hub :is(.card,.notice){box-shadow:var(--ds-shadow-sm)}
+body.ling-hub :is(button,.button){border-radius:var(--ds-radius-999);min-height:var(--ds-control-height)}
+body.ling-hub button:not(:disabled):hover{filter:brightness(.95)}
+body.ling-hub input:not([type=checkbox]),body.ling-hub select{min-height:var(--ds-control-height)}
+body.ling-hub .card>button,body.ling-hub .files>button{margin:var(--ds-space-4)}
+body.ling-hub .files{display:flex;flex-wrap:wrap;gap:var(--ds-space-4);margin-top:var(--ds-space-12)}
+body.ling-hub :is(.grid>p,.hub-empty){padding:var(--ds-space-24);background:var(--ds-surface);border:1px dashed var(--ds-line-strong);border-radius:var(--ds-radius-22);color:var(--ds-muted)}
+body.ling-hub .hub-error{border:1px solid var(--ds-danger);color:var(--ds-danger);background:var(--ds-danger-bg)}
+body.ling-hub :is(.card,.step){min-width:0}
+body.ling-chat-page .lai-form{box-shadow:var(--ds-shadow-sm)}
+body.ling-chat-page .lai-status[data-error=true]{background:var(--ds-warning-bg);color:var(--ds-warning);border-color:var(--ds-line-strong)}
+/* Native website login uses the same components without restyling other websites. */
+.for-login .page-card{border:1px solid var(--ds-line);border-radius:var(--ds-radius-22);box-shadow:var(--ds-shadow-sm);font-family:var(--ds-font)}
+.for-login .btn-primary{background:var(--ds-ink);color:var(--ds-surface);border-color:var(--ds-ink);border-radius:var(--ds-radius-999)}
+@media(max-width:767px){body.ling-ui .page-actions{flex-wrap:wrap;gap:var(--ds-space-4)}body.ling-portal :is(input,select,textarea),body.ling-hub :is(input,select,textarea){font-size:var(--ds-text-16)}body.ling-portal :is(.btn,.nav-btn),body.ling-hub button,body.ling-chat-page :is(.lai-new,.lai-send){min-height:44px}body.ling-hub>header{margin:var(--ds-space-8);padding:var(--ds-space-16)}body.ling-hub main{padding-inline:var(--ds-space-16)}body.ling-hub .grid{grid-template-columns:minmax(0,1fr)}body.ling-portal .table-wrap{max-width:100%;overflow-x:auto}}
+@media(prefers-reduced-motion:reduce){:where(body.ling-ui,body.ling-portal,body.ling-chat-page,body.ling-hub) *{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+@media print{body.ling-hub>header,body.ling-hub button{display:none}body.ling-hub .card{break-inside:avoid;box-shadow:none}}

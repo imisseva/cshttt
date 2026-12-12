@@ -1,0 +1,60 @@
+{
+ "doctype": "DocType",
+ "name": "Learning Material Type",
+ "module": "Ling Ielts",
+ "engine": "InnoDB",
+ "field_order": [
+  "type_name",
+  "enabled"
+ ],
+ "fields": [
+  {
+   "fieldname": "type_name",
+   "fieldtype": "Data",
+   "label": "Tên",
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "enabled",
+   "fieldtype": "Check",
+   "label": "Đang sử dụng",
+   "default": "1"
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1,
+   "delete": 1,
+   "share": 1
+  },
+  {
+   "role": "Instructor",
+   "read": 1
+  },
+  {
+   "role": "Student",
+   "read": 1
+  },
+  {
+   "role": "Guardian",
+   "read": 1
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 1,
+ "autoname": "field:type_name",
+ "title_field": "type_name"
+}

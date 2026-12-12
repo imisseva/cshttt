@@ -1,0 +1,25 @@
+{
+ "doctype": "DocType",
+ "name": "Plan Resource Item",
+ "module": "Ling Ielts",
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "resource",
+   "fieldtype": "Link",
+   "label": "Tài liệu",
+   "options": "Learning Resource",
+   "reqd": 1,
+   "in_list_view": 1
+  }
+ ],
+ "field_order": [
+  "resource"
+ ],
+ "permissions": [],
+ "autoname": "hash",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "istable": 1
+}

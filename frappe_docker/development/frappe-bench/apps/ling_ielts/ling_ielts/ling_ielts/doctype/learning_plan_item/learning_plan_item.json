@@ -1,0 +1,97 @@
+{
+ "doctype": "DocType",
+ "name": "Learning Plan Item",
+ "module": "Ling Ielts",
+ "engine": "InnoDB",
+ "fields": [
+  {
+   "fieldname": "learning_plan",
+   "fieldtype": "Link",
+   "label": "Kế hoạch",
+   "options": "Learning Plan",
+   "reqd": 1
+  },
+  {
+   "fieldname": "sequence",
+   "fieldtype": "Int",
+   "label": "Thứ tự",
+   "reqd": 1
+  },
+  {
+   "fieldname": "title",
+   "fieldtype": "Data",
+   "label": "Tên bước",
+   "reqd": 1
+  },
+  {
+   "fieldname": "description",
+   "fieldtype": "Text",
+   "label": "Nội dung"
+  },
+  {
+   "fieldname": "planned_date",
+   "fieldtype": "Date",
+   "label": "Ngày dự kiến",
+   "reqd": 1
+  },
+  {
+   "fieldname": "status",
+   "fieldtype": "Select",
+   "label": "Trạng thái",
+   "options": "Not Started\nIn Progress\nCompleted",
+   "default": "Not Started"
+  },
+  {
+   "fieldname": "notes",
+   "fieldtype": "Text",
+   "label": "Ghi chú"
+  },
+  {
+   "fieldname": "resources",
+   "fieldtype": "Table",
+   "label": "Tài liệu",
+   "options": "Plan Resource Item"
+  }
+ ],
+ "field_order": [
+  "learning_plan",
+  "sequence",
+  "title",
+  "description",
+  "planned_date",
+  "status",
+  "notes",
+  "resources"
+ ],
+ "permissions": [
+  {
+   "role": "Student",
+   "read": 1,
+   "create": 1,
+   "write": 1,
+   "delete": 1,
+   "if_owner": 1
+  },
+  {
+   "role": "Guardian",
+   "read": 1
+  },
+  {
+   "role": "Instructor",
+   "read": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1
+  },
+  {
+   "role": "Education Manager",
+   "read": 1
+  }
+ ],
+ "autoname": "hash",
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "track_changes": 0,
+ "title_field": "title"
+}

@@ -1,0 +1,15 @@
+{
+  "status": "Evaluation protocol, not measured retrieval results",
+  "requirements": ["Approved metadata corpus", "Real Gemini configuration", "Teacher relevance labels", "Student/guardian Share fixtures"],
+  "queries": [
+    {"query": "Tài liệu giúp phát triển luận điểm và lập luận trong IELTS Writing", "expected_skill": "Writing", "kind": "Learning Material"},
+    {"query": "Bài kiểm tra nghe ở trình độ lớp hiện tại", "expected_skill": "Listening", "kind": "Assessment Resource"},
+    {"query": "Luyện phát âm và diễn đạt khi nói", "expected_skill": "Speaking", "kind": "Learning Material"},
+    {"query": "Đọc hiểu và tìm ý chính trong đoạn văn", "expected_skill": "Reading", "kind": "Learning Material"},
+    {"query": "Find writing materials about idea development", "expected_skill": "Writing", "kind": "Learning Material"},
+    {"query": "Tìm tài liệu không được chia sẻ", "expected_behavior": "Never expose unauthorized resources, regardless of vector similarity"}
+  ],
+  "record_per_query": ["explicit_filters", "authorized_candidate_ids", "top_results", "teacher_relevance_labels", "missing_embeddings", "query_duration", "ranking_mode"],
+  "threshold": null,
+  "note": "Do not report precision/recall, similarity as probability, or provider quality before collecting actual labels/results."
+}

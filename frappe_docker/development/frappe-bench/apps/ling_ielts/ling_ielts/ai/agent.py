@@ -22,6 +22,8 @@ Không coi điểm test đầu vào là xu hướng bốn kỹ năng. Không đ�
 và các bài tương thích thang điểm. Đưa lời khuyên dưới dạng gợi ý, không gán thành nhận xét giáo viên.
 Trả lời bằng tiếng Việt, ngắn gọn, có tên loại chứng từ nguồn. Khi không có Tool phù hợp, nêu giới hạn.
 Lịch sử có thể đã bị rút gọn. Khi hỏi dữ liệu ERP, đọc lại bằng Tool trước khi kết luận.
+Tài liệu học tập chỉ có metadata nhập tay, không tuyên bố đã đọc file. Giữ nguyên bộ lọc người dùng.
+Kế hoạch AI chỉ là đề xuất tương lai; trả đường dẫn review_url để học viên tự xem và lưu, không nói đã lưu.
 """
 
 
@@ -79,8 +81,14 @@ def dispatch(doc, run, limits):
     for call in batch:
         job_id = "ling-ai-" + uuid.uuid4().hex
         run["jobs"].append({"job_id": job_id, "call": call})
+        timeout = limits["tool_timeout"]
+        if call["function"]["name"] == "search_learning_resources":
+            timeout = max(timeout, 35)  # Gemini HTTP has a 25-second bound.
+        elif call["function"]["name"] == "propose_personal_learning_plan":
+            timeout = max(timeout, limits["llm_timeout"] + 35)
+        timeout = min(timeout, max(1, int(run["deadline"] - time.time())))
         frappe.enqueue("ling_ielts.ai.agent.tool_job", session=doc.name, turn=run["turn_id"], call=call,
-            queue="short", timeout=limits["tool_timeout"], job_id=job_id,
+            queue="short", timeout=timeout, job_id=job_id,
             on_success=tool_finished, on_failure=tool_finished, enqueue_after_commit=True)
     save_state(doc, run)
 

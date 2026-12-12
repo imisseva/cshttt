@@ -4,3 +4,7 @@
 
 [post_model_sync]
 # Patches added in this section will be executed after doctypes are migrated
+ling_ielts.patches.resource_catalogs
+ling_ielts.patches.resource_file_catalogs
+ling_ielts.patches.resource_vectors
+ling_ielts.patches.monthly_learning

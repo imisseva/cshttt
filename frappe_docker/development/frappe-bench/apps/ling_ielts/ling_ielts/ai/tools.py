@@ -177,6 +177,10 @@ def register(name, function, doctypes, properties, description, required=None):
         "description": description}
 
 
+from ling_ielts.ai.resource_tools import install as install_resource_tools
+install_resource_tools(register)
+
+
 register("get_student_profile", get_student_profile, ["Student"], {"student": STUDENT}, "Read minimal student profile.")
 register("get_student_learning_progress", progress, ["Student"], {"student": STUDENT}, "Read verified learning facts; sections may be unavailable.")
 register("get_student_attendance_summary", attendance_summary, ["Student", "Student Attendance"], {"student": STUDENT}, "Summarize submitted attendance with explicit denominator.")
@@ -201,7 +205,8 @@ register("get_reschedule_request_status", reschedule_status, ["Instructor Resche
 
 def available():
     actor()
-    return {name: spec for name, spec in REGISTRY.items() if all(frappe.has_permission(dt, "read") for dt in spec["doctypes"])}
+    return {name: spec for name, spec in REGISTRY.items() if all(frappe.has_permission(dt, "read") for dt in spec["doctypes"])
+        and (name != "propose_personal_learning_plan" or "Student" in frappe.get_roles())}
 
 
 def definitions():
