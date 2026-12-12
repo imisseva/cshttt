@@ -41,10 +41,11 @@ def get_session(session):
 
 
 @frappe.whitelist()
-def get_history(session, start=0, limit=50):
+def get_history(session, start=0, limit=50, recent=0):
     fresh_permissions()
     start, limit = max(0, int(start)), min(100, max(1, int(limit)))
-    rows = history(session, start=start, limit=limit)
+    from frappe.utils import cint
+    rows = history(session, start=start, limit=limit, recent=bool(cint(recent)))
     return [{"name": doc.name, "turn_id": doc.turn_id, "sequence": doc.sequence,
              "message": payload, "redacted": payload is None} for doc, payload in rows]
 

@@ -1,17 +1,18 @@
 import frappe
 
-from ling_ielts.ai.config import require_enabled
+from ling_ielts.ai.config import require_enabled, provider_settings
 from ling_ielts.ai.contracts import AgentError
 
 
 def complete(messages, tools, limits, remaining):
     from openai import OpenAI, APITimeoutError, APIError
     require_enabled()
-    key = frappe.conf.get("ling_ai_api_key")
-    url = frappe.conf.get("ling_ai_base_url", "https://api.deepseek.com")
+    provider = provider_settings()
+    key = provider["api_key"]
+    url = provider["base_url"]
     if not key or url.rstrip("/") not in ("https://api.deepseek.com", "https://api.deepseek.com/v1"):
         raise AgentError("CONFIGURATION", "DeepSeek credentials or endpoint are not configured.")
-    model = frappe.conf.get("ling_ai_model", "deepseek-flash")
+    model = provider["model"]
     try:
         with OpenAI(api_key=key, base_url=url, timeout=limits["llm_timeout"], max_retries=0) as client:
             response = client.chat.completions.create(model=model, messages=messages,

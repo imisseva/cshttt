@@ -58,6 +58,7 @@ def group_sql(user):
 
 
 def student_sql(user):
+    from ling_ielts.relationships import guardian_sql
     value = frappe.db.escape(user)
     kind = persona(user)
     if kind == "teacher":
@@ -66,7 +67,7 @@ def student_sql(user):
                 f"WHERE parenttype='Student' AND guardian IN (SELECT name FROM `tabGuardian` WHERE user={value})")
     if kind == "guardian":
         return ("SELECT parent FROM `tabStudent Guardian` WHERE parenttype='Student' AND guardian IN "
-                f"(SELECT name FROM `tabGuardian` WHERE user={value})")
+                f"({guardian_sql(user)})")
     return f"SELECT name FROM `tabStudent` WHERE user={value} OR student_email_id={value}"
 
 

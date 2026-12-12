@@ -56,7 +56,10 @@ def append(session, turn, seq, payload, sources=None, kind=None):
             "session": session, "turn_id": turn, "sequence": seq,
             "kind": kind or payload["role"], "payload": frappe.as_json(payload),
             "sources": frappe.as_json(sources or [])})
-        doc.insert(set_name=name)
+        # Payload/sources deliberately have permlevel 1 to block raw REST access.
+        # Only this managed, owner-checked API may write those protected fields;
+        # otherwise native field filtering silently drops non-admin messages.
+        doc.insert(set_name=name, ignore_permissions=True)
     return doc.name
 
 

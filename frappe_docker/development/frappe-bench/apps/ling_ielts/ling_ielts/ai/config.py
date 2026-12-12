@@ -20,6 +20,16 @@ def settings():
     return result
 
 
+def provider_settings():
+    """Secret values are backend-only; native Password storage is encrypted."""
+    doc = frappe.get_single("Ling AI Settings") if frappe.db.exists("DocType", "Ling AI Settings") else None
+    key = doc.get_password("api_key", raise_exception=False) if doc and doc.api_key else None
+    return {"enabled": bool((doc and doc.enabled) or frappe.conf.get("ling_ai_enabled")),
+            "api_key": key or frappe.conf.get("ling_ai_api_key"),
+            "base_url": "https://api.deepseek.com" if key else frappe.conf.get("ling_ai_base_url", "https://api.deepseek.com"),
+            "model": doc.model if key and doc.model else frappe.conf.get("ling_ai_model", "deepseek-flash")}
+
+
 def require_enabled():
-    if not frappe.conf.get("ling_ai_enabled"):
-        frappe.throw("AI assistance is not enabled on this site.")
+    if not provider_settings()["enabled"]:
+        frappe.throw("Trợ lý AI chưa được bật. Quản trị hệ thống cần cấu hình Cài đặt AI.")

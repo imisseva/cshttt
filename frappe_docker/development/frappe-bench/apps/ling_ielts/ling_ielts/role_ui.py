@@ -16,6 +16,9 @@ def boot_session(bootinfo):
     for entry in (bootinfo.get("module_sidebars") or {}).values():
         if entry.get("app") != "ling_ielts":
             continue
+        if not any(row.get("link_to") == "ling-ai-chat" for row in entry.get("items", [])):
+            entry.setdefault("items", []).insert(1, {"name": "ling-ai-chat-shortcut", "type": "Link",
+                "label": "Trợ lý AI", "link_type": "Page", "link_to": "ling-ai-chat", "icon": "message-circle", "indent": 0})
         items = []
         section = None
         children = []

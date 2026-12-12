@@ -1,0 +1,10 @@
+{
+ "doctype": "Page",
+ "name": "ling-ai-chat",
+ "page_name": "ling-ai-chat",
+ "title": "Trợ lý AI",
+ "module": "Ling Ielts",
+ "standard": "Yes",
+ "roles": [],
+ "system_page": 0
+}

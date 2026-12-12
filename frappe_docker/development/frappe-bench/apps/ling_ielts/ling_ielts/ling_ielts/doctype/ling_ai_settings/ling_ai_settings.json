@@ -1,0 +1,47 @@
+{
+ "doctype": "DocType",
+ "name": "Ling AI Settings",
+ "module": "Ling Ielts",
+ "issingle": 1,
+ "field_order": [
+  "instructions",
+  "enabled",
+  "api_key",
+  "model"
+ ],
+ "fields": [
+  {
+   "fieldname": "instructions",
+   "fieldtype": "HTML",
+   "options": "<p>Trợ lý chỉ đọc dữ liệu theo quyền tài khoản. Nhập API key DeepSeek tại đây; khóa được lưu mã hóa ở server, không trả về trang chat. Bật AI sau khi đã kiểm tra tài khoản dịch vụ và model được cấp quyền.</p>"
+  },
+  {
+   "fieldname": "enabled",
+   "label": "Bật trợ lý AI",
+   "fieldtype": "Check",
+   "default": "0"
+  },
+  {
+   "fieldname": "api_key",
+   "label": "DeepSeek API key",
+   "fieldtype": "Password",
+   "description": "Không đưa khóa vào mã nguồn hoặc tin nhắn chat."
+  },
+  {
+   "fieldname": "model",
+   "label": "Model DeepSeek",
+   "fieldtype": "Data",
+   "default": "deepseek-flash",
+   "description": "Nhập đúng mã model mà tài khoản DeepSeek của bạn được sử dụng."
+  }
+ ],
+ "permissions": [
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1,
+   "create": 1
+  }
+ ],
+ "track_changes": 0
+}

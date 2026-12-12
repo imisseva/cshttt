@@ -25,8 +25,8 @@ def check_student(student):
         return doc
     if doc.user == user:
         return doc
-    from education.education.api import is_guardian_of
-    if is_guardian_of(student, user):
+    from ling_ielts.relationships import is_guardian_user
+    if is_guardian_user(student, user):
         return doc
     if "Instructor" in roles:
         from ling_ielts.ling_leave import is_assigned_instructor_user

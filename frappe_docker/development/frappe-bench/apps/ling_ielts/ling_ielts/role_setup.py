@@ -46,7 +46,7 @@ def grants(doctype, role):
             rights = {"read", "select", "print"}
         if role == "Student" and doctype == "Level Transfer Request":
             rights.add("write")
-        if role == "Student" and doctype == "Student Leave Application":
+        if role in {"Student", "Guardian"} and doctype == "Student Leave Application":
             rights.add("create")
         if doctype == "User":
             rights = {"read", "select", "write"}
