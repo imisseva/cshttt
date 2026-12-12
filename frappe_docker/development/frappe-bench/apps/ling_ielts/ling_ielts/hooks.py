@@ -369,7 +369,7 @@ doc_events["DocShare"]["validate"].append("ling_ielts.learning_plans.service.rej
 
 # Request Events
 # ----------------
-# before_request = ["ling_ielts.utils.before_request"]
+before_request = ["ling_ielts.role_ui.route_login"]
 # after_request = ["ling_ielts.utils.after_request"]
 
 # Job Events

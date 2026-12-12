@@ -1,5 +1,7 @@
 """Persona boundary tests on real Frappe records; all fixture changes roll back."""
 import unittest
+from unittest.mock import patch
+from werkzeug.exceptions import HTTPException
 from types import SimpleNamespace
 
 import frappe
@@ -68,9 +70,15 @@ class RoleAccessTests(unittest.TestCase):
         self.assertTrue(frappe.has_permission("Student Leave Application", "read"))
 
     def test_teacher_queries_and_documents_exclude_unassigned_student(self):
+        # Another student can already belong to one of the demo teacher's classes.
+        instructors = frappe.get_all("Instructor", filters={"custom_email": TEACHER}, pluck="name")
+        groups = frappe.get_all("Student Group Instructor", filters={"instructor": ["in", instructors]}, pluck="parent")
+        enrolled = frappe.get_all("Student Group Student", filters={"active": 1, "parent": ["in", groups]}, pluck="student")
+        unassigned = frappe.db.get_value("Student", {"name": ["not in", enrolled + [self.student]]}, "name")
+        self.assertTrue(unassigned, "The test needs a student outside the teacher's classes")
         frappe.set_user(TEACHER)
-        self.assertNotIn(self.other_student, frappe.get_list("Student", pluck="name"))
-        self.assertFalse(frappe.has_permission("Student", "read", doc=self.other_student))
+        self.assertNotIn(unassigned, frappe.get_list("Student", pluck="name"))
+        self.assertFalse(frappe.has_permission("Student", "read", doc=unassigned))
         self.assertTrue(frappe.has_permission("Student", "read", doc=self.student))
 
     def test_teacher_cannot_edit_other_instructor_availability(self):
@@ -177,6 +185,31 @@ class RoleAccessTests(unittest.TestCase):
         with self.assertRaises(frappe.PermissionError):
             role_access.validate_actor_changes(doc)
 
+    def check_landing(self, portal):
+        target = "/ling-portal" if portal else "/desk/ling-ielts/ling-overview"
+        request = SimpleNamespace(method="POST", path="/api/method/login")
+        response = frappe._dict(message="Logged In", redirect_to="/desk/student")
+        with patch.object(role_ui, "frappe", SimpleNamespace(
+            local=SimpleNamespace(request=request, response=response),
+            session=frappe.session, form_dict={}, get_roles=frappe.get_roles,
+        )):
+            role_ui.route_login()
+            self.assertEqual((response.home_page, response.redirect_to), (target, target))
+            request.method = "GET"
+            for path in ("/", "/desk/student" if portal else "/ling-portal"):
+                request.path = path
+                with self.assertRaises(HTTPException) as caught:
+                    role_ui.route_login()
+                self.assertEqual(caught.exception.response.location, target)
+            for path in (target, "/api/method/ping", "/learning-resources", "/assets/app.js"):
+                request.path = path
+                role_ui.route_login()
+
+    def test_login_target_by_role(self):
+        for user in (STUDENT, TEACHER, MANAGER, "Administrator"):
+            frappe.set_user(user)
+            self.check_landing(user == STUDENT)
+
     def test_guardian_only_sees_linked_child(self):
         email = "rbac.guardian.test@ling-ielts.test"
         frappe.get_doc({"doctype": "User", "email": email, "first_name": "RBAC guardian test", "send_welcome_email": 0,
@@ -187,6 +220,7 @@ class RoleAccessTests(unittest.TestCase):
         student.save(ignore_permissions=True)
         frappe.set_user(email)
         self.assertEqual(role_access.persona(), "guardian")
+        self.check_landing(True)
         self.assertEqual(frappe.get_list("Student", pluck="name"), [self.student])
         self.assertFalse(frappe.has_permission("Student", "read", doc=self.other_student))
         self.assertEqual(get_overview("2026-12-09")["access"]["persona"], "guardian")

@@ -3,6 +3,46 @@ import frappe
 from ling_ielts.role_access import navigation_allowed, persona
 
 
+def route_login():
+    """Frappe v16 establishes the password session before before_request."""
+    request = frappe.local.request
+    if request.method == "OPTIONS" or frappe.session.user == "Guest":
+        return
+
+    path = request.path.rstrip("/") or "/"
+    root = path.split("/", 2)[1]
+    cmd = frappe.form_dict.get("cmd")
+    login = cmd == "login" or path == "/api/method/login"
+    if login:
+        response = frappe.local.response
+        if response.get("message") not in ("Logged In", "No App"):
+            return
+    elif cmd or request.method not in ("GET", "HEAD") or root not in (
+        "", "login", "desk", "app", "apps", "ling-portal", "edu-portal"
+    ):
+        return
+
+    portal = persona() in ("student", "guardian")
+    # Never direct a website-only account without Desk permissions into Desk.
+    if not portal and "Desk User" not in frappe.get_roles():
+        return
+    target = "/ling-portal" if portal else "/desk/ling-ielts/ling-overview"
+    if login:
+        response.update(home_page=target, redirect_to=target)
+        return
+
+    # The login page can prefer a stale redirect-to or last_visited over home_page.
+    if path in ("/", "/login") or (portal and root in ("desk", "app", "apps", "edu-portal")) or (
+        not portal and root in ("ling-portal", "edu-portal")
+    ):
+        from werkzeug.exceptions import HTTPException
+        from werkzeug.utils import redirect
+
+        result = redirect(target, code=302)
+        result.headers["Cache-Control"] = "private, no-store"
+        raise HTTPException(response=result)
+
+
 def context():
     kind = persona()
     labels = {"manager": "Quản lý", "teacher": "Giáo viên", "student": "Học viên", "guardian": "Phụ huynh", "staff": "Nhân viên"}
