@@ -150,26 +150,23 @@ class AIBackendTests(unittest.TestCase):
         self.assertEqual(api.get_session(self.session)["status"],"completed")
 
     def test_api_errors_are_sanitized(self):
-        from openai import APITimeoutError, APIConnectionError
-        import httpx
-        request=httpx.Request("POST","https://api.deepseek.com/chat/completions")
-        for error,code in [(APITimeoutError(request=request),"LLM_TIMEOUT"),(APIConnectionError(request=request),"LLM_FAILURE")]:
-            with self.subTest(code=code),patch("openai.OpenAI") as client:
-                client.return_value.__enter__.return_value.chat.completions.create.side_effect=error
+        import requests
+        for error,code in [(requests.Timeout("slow"),"LLM_TIMEOUT"),(requests.ConnectionError("down"),"LLM_FAILURE")]:
+            with self.subTest(code=code),patch.object(deepseek.requests,"post",side_effect=error):
                 with self.assertRaises(contracts.AgentError) as raised:deepseek.complete([{"role":"user","content":"hi"}],[],config.settings(),100)
                 self.assertEqual(raised.exception.code,code)
                 self.assertNotIn("unit-test-placeholder",str(raised.exception))
 
     def test_sdk_tool_response_and_unexpected_response(self):
-        from openai.types.chat import ChatCompletion
-        response=ChatCompletion.model_validate({"id":"test","created":1,"model":"deepseek-flash","object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","content":None,"tool_calls":[{"id":"c1","type":"function","function":{"name":"get_student_profile","arguments":"{}"}}]}}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}})
-        with patch("openai.OpenAI") as client:
-            client.return_value.__enter__.return_value.chat.completions.create.return_value=response
+        body={"id":"test","created":1,"model":"deepseek-flash","object":"chat.completion","choices":[{"index":0,"finish_reason":"tool_calls","message":{"role":"assistant","content":None,"tool_calls":[{"id":"c1","type":"function","function":{"name":"get_student_profile","arguments":"{}"}}]}}],"usage":{"prompt_tokens":10,"completion_tokens":5,"total_tokens":15}}
+        fake=SimpleNamespace(status_code=200,json=lambda:body)
+        with patch.object(deepseek.requests,"post",return_value=fake):
             payload,usage=deepseek.complete([],[],config.settings(),100)
             self.assertEqual(payload["tool_calls"][0]["id"],"c1")
             self.assertEqual(usage["output_tokens"],5)
-            response.choices=[]
-            with self.assertRaises(contracts.AgentError):deepseek.complete([],[],config.settings(),100)
+            empty=SimpleNamespace(status_code=200,json=lambda:{"choices":[],"usage":{"prompt_tokens":1,"completion_tokens":1}})
+            with patch.object(deepseek.requests,"post",return_value=empty):
+                with self.assertRaises(contracts.AgentError):deepseek.complete([],[],config.settings(),100)
 
     def test_missing_empty_failure_are_distinct(self):
         def error():raise frappe.DoesNotExistError()

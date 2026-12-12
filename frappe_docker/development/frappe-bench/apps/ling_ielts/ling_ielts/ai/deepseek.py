@@ -1,39 +1,80 @@
-import frappe
+import requests
 
 from ling_ielts.ai.config import require_enabled, provider_settings
 from ling_ielts.ai.contracts import AgentError
 
+ALLOWED_ENDPOINTS = ("https://api.deepseek.com", "https://api.deepseek.com/v1")
+
 
 def complete(messages, tools, limits, remaining):
-    from openai import OpenAI, APITimeoutError, APIError
+    """Call DeepSeek's Chat Completions API over plain HTTPS.
+
+    The OpenAI SDK added ~17s to the first call per worker process in this
+    Docker environment; a direct request completes in well under a second.
+    """
     require_enabled()
     provider = provider_settings()
     key = provider["api_key"]
-    url = provider["base_url"]
-    if not key or url.rstrip("/") not in ("https://api.deepseek.com", "https://api.deepseek.com/v1"):
+    base = provider["base_url"].rstrip("/")
+    if not key or base not in ALLOWED_ENDPOINTS:
         raise AgentError("CONFIGURATION", "DeepSeek credentials or endpoint are not configured.")
-    model = provider["model"]
+
+    body = {
+        "model": provider["model"],
+        "messages": messages,
+        "max_tokens": min(limits["max_output_tokens"], remaining),
+        "stream": False,
+        "thinking": {"type": "disabled"},
+    }
+    if tools:
+        body["tools"] = tools
+
     try:
-        with OpenAI(api_key=key, base_url=url, timeout=limits["llm_timeout"], max_retries=0) as client:
-            response = client.chat.completions.create(model=model, messages=messages,
-                tools=tools or None, max_tokens=min(limits["max_output_tokens"], remaining),
-                extra_body={"thinking": {"type": "disabled"}}, stream=False)
-    except APITimeoutError:
+        response = requests.post(
+            base + "/chat/completions",
+            headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+            json=body,
+            timeout=limits["llm_timeout"],
+            allow_redirects=False,
+        )
+    except requests.Timeout:
         raise AgentError("LLM_TIMEOUT", "The language service timed out.") from None
-    except APIError:
+    except requests.RequestException:
         raise AgentError("LLM_FAILURE", "The language service is unavailable.") from None
-    if not response.choices or response.choices[0].finish_reason not in ("stop", "tool_calls"):
+
+    if response.status_code >= 400:
+        raise AgentError("LLM_FAILURE", "The language service is unavailable.")
+    try:
+        data = response.json()
+    except ValueError:
+        raise AgentError("INVALID_LLM_RESPONSE", "The language service returned an invalid response.")
+
+    choices = data.get("choices") or []
+    if not choices or choices[0].get("finish_reason") not in ("stop", "tool_calls"):
         raise AgentError("INVALID_LLM_RESPONSE", "The language service returned an incomplete response.")
-    message = response.choices[0].message
-    payload = {"role": "assistant", "content": message.content}
-    if message.tool_calls:
-        payload["tool_calls"] = [call.model_dump(include={"id", "type", "function"}) for call in message.tool_calls]
-        ids = [call["id"] for call in payload["tool_calls"]]
-        if len(ids) != len(set(ids)) or any(c["type"] != "function" for c in payload["tool_calls"]):
+
+    message = choices[0].get("message") or {}
+    payload = {"role": "assistant", "content": message.get("content")}
+    tool_calls = message.get("tool_calls") or []
+    if tool_calls:
+        calls = []
+        for call in tool_calls:
+            function = call.get("function") or {}
+            calls.append({
+                "id": call.get("id"),
+                "type": call.get("type"),
+                "function": {"name": function.get("name"), "arguments": function.get("arguments")},
+            })
+        ids = [call["id"] for call in calls]
+        if (any(not isinstance(value, str) or not value for value in ids)
+                or len(ids) != len(set(ids))
+                or any(call["type"] != "function" for call in calls)):
             raise AgentError("INVALID_LLM_RESPONSE", "Invalid tool call identifiers.")
-    elif not isinstance(message.content, str) or not message.content.strip():
+        payload["tool_calls"] = calls
+    elif not isinstance(message.get("content"), str) or not message["content"].strip():
         raise AgentError("INVALID_LLM_RESPONSE", "The language service returned no answer.")
-    usage = response.usage
+
+    usage = data.get("usage")
     if not usage:
         raise AgentError("INVALID_LLM_RESPONSE", "Missing usage information.")
-    return payload, {"input_tokens": usage.prompt_tokens, "output_tokens": usage.completion_tokens}
+    return payload, {"input_tokens": usage.get("prompt_tokens", 0), "output_tokens": usage.get("completion_tokens", 0)}

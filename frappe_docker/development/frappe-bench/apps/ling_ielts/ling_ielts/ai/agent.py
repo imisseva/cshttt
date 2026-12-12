@@ -2,6 +2,7 @@
 import json
 import re
 import time
+import traceback
 import uuid
 
 import frappe
@@ -61,16 +62,39 @@ def fail(doc, run, code, message):
     save_state(doc, run)
 
 
+BAND_PATTERN = re.compile(r"(?<![\d.])(\d{1,2})[.,]([05])(?![\d])")
+
+
+def _band_values(text):
+    return {float(".".join(match.groups())) for match in BAND_PATTERN.finditer(text)}
+
+
+def _fact_numbers(facts):
+    raw = json.dumps(facts, ensure_ascii=False)
+    values = set()
+    for match in re.finditer(r"\d+(?:[.,]\d+)?", raw):
+        token = match.group(0)
+        if token.count(".") > 1:
+            continue
+        try:
+            values.add(float(token.replace(",", ".")))
+        except ValueError:
+            continue
+    for match in re.finditer(r"\d+", raw):
+        values.add(float(match.group(0)))
+    return values
+
+
 def final_output(text, facts):
-    """Reject newly invented numeric claims after data retrieval; this is not semantic proof."""
+    """Block invented IELTS band scores only; counts, money, dates and sums are allowed.
+
+    Comparing every numeric token (the previous behaviour) rejected valid answers that
+    formatted money ("6.000.000") or summed counts ("1 + 4 = 5").
+    """
     if not isinstance(text, str) or not text.strip():
         raise AgentError("INVALID_LLM_RESPONSE", "No answer was generated.")
-    if facts:
-        known = set(re.findall(r"\d+(?:[.,]\d+)?", json.dumps(facts, ensure_ascii=False)))
-        claims = set(re.findall(r"\d+(?:[.,]\d+)?", text))
-        normalized = {x.replace(",", ".") for x in known}
-        if not {x.replace(",", ".") for x in claims}.issubset(normalized):
-            raise AgentError("UNSUPPORTED_METRICS", "Câu trả lời chứa số liệu chưa có nguồn. Hãy yêu cầu báo cáo hẹp hơn.")
+    if facts and _band_values(text) - _fact_numbers(facts):
+        raise AgentError("UNSUPPORTED_METRICS", "Câu trả lời chứa số liệu chưa có nguồn. Hãy yêu cầu báo cáo hẹp hơn.")
     return text
 
 
@@ -228,7 +252,9 @@ def run_turn(session, turn):
     except AgentError as exc:
         if doc and run:
             fail(doc, run, exc.code, exc.message)
-    except Exception:
+    except Exception as exc:
+        frames = " > ".join(f"{frame.filename.rsplit('/', 1)[-1]}:{frame.lineno}:{frame.name}" for frame in traceback.extract_tb(exc.__traceback__))
+        frappe.logger("ling_ielts.ai.agent").error("Unhandled AI exception type=%s frames=%s", type(exc).__name__, frames)
         if doc and run:
             fail(doc, run, "AGENT_FAILURE", "Không thể hoàn thành yêu cầu. Vui lòng thử lại sau.")
 

@@ -1,5 +1,6 @@
 """Fixed read operations. Query helpers are internal and never exposed as tools."""
 import json
+import traceback
 from collections import Counter
 
 import frappe
@@ -222,7 +223,15 @@ def safe_call(fn, args):
         return result(error={"code": "PERMISSION_DENIED", "message": "Access is not authorized."})
     except frappe.DoesNotExistError:
         return result(error={"code": "NOT_FOUND", "message": "Requested record is unavailable."})
-    except Exception:
+    except Exception as exc:
+        frames = " > ".join(
+            f"{frame.filename.rsplit('/', 1)[-1]}:{frame.lineno}:{frame.name}"
+            for frame in traceback.extract_tb(exc.__traceback__)
+        )
+        frappe.logger("ling_ielts.ai.tools").error(
+            "Tool failure name=%s type=%s frames=%s",
+            getattr(fn, "__name__", "?"), type(exc).__name__, frames,
+        )
         return result(error={"code": "TOOL_FAILURE", "message": "The data source could not be read."})
 
 
