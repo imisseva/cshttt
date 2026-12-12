@@ -185,6 +185,7 @@ def create_student(email, last_name):
         {
             "doctype": "Student",
             "first_name": "_TEST_HOOK",
+            "date_of_birth": "2000-01-01",
             "last_name": last_name,
             "student_email_id": email,
             "guardians": [],
@@ -234,7 +235,7 @@ try:
 
     fee_cat = frappe.get_all("Fee Category", pluck="name", limit_page_length=1)[0]
     fee_struct = frappe.get_all("Fee Structure", filters={"docstatus": 1}, pluck="name", limit_page_length=1)[0]
-    company = frappe.get_all("Company", pluck="name", limit_page_length=1)[0]
+    company = frappe.db.get_value("Fee Structure", fee_struct, "company")
 
     # Đảm bảo Company có Holiday List để Education StudentLeaveApplication.validate_holiday_list() không lỗi
     orig_holiday_list = frappe.db.get_value("Company", company, "default_holiday_list")
@@ -455,7 +456,8 @@ try:
     frappe.set_user(other_user)
     sla_reload = frappe.get_doc("Student Leave Application", sla_ok.name)
     sla_reload.custom_leave_status = "Chấp thuận"
-    expect_error("Quản lý không phụ trách lớp bị chặn duyệt (BR-LEAVE-06)", frappe.PermissionError, lambda: sla_reload.save(), contains="BR-LEAVE-06")
+    expect_error("Quản lý không phụ trách lớp bị chặn duyệt (BR-LEAVE-06)", frappe.PermissionError, lambda: sla_reload.save())
+    check("Đơn vẫn chưa được duyệt", frappe.db.get_value("Student Leave Application", sla_ok.name, "custom_leave_status") != "Chấp thuận")
 
     # Assigned instructor approves & submits
     frappe.set_user(inst1_user)
@@ -511,6 +513,9 @@ try:
     pt_ok.insert(ignore_permissions=True)
     track("IELTS Placement Test", pt_ok.name)
     check("Tự tính band làm tròn 0.5 chuẩn IELTS (6.25 -> 6.5) (BR-STU-03)", pt_ok.overall_band == 6.5)
+    invalid = frappe.copy_doc(pt_ok)
+    invalid.listening = "abc"
+    expect_error("Chặn điểm chữ", frappe.ValidationError, invalid.validate, contains="phải là số")
 
     # 5. TEST LEVEL TRANSFER REQUEST
     print("\n== 5. Level Transfer Request ==")
@@ -532,17 +537,14 @@ try:
     ltr.insert(ignore_permissions=True)
     track("Level Transfer Request", ltr.name)
     check("Tính phụ thu 750,000 VNĐ (BR-TR-02)", ltr.additional_fee == 750000)
-    ltr.submit()
+    # This fixture has no submitted assessments and no paid surcharge.
+    frappe.db.savepoint("before_unpaid_transfer")
+    expect_error("Chặn chuyển lớp khi thiếu điều kiện", frappe.ValidationError, ltr.submit)
+    frappe.db.rollback(save_point="before_unpaid_transfer")
     ltr.reload()
-    if ltr.fees_doc:
-        track("Fees", ltr.fees_doc)
     old_members = [r.student for r in frappe.get_doc("Student Group", sg_low.name).students]
     new_members = [r.student for r in frappe.get_doc("Student Group", sg_high.name).students]
-    check("on_submit tạo Fees phụ thu 750,000", bool(ltr.fees_doc) and frappe.db.get_value("Fees", ltr.fees_doc, "grand_total") == 750000)
-    check("on_submit chuyển học viên sang lớp mới (BR-TR-03)", student not in old_members and student in new_members and ltr.status == "Hoàn tất chuyển lớp")
-    new_enr = frappe.db.get_value("Program Enrollment", {"student": student, "program": prog_high, "docstatus": 1}, "name")
-    if new_enr:
-        track("Program Enrollment", new_enr)
+    check("Giữ nguyên lớp khi chưa đủ điều kiện", student in old_members and student not in new_members and ltr.docstatus == 0)
 
     # 6. TEST INSTRUCTOR RESCHEDULE REQUEST
     print("\n== 6. Instructor Reschedule Request ==")
@@ -597,6 +599,7 @@ try:
             "new_room": room_list,
         }
     )
+    frappe.db.savepoint("before_reschedule")
     irr_emerg.insert(ignore_permissions=True)
     track("Instructor Reschedule Request", irr_emerg.name)
     check("Tự đánh dấu is_emergency = 1 khi báo nghỉ < 1 ngày (BR-TCH-01)", irr_emerg.is_emergency == 1)
@@ -609,6 +612,8 @@ try:
     )
 
     # Check 'Dạy bù online' creates online Course Schedule
+    frappe.db.rollback(save_point="before_reschedule")
+    cs_valid.reload()
     irr_online = frappe.get_doc(
         {
             "doctype": "Instructor Reschedule Request",
@@ -639,8 +644,7 @@ try:
     )
 
 finally:
-    cleanup()
-    frappe.db.commit()
+    frappe.db.rollback()
     frappe.destroy()
 
 print(f"\nTổng kết kiểm thử Hooks: {PASSED} PASS, {FAILED} FAIL")

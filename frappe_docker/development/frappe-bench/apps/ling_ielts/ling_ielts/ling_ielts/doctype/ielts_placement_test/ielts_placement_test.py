@@ -1,7 +1,7 @@
 # Copyright (c) 2026, Frappe Technologies Pvt. Ltd. and contributors
 # For license information, please see license.txt
 
-from decimal import Decimal, ROUND_HALF_UP
+from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 
 import frappe
 from frappe import _
@@ -34,7 +34,7 @@ def get_suggested_program(overall_band):
 
     programs = frappe.get_all("Program", pluck="name", order_by="name asc")
     for prog in programs:
-        if all(token in prog for token in target_tokens):
+        if "[demo]" not in prog.casefold() and all(token in prog for token in target_tokens):
             return prog
     return None
 
@@ -65,8 +65,11 @@ class IELTSPlacementTest(Document):
             raw = getattr(self, field, None)
             if raw is None or raw == "":
                 frappe.throw(_("Vui lòng nhập đầy đủ điểm {0} (AC-02.2).").format(field.title()))
-            score = flt(raw)
-            if score < 0 or score > 9:
+            try:
+                score = Decimal(str(raw).strip())
+            except InvalidOperation:
+                frappe.throw(_("Điểm {0} phải là số từ 0 đến 9.").format(field.title()))
+            if not score.is_finite() or score < 0 or score > 9:
                 frappe.throw(
                     _("Điểm {0} ({1}) phải nằm trong thang 0–9 (AC-02.2).").format(field.title(), score)
                 )
@@ -91,5 +94,4 @@ class IELTSPlacementTest(Document):
         score_changed = self.is_new() or any(self.has_value_changed(f) for f in SKILL_FIELDS)
         if not self.suggested_program or score_changed:
             matched_program = get_suggested_program(self.overall_band)
-            if matched_program:
-                self.suggested_program = matched_program
+            self.suggested_program = matched_program

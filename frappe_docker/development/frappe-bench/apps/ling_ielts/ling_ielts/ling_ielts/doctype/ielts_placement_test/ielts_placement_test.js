@@ -7,7 +7,7 @@ function ling_compute_placement_band(frm) {
     }
 
     const scores = values.map((v) => Number(v));
-    if (scores.some((score) => !Number.isFinite(score))) {
+    if (scores.some((score) => !Number.isFinite(score) || score < 0 || score > 9)) {
         return null;
     }
 
@@ -18,6 +18,7 @@ function ling_compute_placement_band(frm) {
 function ling_update_placement_band(frm) {
     const band = ling_compute_placement_band(frm);
     if (band === null) {
+        frm.set_value({overall_band: null, suggested_program: null});
         return;
     }
     frm.set_value("overall_band", band);
@@ -25,8 +26,8 @@ function ling_update_placement_band(frm) {
         method: "ling_ielts.ling_ielts.doctype.ielts_placement_test.ielts_placement_test.get_suggested_program",
         args: { overall_band: band },
         callback(r) {
-            if (r.message) {
-                frm.set_value("suggested_program", r.message);
+            if (ling_compute_placement_band(frm) === band) {
+                frm.set_value("suggested_program", r.message || null);
             }
         }
     });

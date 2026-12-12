@@ -73,6 +73,7 @@ def create_student(email, last_name):
         {
             "doctype": "Student",
             "first_name": "_TEST_LING",
+            "date_of_birth": "2000-01-01",
             "last_name": last_name,
             "student_email_id": email,
         }
@@ -177,8 +178,7 @@ try:
     )
 
 finally:
-    cleanup()
-    frappe.db.commit()
+    frappe.db.rollback()
     frappe.destroy()
 
 print(f"\nKết quả Luồng 4: {PASSED} PASS, {FAILED} FAIL")

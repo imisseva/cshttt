@@ -21,6 +21,10 @@ class ReconciliationTests(unittest.TestCase):
         self.m = json.loads(Path(frappe.get_site_path("private", "code_backups", "workflow_demo_manifest.json")).read_text())
         self.cs = frappe.get_doc("Course Schedule", self.m["schedules"][12])
         self.original = audit.values(self.cs)
+        # Keep the fixture in the future even when the demo semester has ended.
+        before = get_datetime(self.cs.schedule_date) - timedelta(days=1)
+        for module in (audit, review):
+            self.enterContext(patch.object(module, "now_datetime", return_value=before))
 
     def tearDown(self):
         frappe.set_user("Administrator")

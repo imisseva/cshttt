@@ -85,6 +85,8 @@ def _build_availability_params(instructor, program, date, from_time, to_time, cu
 
 
 def is_available(parameters, *, lock=False):
+    # Reschedule suggestions pass dates without a weekday.
+    parameters = {**parameters, "day_of_week": WEEKDAYS[getdate(parameters["schedule_date"]).weekday()]}
     # Locking reads see the latest committed bookings when validating a save.
     suffix = " FOR UPDATE" if lock else ""
     if not frappe.db.sql(AVAILABILITY_SQL + suffix, parameters):

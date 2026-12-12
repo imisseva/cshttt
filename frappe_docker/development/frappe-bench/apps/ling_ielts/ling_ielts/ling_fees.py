@@ -15,6 +15,10 @@ from frappe.utils import flt, money_in_words
 
 def validate_fees_discount(doc, method=None):
     """BR-FEE-02 / BR-FEE-04: Áp dụng giảm giá, chặn vượt tổng phí và lưu người áp dụng."""
+    if getattr(doc, "fee_structure", None) and doc.company:
+        company = frappe.db.get_value("Fee Structure", doc.fee_structure, "company")
+        if company and company != doc.company:
+            frappe.throw(_("Biểu phí và phiếu học phí phải thuộc cùng một công ty."))
     base_total = sum(flt(row.amount) for row in (getattr(doc, "components", None) or []))
     discount = flt(getattr(doc, "custom_discount_amount", 0))
 
