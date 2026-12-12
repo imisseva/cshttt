@@ -1059,6 +1059,21 @@
     </div>
   </dialog>
 
+  <dialog id="vnpay-dialog">
+    <h2 style="margin:0 0 8px;font-size:17px;">Thanh toán học phí qua VNPay</h2>
+    <p id="vnpay-meta" style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;"></p>
+    <div id="vnpay-qr-box" style="display:flex;justify-content:center;align-items:center;min-height:200px;padding:12px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-ctrl);margin-bottom:12px;">
+      <span style="color:var(--text-secondary);font-size:13px;">Đang tạo mã QR VNPay...</span>
+    </div>
+    <p id="vnpay-hint" style="font-size:12px;color:var(--text-secondary);margin:0 0 14px;text-align:center;">
+      Quét mã QR bằng điện thoại hoặc bấm nút bên dưới để mở cổng thanh toán VNPay Sandbox.
+    </p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;">
+      <button id="vnpay-close" class="btn" type="button">Đóng</button>
+      <a id="vnpay-pay-link" class="btn btn-primary" href="#" style="display:none;text-decoration:none;">Mở cổng VNPay</a>
+    </div>
+  </dialog>
+
   <script>
     const CSRF_TOKEN = {{ csrf_token | tojson }};
     const TAB_META = {
@@ -1677,16 +1692,23 @@
       const totalPaid = d.fees.reduce((acc, f) => acc + Number(f.paid_amount || 0), 0);
       const totalOut = d.fees.reduce((acc, f) => acc + Number(f.outstanding_amount || 0), 0);
 
-      const feeRows = d.fees.map(f => `
+      const feeRows = d.fees.map(f => {
+        const isUnpaid = Number(f.outstanding_amount || 0) > 0;
+        return `
         <tr>
           <td class="tabular"><strong>${esc(f.name)}</strong></td>
           <td class="tabular">${esc(fmtDate(f.due_date || f.posting_date))}</td>
           <td>${esc(f.program || "-")}</td>
           <td class="tabular">${fmtMoney(f.grand_total)}</td>
           <td class="tabular">${fmtMoney(f.paid_amount)}</td>
-          <td class="tabular"><span class="badge ${Number(f.outstanding_amount) > 0 ? "badge-danger" : "badge-ok"}">${fmtMoney(f.outstanding_amount)}</span></td>
+          <td class="tabular"><span class="badge ${isUnpaid ? "badge-danger" : "badge-ok"}">${fmtMoney(f.outstanding_amount)}</span></td>
+          <td>${isUnpaid
+            ? `<button class="btn btn-sm btn-primary js-pay-fee" data-fee="${esc(f.name)}" type="button">Thanh toán VNPay</button>`
+            : `<span class="badge badge-ok">Đã đóng đủ</span>`
+          }</td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
 
       const trRows = d.transfers.map(t => `
         <tr>
@@ -1707,7 +1729,7 @@
           <div class="card-head"><h2 class="card-title">Phiếu học phí</h2></div>
           <div class="table-wrap">
             ${feeRows
-              ? `<table><thead><tr><th>Mã phiếu</th><th>Hạn / Ngày lập</th><th>Cấp độ</th><th>Tổng tiền</th><th>Đã đóng</th><th>Còn nợ</th></tr></thead><tbody>${feeRows}</tbody></table>`
+              ? `<table><thead><tr><th>Mã phiếu</th><th>Hạn / Ngày lập</th><th>Cấp độ</th><th>Tổng tiền</th><th>Đã đóng</th><th>Còn nợ</th><th>Thanh toán</th></tr></thead><tbody>${feeRows}</tbody></table>`
               : '<div class="empty">Chưa có phiếu học phí nào.</div>'}
           </div>
         </div>
@@ -1997,7 +2019,43 @@
       }
     });
 
+    async function openVnpayDialog(feeName) {
+      const dialog = document.getElementById("vnpay-dialog");
+      const metaEl = document.getElementById("vnpay-meta");
+      const qrBox = document.getElementById("vnpay-qr-box");
+      const payLink = document.getElementById("vnpay-pay-link");
+
+      const fee = (state.dashboard?.fees || []).find(f => f.name === feeName);
+      metaEl.textContent = fee
+        ? `Phiếu ${fee.name} · ${fee.program || "Học phí"} · Số tiền: ${fmtMoney(fee.outstanding_amount)}`
+        : `Phiếu ${feeName}`;
+      qrBox.innerHTML = '<span style="color:var(--text-secondary);font-size:13px;">Đang tạo mã QR VNPay...</span>';
+      payLink.style.display = "none";
+      payLink.href = "#";
+      dialog.showModal();
+
+      try {
+        const res = await callApi("ling_ielts.vnpay.create_payment_url", { fee_name: feeName });
+        qrBox.innerHTML = res.qr_svg || '<span style="color:var(--danger);">Không tạo được mã QR.</span>';
+        if (res.payment_url) {
+          payLink.href = res.payment_url;
+          payLink.style.display = "inline-flex";
+        }
+      } catch (err) {
+        qrBox.innerHTML = `<span style="color:var(--danger);font-size:13px;text-align:center;">${esc(err.message)}</span>`;
+      }
+    }
+
+    document.getElementById("vnpay-close").addEventListener("click", () => {
+      document.getElementById("vnpay-dialog").close();
+    });
+
     document.getElementById("workspace-root").addEventListener("click", (e) => {
+      const payBtn = e.target.closest(".js-pay-fee");
+      if (payBtn) {
+        openVnpayDialog(payBtn.dataset.fee);
+        return;
+      }
       const leaveBtn = e.target.closest(".js-leave-btn");
       if (leaveBtn) {
         openLeaveDialog(leaveBtn.dataset.schedule, leaveBtn.dataset.label);
@@ -2154,6 +2212,26 @@
 
         await loadDashboard(state.students[0].name);
         loadNotifications();
+
+        const qs = new URLSearchParams(window.location.search);
+        const targetTab = qs.get("tab");
+        const vnpStatus = qs.get("vnpay");
+        const vnpFee = qs.get("fee") || "";
+        if (targetTab && TAB_META[targetTab]) {
+          setActiveTab(targetTab);
+        } else if (vnpStatus) {
+          setActiveTab("fees");
+        }
+        if (vnpStatus === "success") {
+          showAlert(`Thanh toán học phí ${vnpFee} qua VNPay thành công! Hệ thống đã tự động gạch nợ.`, "ok");
+        } else if (vnpStatus === "failed") {
+          showAlert(`Giao dịch VNPay cho phiếu ${vnpFee} chưa hoàn tất hoặc đã bị hủy. Bạn có thể thử thanh toán lại.`, "error");
+        } else if (vnpStatus === "invalid") {
+          showAlert("Không xác thực được chữ ký phản hồi từ VNPay.", "error");
+        }
+        if (vnpStatus || targetTab) {
+          window.history.replaceState({}, "", window.location.pathname);
+        }
       } catch (err) {
         document.getElementById("workspace-root").innerHTML = '<div class="card"><div class="empty">Không thể khởi tạo cổng thông tin.</div></div>';
         showAlert(err.message, "error");

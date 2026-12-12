@@ -201,7 +201,8 @@ doc_events = {
 		"on_trash": "ling_ielts.ling_online.on_course_schedule_trash",
 	},
 	"Fees": {
-		"validate": "ling_ielts.ling_fees.validate_fees_discount"
+		"validate": "ling_ielts.ling_fees.validate_fees_discount",
+		"on_submit": "ling_ielts.vnpay.notify_fee_submitted",
 	},
 	"Student Group": {
 		"validate": "ling_ielts.ling_fees.validate_student_group_fees"
