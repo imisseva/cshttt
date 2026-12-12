@@ -21,6 +21,54 @@ frappe.ui.form.on("Student Group Instructor", {
 
 frappe.ui.form.on("Student Group", {
     refresh(frm) {
+        frm.set_query("instructor", "custom_weekly_schedule", () => {
+            const assigned = (frm.doc.instructors || [])
+                .map(row => row.instructor)
+                .filter(Boolean);
+            return { filters: { name: ["in", assigned] } };
+        });
+
+        if (!frm.is_new() && frm.doc.custom_start_date && (frm.doc.custom_weekly_schedule || []).length) {
+            frm.add_custom_button(__("Sinh buổi học"), () => {
+                if (frm.is_dirty()) {
+                    frappe.msgprint(__("Hãy lưu lớp trước khi sinh buổi học."));
+                    return;
+                }
+                frappe.confirm(
+                    __("Sinh buổi học từ {0} cho đến khi đủ {1} buổi theo lịch tuần?", [
+                        frm.doc.custom_start_date,
+                        frm.doc.custom_total_sessions || 24
+                    ]),
+                    () => frappe.call({
+                        method: "ling_ielts.ling_class.generate_sessions",
+                        args: { student_group: frm.doc.name },
+                        freeze: true,
+                        freeze_message: __("Đang sinh buổi học..."),
+                        callback(r) {
+                            const s = r.message || {};
+                            const failed = (s.failed || []).slice(0, 8).map(f =>
+                                frappe.utils.escape_html(f.date) + " " +
+                                frappe.utils.escape_html(f.day || "") + ": " +
+                                frappe.utils.escape_html(f.reason || "")
+                            );
+                            const lines = [__("Đã tạo {0} buổi, bỏ qua {1} buổi đã có, {2} buổi lỗi.", [
+                                s.created || 0,
+                                s.skipped_existing || 0,
+                                (s.failed || []).length
+                            ])];
+                            if (failed.length) lines.push(failed.join("<br>"));
+                            frappe.msgprint({
+                                title: __("Sinh buổi học"),
+                                message: lines.join("<br>"),
+                                indicator: failed.length ? "orange" : "green"
+                            });
+                            frm.reload_doc();
+                        }
+                    })
+                );
+            }, __("Lịch học"));
+        }
+
         if (!frm.is_new()) {
             frappe.call({
                 method: "ling_ielts.ling_scheduling.get_group_session_summary",
@@ -94,4 +142,20 @@ frappe.ui.form.on("Student Group", {
         }).addClass("btn-primary");
     }
 });
+
+frappe.ui.form.on("Ling Class Slot", {
+    from_time(frm, cdt, cdn) {
+        ling_slot_time_check(frm, cdt, cdn);
+    },
+    to_time(frm, cdt, cdn) {
+        ling_slot_time_check(frm, cdt, cdn);
+    }
+});
+
+function ling_slot_time_check(frm, cdt, cdn) {
+    const row = locals[cdt][cdn];
+    if (row.from_time && row.to_time && row.from_time >= row.to_time) {
+        frappe.msgprint(__("Giờ kết thúc phải sau giờ bắt đầu ({0}).", [row.day_of_week || ""]));
+    }
+}
 

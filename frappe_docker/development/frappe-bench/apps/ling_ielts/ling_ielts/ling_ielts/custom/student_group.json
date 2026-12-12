@@ -1,0 +1,47 @@
+{
+ "custom_fields": [
+  {
+   "dt": "Student Group",
+   "fieldname": "custom_weekly_section",
+   "fieldtype": "Section Break",
+   "label": "Lịch học tuần",
+   "insert_after": "instructors"
+  },
+  {
+   "dt": "Student Group",
+   "fieldname": "custom_start_date",
+   "fieldtype": "Date",
+   "label": "Ngày khai giảng",
+   "insert_after": "custom_weekly_section"
+  },
+  {
+   "dt": "Student Group",
+   "fieldname": "custom_total_sessions",
+   "fieldtype": "Int",
+   "label": "Tổng số buổi",
+   "default": "24",
+   "insert_after": "custom_start_date"
+  },
+  {
+   "dt": "Student Group",
+   "fieldname": "custom_default_room",
+   "fieldtype": "Link",
+   "label": "Phòng học mặc định",
+   "options": "Room",
+   "insert_after": "custom_total_sessions"
+  },
+  {
+   "dt": "Student Group",
+   "fieldname": "custom_weekly_schedule",
+   "fieldtype": "Table",
+   "label": "Lịch học tuần",
+   "options": "Ling Class Slot",
+   "insert_after": "custom_default_room"
+  }
+ ],
+ "custom_perms": [],
+ "doctype": "Student Group",
+ "links": [],
+ "property_setters": [],
+ "sync_on_migrate": 1
+}

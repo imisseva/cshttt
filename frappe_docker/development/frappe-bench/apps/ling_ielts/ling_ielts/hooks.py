@@ -214,7 +214,10 @@ doc_events = {
 		"on_submit": "ling_ielts.vnpay.notify_fee_submitted",
 	},
 	"Student Group": {
-		"validate": "ling_ielts.ling_fees.validate_student_group_fees"
+		"validate": [
+			"ling_ielts.ling_fees.validate_student_group_fees",
+			"ling_ielts.ling_class.validate_weekly_schedule",
+		]
 	},
 	"Student Leave Application": {
 		"before_insert": "ling_ielts.ling_leave.before_insert_student_leave",
