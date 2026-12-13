@@ -5,7 +5,6 @@ import frappe
 from frappe import _
 from frappe.utils import cint, getdate, get_time
 
-REQUIRED_COURSE_SESSIONS = 24
 EXCLUDED_SESSIONS = ("Nghỉ - chờ bù", "Đã hủy", "Hủy")
 WEEKDAYS = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
 
@@ -35,19 +34,53 @@ def get_group_context(student_group):
 
 
 AVAILABILITY_SQL = """
-    SELECT name
-    FROM `tabInstructor Availability`
-    WHERE instructor = %(instructor)s
+    SELECT a.name
+    FROM `tabInstructor Availability` a
+    LEFT JOIN `tabInstructor Availability Slot` s
+      ON s.parent = a.name AND s.parenttype = 'Instructor Availability' AND s.parentfield = 'slots'
+    WHERE a.instructor = %(instructor)s AND a.program = %(program)s AND a.docstatus < 2
       AND (
-          available_date = %(schedule_date)s
-          OR day_of_week = %(day_of_week)s
+        (s.name IS NULL AND (a.available_date = %(schedule_date)s OR a.day_of_week = %(day_of_week)s)
+          AND a.from_time <= %(from_time)s AND a.to_time >= %(to_time)s)
+        OR
+        ((s.available_date = %(schedule_date)s OR s.day_of_week = %(day_of_week)s)
+          AND (s.all_day = 1 OR (s.from_time <= %(from_time)s AND s.to_time >= %(to_time)s)))
       )
-      AND program = %(program)s
-      AND from_time <= %(from_time)s
-      AND to_time >= %(to_time)s
-      AND docstatus < 2
     LIMIT 1
 """
+
+
+def availability_dates(instructor, program, start, end):
+    """Expand only the requested term for rescheduling suggestions."""
+    from datetime import timedelta
+
+    records = frappe.db.sql("""
+        SELECT a.available_date, a.day_of_week, a.from_time, a.to_time,
+               s.name AS slot, s.available_date AS slot_date, s.day_of_week AS weekday,
+               s.from_time AS slot_start, s.to_time AS slot_end, s.all_day
+        FROM `tabInstructor Availability` a
+        LEFT JOIN `tabInstructor Availability Slot` s
+          ON s.parent = a.name AND s.parenttype = 'Instructor Availability' AND s.parentfield = 'slots'
+        WHERE a.instructor = %s AND a.program = %s AND a.docstatus < 2
+    """, (instructor, program), as_dict=True)
+    results = []
+    for row in records:
+        if row.slot:
+            row.available_date, row.day_of_week = row.slot_date, row.weekday
+            row.from_time, row.to_time = row.slot_start, row.slot_end
+        dates = set()
+        if row.available_date and start <= row.available_date <= end:
+            dates.add(row.available_date)
+        if row.day_of_week in WEEKDAYS:
+            date = start + timedelta(days=(WEEKDAYS.index(row.day_of_week) - start.weekday()) % 7)
+            while date <= end:
+                dates.add(date)
+                date += timedelta(days=7)
+        for date in dates:
+            results.append(frappe._dict(available_date=date, all_day=row.all_day,
+                                        from_time=row.from_time, to_time=row.to_time))
+    return sorted(results, key=lambda r: (r.available_date, str(r.from_time)))
+
 
 COURSE_CONFLICT_SQL = """
     SELECT name
@@ -179,45 +212,37 @@ def validate_course_schedule(doc, method=None):
             _("Giáo viên chưa đăng ký giờ rảnh cho cấp này hoặc đã có lịch trùng. Hãy chọn lại giáo viên/khung giờ.")
         )
 
-    if doc.is_new() and getattr(doc, "custom_session_status", None) != "Nghỉ - chờ bù":
+    if doc.is_new() and getattr(doc, "custom_session_status", None) not in EXCLUDED_SESSIONS:
         summary = _count_group_sessions(doc.student_group)
-        if summary["total_valid"] >= REQUIRED_COURSE_SESSIONS:
+        if summary["required"] and summary["total_valid"] >= summary["required"]:
             frappe.msgprint(
                 _("Lưu ý (BR-TCH-04): Lớp {0} hiện đã có {1}/{2} buổi học hợp lệ.").format(
-                    doc.student_group, summary["total_valid"], REQUIRED_COURSE_SESSIONS
+                    doc.student_group, summary["total_valid"], summary["required"]
                 ),
                 indicator="orange",
                 alert=True,
             )
 
 
-def _count_group_sessions(student_group):
+def _count_group_sessions(student_group, *, lock=False):
+    required = cint(frappe.db.get_value("Student Group", student_group, "custom_total_sessions"))
     rows = frappe.db.sql(
-        """
-        SELECT
-            SUM(CASE WHEN IFNULL(custom_session_status, '') != 'Nghỉ - chờ bù' THEN 1 ELSE 0 END) AS total_valid,
-            SUM(CASE WHEN custom_session_status = 'Nghỉ - chờ bù' THEN 1 ELSE 0 END) AS pending_makeup
-        FROM `tabCourse Schedule`
-        WHERE student_group = %s
-          AND docstatus < 2
-        """,
+        """SELECT custom_session_status FROM `tabCourse Schedule`
+           WHERE student_group = %s AND docstatus < 2""" + (" FOR UPDATE" if lock else ""),
         (student_group,),
-        as_dict=True,
     )
-    row = rows[0] if rows else {}
-    total_valid = cint(row.get("total_valid") or 0)
-    pending_makeup = cint(row.get("pending_makeup") or 0)
+    valid = sum(status not in EXCLUDED_SESSIONS for status, in rows)
     return {
-        "total_valid": total_valid,
-        "required": REQUIRED_COURSE_SESSIONS,
-        "pending_makeup": pending_makeup,
-        "is_complete": total_valid == REQUIRED_COURSE_SESSIONS,
+        "total_valid": valid,
+        "required": required,
+        "pending_makeup": sum(status == "Nghỉ - chờ bù" for status, in rows),
+        "is_complete": required > 0 and valid == required,
     }
 
 
 @frappe.whitelist()
 def get_group_session_summary(student_group):
-    """BR-TCH-04: Thống kê số buổi học hợp lệ của lớp so với chuẩn 24 buổi/khóa."""
+    """BR-TCH-04: Thống kê số buổi học hợp lệ của lớp so với tổng buổi đã cấu hình."""
     if not student_group:
         return None
     frappe.get_doc("Student Group", student_group).check_permission("read")

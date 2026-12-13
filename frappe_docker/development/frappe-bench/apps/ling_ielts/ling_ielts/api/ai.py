@@ -54,10 +54,15 @@ def get_partial(session):
 
 @frappe.whitelist()
 def get_history(session, start=0, limit=50, recent=0):
+    from ling_ielts.ai.storage import ERROR_TEXT, failure_code
     fresh_permissions()
     start, limit = max(0, int(start)), min(100, max(1, int(limit)))
     from frappe.utils import cint
     rows = history(session, start=start, limit=limit, recent=bool(cint(recent)))
+    for _, payload in rows:
+        code = failure_code(payload)
+        if code:
+            payload.update(ling_error=code, content=ERROR_TEXT.get(code, payload["content"]))
     return [{"name": doc.name, "turn_id": doc.turn_id, "sequence": doc.sequence,
              "message": payload, "redacted": payload is None} for doc, payload in rows]
 

@@ -93,21 +93,73 @@ def byte_budget(messages, tools):
     return len(json.dumps({"messages": messages, "tools": tools}, ensure_ascii=False).encode()) + 2048
 
 
+ERROR_TEXT = {
+    "CONTEXT_LIMIT": "Dữ liệu vượt giới hạn hội thoại. Hãy thử lại hoặc chọn ít lớp, ít ngày hơn.",
+    "LLM_FAILURE": "Dịch vụ AI chưa phản hồi. Bạn có thể thử lại trong cuộc trò chuyện này.",
+    "LLM_TIMEOUT": "Dịch vụ AI phản hồi quá lâu. Bạn có thể thử lại.",
+    "TURN_TIMEOUT": "Đã hết thời gian xử lý. Bạn có thể thử lại.",
+    "INVALID_LLM_RESPONSE": "Phản hồi AI chưa đầy đủ. Bạn có thể thử lại.",
+}
+LEGACY_ERRORS = {
+    "The language service is unavailable.": "LLM_FAILURE",
+    "The language service timed out.": "LLM_TIMEOUT",
+    "Current turn exceeds context limits. Request a narrower range.": "CONTEXT_LIMIT",
+    "The language service returned an incomplete response.": "INVALID_LLM_RESPONSE",
+}
+
+
+def failure_code(payload):
+    if not payload or payload.get("role") != "assistant":
+        return None
+    text = payload.get("content")
+    return payload.get("ling_error") or (LEGACY_ERRORS.get(text) if isinstance(text, str) else None)
+
+
+def replayable(items):
+    """Reject the whole past turn if a tool call or its final answer is missing."""
+    if len(items) < 2 or items[0].get("role") != "user":
+        return False
+    pending, seen = set(), set()
+    for i, item in enumerate(items[1:], 1):
+        if pending:
+            key = item.get("tool_call_id")
+            if item.get("role") != "tool" or not isinstance(key, str) or key not in pending:
+                return False
+            pending.remove(key)
+            continue
+        if item.get("role") != "assistant" or failure_code(item):
+            return False
+        calls = item.get("tool_calls")
+        if not calls:
+            return i == len(items) - 1 and isinstance(item.get("content"), str) and bool(item["content"])
+        if not isinstance(calls, list):
+            return False
+        for call in calls:
+            key = call.get("id") if isinstance(call, dict) else None
+            if not isinstance(key, str) or not key or key in seen:
+                return False
+            seen.add(key)
+            pending.add(key)
+    return False
+
+
 def build_context(session, system, tools, limits, current_turn):
     records = history(session, limit=limits["history_messages"] + 100, recent=True)
-    groups = []
+    groups = {}
     for doc, payload in records:
-        if not groups or groups[-1][0] != doc.turn_id:
-            groups.append((doc.turn_id, []))
-        if payload is not None:
-            groups[-1][1].append(payload)
+        groups.setdefault(doc.turn_id, []).append((doc.sequence, payload))
     base = [{"role": "system", "content": system}]
     selected = []
-    for turn, items in reversed(groups):
-        if not items:
+    for turn, rows in reversed(groups.items()):
+        rows.sort(key=lambda row: row[0])
+        items = [payload for _, payload in rows]
+        if any(seq != i or not isinstance(payload, dict) for i, (seq, payload) in enumerate(rows)):
+            if turn == current_turn:
+                from ling_ielts.ai.contracts import AgentError
+                raise AgentError("INVALID_HISTORY", "Lượt chat chưa đầy đủ hoặc quyền truy cập đã thay đổi.")
             continue
-        if items[0].get("role") != "user":
-            continue  # The first retrieved old turn can start outside the selected tail.
+        if turn != current_turn and not replayable(items):
+            continue
         candidate = items + selected
         if len(candidate) > limits["history_messages"] or byte_budget(base + candidate, tools) > limits["context_budget"]:
             if turn == current_turn:

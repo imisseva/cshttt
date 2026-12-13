@@ -44,14 +44,15 @@ def run():
     if not frappe.db.exists('Instructor Availability',{'instructor':m['instructors'][0],'program':m['programs'][0],'available_date':alt_date}):
         frappe.get_doc({'doctype':'Instructor Availability','instructor':m['instructors'][0],'program':m['programs'][0],
                        'available_date':alt_date,'from_time':'08:00:00','to_time':'22:00:00'}).insert()
-    # Four reschedule paths, including actual creation/deletion of unused drafts.
+    # Three reschedule paths, including actual creation/deletion of unused drafts.
     requests=[]
-    for kind in ['Lùi lịch','Đổi giáo viên','Dạy bù','Dạy bù online']:
+    for kind in ['Đổi giáo viên','Dạy bù','Dạy bù online']:
         frappe.set_user(manager)
         cs.reload();original={k:str(cs.get(k)) for k in ['schedule_date','from_time','to_time','instructor','room','custom_session_status']}
         req=frappe.get_doc({'doctype':'Instructor Reschedule Request','instructor':m['instructors'][0],
-            'course_schedule':cs.name,'reason':'DEMO acceptance - '+kind,'status':'Chấp thuận','resolution_type':kind,
-            'new_schedule_date':cs.schedule_date if kind=='Lùi lịch' else alt_date,
+            'course_schedule':cs.name,'reason':'DEMO acceptance - '+kind,'status':'Chấp thuận','resolution_type':'Dạy bù' if kind.startswith('Dạy bù') else kind,
+            'makeup_mode':'Online' if kind=='Dạy bù online' else 'Trực tiếp',
+            'new_schedule_date':alt_date,
             'new_from_time':'10:00:00','new_to_time':'12:00:00','new_room':m['room'],
             'replacement_instructor':m['instructors'][1] if kind=='Đổi giáo viên' else None})
         req.insert();req.submit();req.reload()

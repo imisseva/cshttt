@@ -8,8 +8,18 @@
   "enabled",
   "api_key",
   "model",
+  "monthly_section",
   "monthly_reports_enabled",
-  "monthly_reports_email"
+  "monthly_reports_email",
+  "monthly_time_section",
+  "monthly_day",
+  "monthly_col_1",
+  "monthly_hour",
+  "monthly_col_2",
+  "monthly_minute",
+  "monthly_summary_section",
+  "monthly_preview",
+  "monthly_last_batch"
  ],
  "fields": [
   {
@@ -37,11 +47,16 @@
    "description": "Nhập đúng mã model mà tài khoản DeepSeek của bạn được sử dụng."
   },
   {
+   "fieldtype": "Section Break",
+   "fieldname": "monthly_section",
+   "label": "Lịch gửi báo cáo học tập hằng tháng"
+  },
+  {
    "fieldname": "monthly_reports_enabled",
    "fieldtype": "Check",
    "label": "Gửi kết quả và gợi ý cải thiện hằng tháng",
    "default": "1",
-   "description": "08:00 ngày 1 theo múi giờ site, báo cáo tháng trước. Thông báo trong Portal, không cần bật AI."
+   "description": "Gửi kết quả tháng trước cho học viên và phụ huynh liên kết qua Portal. Không cần bật AI."
   },
   {
    "fieldname": "monthly_reports_email",
@@ -49,7 +64,16 @@
    "label": "Gửi thêm email thông báo",
    "default": "0",
    "description": "Cần tài khoản email outgoing. Email chỉ chứa liên kết bảo mật, không kèm điểm hoặc thông tin chi tiết."
-  }
+  },
+  {"fieldname":"monthly_time_section","fieldtype":"Section Break","depends_on":"monthly_reports_enabled","label":"Thời điểm gửi"},
+  {"fieldname":"monthly_day","fieldtype":"Select","label":"Ngày gửi","options":"1\n2\n3\n4\n5\n6\n7\n8\n9\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31","default":"1","depends_on":"monthly_reports_enabled"},
+  {"fieldtype":"Column Break","fieldname":"monthly_col_1"},
+  {"fieldname":"monthly_hour","fieldtype":"Select","label":"Giờ (24 giờ)","options":"00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23","default":"08","depends_on":"monthly_reports_enabled"},
+  {"fieldtype":"Column Break","fieldname":"monthly_col_2"},
+  {"fieldname":"monthly_minute","fieldtype":"Select","label":"Phút","options":"00\n01\n02\n03\n04\n05\n06\n07\n08\n09\n10\n11\n12\n13\n14\n15\n16\n17\n18\n19\n20\n21\n22\n23\n24\n25\n26\n27\n28\n29\n30\n31\n32\n33\n34\n35\n36\n37\n38\n39\n40\n41\n42\n43\n44\n45\n46\n47\n48\n49\n50\n51\n52\n53\n54\n55\n56\n57\n58\n59","default":"00","depends_on":"monthly_reports_enabled"},
+  {"fieldname":"monthly_summary_section","fieldtype":"Section Break","depends_on":"monthly_reports_enabled"},
+  {"fieldname":"monthly_preview","fieldtype":"HTML","depends_on":"monthly_reports_enabled"},
+  {"fieldname":"monthly_last_batch","fieldtype":"Data","hidden":1,"read_only":1}
  ],
  "permissions": [
   {

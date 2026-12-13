@@ -1,0 +1,56 @@
+{
+ "doctype": "DocType",
+ "name": "Instructor Availability Slot",
+ "module": "Ling Ielts",
+ "istable": 1,
+ "editable_grid": 1,
+ "fields": [
+  {
+   "fieldname": "day_of_week",
+   "fieldtype": "Select",
+   "label": "Thứ",
+   "options": "\nThứ 2\nThứ 3\nThứ 4\nThứ 5\nThứ 6\nThứ 7\nChủ nhật",
+   "columns": 2,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "available_date",
+   "fieldtype": "Date",
+   "label": "Ngày cụ thể",
+   "columns": 3,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "all_day",
+   "fieldtype": "Check",
+   "label": "Cả ngày",
+   "columns": 1,
+   "default": "0",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "from_time",
+   "fieldtype": "Time",
+   "label": "Từ giờ",
+   "columns": 2,
+   "read_only_depends_on": "eval:doc.all_day",
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "to_time",
+   "fieldtype": "Time",
+   "label": "Đến giờ",
+   "columns": 2,
+   "read_only_depends_on": "eval:doc.all_day",
+   "in_list_view": 1
+  }
+ ],
+ "field_order": [
+  "day_of_week",
+  "available_date",
+  "all_day",
+  "from_time",
+  "to_time"
+ ],
+ "permissions": []
+}

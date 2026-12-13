@@ -12,11 +12,12 @@ function ling_apply_reschedule_option(frm, option) {
         frm.set_value("new_to_time", "");
         frm.set_value("new_room", "");
     } else {
+        frm.set_value("makeup_mode", option.makeup_mode || "Trực tiếp");
         frm.set_value("replacement_instructor", "");
         frm.set_value("new_schedule_date", option.schedule_date || "");
         frm.set_value("new_from_time", option.from_time || "");
         frm.set_value("new_to_time", option.to_time || "");
-        frm.set_value("new_room", option.room || "");
+        frm.set_value("new_room", option.makeup_mode === "Trực tiếp" ? option.room || "" : "");
     }
 }
 
@@ -49,7 +50,7 @@ function ling_show_suggestions_dialog(frm, data) {
                     desc = `${frappe.utils.escape_html(opt.schedule_date)} | ${frappe.utils.escape_html(opt.from_time)} - ${frappe.utils.escape_html(opt.to_time)}`;
                     if (opt.room) {
                         desc += ` | ${__("Phòng")}: ${frappe.utils.escape_html(opt.room_name || opt.room)}`;
-                    } else if (opt.resolution_type === "Dạy bù online") {
+                    } else if (opt.makeup_mode === "Online") {
                         desc += ` | Online`;
                     }
                 }
@@ -66,7 +67,7 @@ function ling_show_suggestions_dialog(frm, data) {
     });
 
     const dialog = new frappe.ui.Dialog({
-        title: __("Gợi ý 4 phương án xử lý (BR-TCH-03)"),
+        title: __("Gợi ý 2 phương án xử lý (BR-TCH-03)"),
         size: "large",
         fields: [{ fieldtype: "HTML", fieldname: "suggestions_html" }],
         primary_action_label: __("Đóng"),
@@ -105,35 +106,39 @@ function ling_set_reschedule_course_query(frm) {
     });
 }
 
-function ling_shift_preview(frm) {
-    const d = frm.doc;
-    if (d.docstatus !== 0) return;
-    const shift = d.resolution_type === "Lùi lịch";
-    frm.toggle_enable("new_to_time", !shift);
-    let note = "";
-    if (shift && d.from_time && d.to_time && d.new_from_time) {
-        const seconds = value => {
-            const [h, m, s = 0] = value.split(":").map(Number);
-            return h * 3600 + m * 60 + s;
-        };
-        const end = seconds(d.new_from_time) + seconds(d.to_time) - seconds(d.from_time);
-        const time = end > 0 && end < 86400
-            ? [Math.floor(end / 3600), Math.floor(end / 60) % 60, end % 60]
-                .map(n => String(n).padStart(2, "0")).join(":") : null;
-        if (time !== d.new_to_time) frm.set_value("new_to_time", time);
-        note = time ? frappe.utils.escape_html(
-            `Gốc: ${d.schedule_date || ""} ${d.from_time}–${d.to_time} → Mới: ${d.new_schedule_date || ""} ${d.new_from_time}–${time}`
-        ) : __("Buổi học phải kết thúc trong ngày. Hãy chọn giờ bắt đầu sớm hơn.");
-    }
-    frm.set_df_property("new_from_time", "description", note);
+function ling_request_meet(frm) {
+    const doc = frm.doc;
+    const host = frm.fields_dict.meet_preview.$wrapper.empty();
+    if (doc.status !== "Chấp thuận" || doc.resolution_type !== "Dạy bù" ||
+        doc.makeup_mode !== "Online" || doc.docstatus === 2) return;
+    const box = $("<div>").appendTo(host);
+    frappe.require("/assets/ling_ielts/js/ling_meet.js", () => {
+        if (host[0].contains(box[0])) {
+            window.lingMeetPreview(frm, box, doc.makeup_course_schedule);
+        }
+    });
 }
 
 frappe.ui.form.on("Instructor Reschedule Request", {
-    resolution_type: ling_shift_preview,
-    new_from_time: ling_shift_preview,
-    new_schedule_date: ling_shift_preview,
-    from_time: ling_shift_preview,
-    to_time: ling_shift_preview,
+    status: ling_request_meet,
+    makeup_mode(frm) {
+        ling_request_meet(frm);
+        if (!frm.doc.docstatus && frm.doc.makeup_mode === "Online" && frm.doc.new_room) {
+            return frm.set_value("new_room", "");
+        }
+    },
+    resolution_type(frm) {
+        ling_request_meet(frm);
+        if (!frm.doc.docstatus && frm.doc.resolution_type !== "Dạy bù" && frm.doc.new_room) {
+            return frm.set_value("new_room", "");
+        }
+    },
+    onload(frm) {
+        if (!frm.doc.docstatus && frm.doc.resolution_type === "Lùi lịch") {
+            frm.set_value("resolution_type", "");
+            frappe.show_alert(__("Hãy chọn lại phương án xử lý cho đơn cũ."));
+        }
+    },
     setup(frm) {
         ling_set_reschedule_course_query(frm);
     },
@@ -153,7 +158,7 @@ frappe.ui.form.on("Instructor Reschedule Request", {
     },
 
     refresh(frm) {
-        ling_shift_preview(frm);
+        ling_request_meet(frm);
         ling_set_reschedule_course_query(frm);
         if (frm.doc.docstatus === 2 && frm.doc.cancellation_decision === "Giữ nguyên lịch và điểm danh") {
             frm.dashboard.set_headline_alert(__("Đơn đã hủy theo đối chiếu. Lịch, buổi bù và điểm danh vẫn được giữ nguyên."), "yellow");

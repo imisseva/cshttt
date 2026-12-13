@@ -9,7 +9,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, get_datetime, get_time, getdate, now_datetime
 
 from ling_ielts.ling_room import get_required_room_type
-from ling_ielts.ling_scheduling import is_available
+from ling_ielts.ling_scheduling import availability_dates, is_available
 from ling_ielts.reschedule_audit import capture_before, capture_after, rollback_schedule
 
 EMERGENCY_THRESHOLD_SECONDS = 24 * 3600
@@ -189,6 +189,10 @@ class InstructorRescheduleRequest(Document):
     def validate(self):
         from ling_ielts.reschedule_reconciliation import protect_audit
         protect_audit(self)
+        if self.resolution_type == "Dạy bù":
+            self.makeup_mode = self.makeup_mode or "Trực tiếp"
+        if self.resolution_type == "Đổi giáo viên" or self.makeup_mode == "Online":
+            self.new_room = None
         self._sync_course_schedule_details()
         self._validate_instructor_ownership()
         self._update_emergency_flag()
@@ -201,7 +205,7 @@ class InstructorRescheduleRequest(Document):
             )
 
         if self.status == "Chấp thuận":
-            if not self.resolution_type:
+            if self.resolution_type not in ("Đổi giáo viên", "Dạy bù"):
                 frappe.throw(_("Vui lòng chọn Phương án xử lý trước khi Submit."))
 
             if self.resolution_type == "Đổi giáo viên":
@@ -209,53 +213,18 @@ class InstructorRescheduleRequest(Document):
                     frappe.throw(_("Vui lòng chọn Giáo viên dạy thay."))
                 if self.replacement_instructor == self.instructor:
                     frappe.throw(_("Giáo viên dạy thay phải khác giáo viên ban đầu."))
-            elif self.resolution_type in ("Lùi lịch", "Dạy bù", "Dạy bù online"):
+            elif self.resolution_type == "Dạy bù":
                 if not (self.new_schedule_date and self.new_from_time and self.new_to_time):
                     frappe.throw(_("Vui lòng nhập đầy đủ Ngày mới, Từ giờ mới và Đến giờ mới."))
                 if _to_time(self.new_from_time) >= _to_time(self.new_to_time):
                     frappe.throw(_("Giờ kết thúc mới phải sau giờ bắt đầu mới."))
-                if self.resolution_type in ("Lùi lịch", "Dạy bù") and not self.new_room:
-                    orig_room = frappe.db.get_value("Course Schedule", self.course_schedule, "room")
-                    if orig_room:
-                        self.new_room = orig_room
-                    else:
-                        frappe.throw(_("Vui lòng chọn Phòng học mới."))
-
-                if self.resolution_type == "Lùi lịch":
-                    self._validate_shift()
+                if self.makeup_mode not in ("Trực tiếp", "Online"):
+                    frappe.throw(_("Vui lòng chọn hình thức học."))
+                if self.makeup_mode == "Trực tiếp" and not self.new_room:
+                    frappe.throw(_("Vui lòng chọn Phòng học mới."))
 
         self.approved_by = frappe.session.user
         self.thời_điểm_duyệt = now_datetime()
-
-    def _validate_shift(self):
-        cs = frappe.get_doc("Course Schedule", self.course_schedule, for_update=True)
-        original = getdate(cs.schedule_date)
-        day = getdate(self.new_schedule_date)
-        start, end = _to_time(self.new_from_time), _to_time(self.new_to_time)
-        now = now_datetime()
-        if cs.docstatus == 2 or cs.custom_session_status in ("Đã dạy", "Nghỉ - chờ bù"):
-            frappe.throw(_("Buổi gốc không còn ở trạng thái có thể lùi lịch."))
-        if frappe.db.exists("Student Attendance", {"course_schedule": cs.name, "docstatus": ["!=", 2]}):
-            frappe.throw(_("Buổi học đã có điểm danh. Không thể lùi lịch."))
-        if datetime.combine(original, _to_time(cs.from_time)) <= now:
-            frappe.throw(_("Buổi gốc đã đến giờ bắt đầu. Không thể lùi lịch."))
-        if datetime.combine(day, start) <= now:
-            frappe.throw(_("Giờ học mới phải ở tương lai."))
-        if day.isocalendar()[:2] != original.isocalendar()[:2]:
-            frappe.throw(_("Chỉ được lùi lịch trong cùng tuần từ thứ Hai đến Chủ nhật. Hãy chọn Dạy bù nếu khác tuần."))
-        first, last = _get_term_bounds(cs.student_group, original)
-        if not first <= day <= last:
-            frappe.throw(_("Ngày mới nằm ngoài kỳ học."))
-        if _time_diff_td(start, end) != _time_diff_td(cs.from_time, cs.to_time):
-            frappe.throw(_("Thời lượng buổi mới phải bằng buổi gốc."))
-        if day == original and start == _to_time(cs.from_time):
-            frappe.throw(_("Lịch mới trùng với lịch gốc."))
-        if _has_student_group_conflict(cs.student_group, day, start, end, cs.name):
-            frappe.throw(_("Lớp đã có lịch học hoặc lịch kiểm tra trong khung giờ này."))
-        if not cs.custom_is_online and not any(
-            room["room"] == self.new_room for room in _find_free_rooms(cs.course, day, start, end, cs.name)
-        ):
-            frappe.throw(_("Phòng đã có lịch hoặc không phù hợp với môn học."))
 
     def on_submit(self):
         if self.status != "Chấp thuận":
@@ -264,16 +233,7 @@ class InstructorRescheduleRequest(Document):
         capture_before(self)
         cs = frappe.get_doc("Course Schedule", self.course_schedule)
 
-        if self.resolution_type == "Lùi lịch":
-            cs.schedule_date = self.new_schedule_date
-            cs.from_time = self.new_from_time
-            cs.to_time = self.new_to_time
-            if self.new_room:
-                cs.room = self.new_room
-            cs.custom_session_status = "Đã dời lịch"
-            cs.save(ignore_permissions=True)
-
-        elif self.resolution_type == "Đổi giáo viên":
+        if self.resolution_type == "Đổi giáo viên":
             self._ensure_instructor_assigned_to_group(cs.student_group, self.replacement_instructor)
             cs.instructor = self.replacement_instructor
             cs.custom_session_status = "Đã xếp"
@@ -281,6 +241,7 @@ class InstructorRescheduleRequest(Document):
 
         elif self.resolution_type == "Dạy bù":
             cs.db_set("custom_session_status", "Nghỉ - chờ bù")
+            online = self.makeup_mode == "Online"
             makeup = frappe.get_doc(
                 {
                     "doctype": "Course Schedule",
@@ -291,28 +252,8 @@ class InstructorRescheduleRequest(Document):
                     "schedule_date": self.new_schedule_date,
                     "from_time": self.new_from_time,
                     "to_time": self.new_to_time,
-                    "room": self.new_room or cs.room,
-                    "custom_is_online": 0,
-                    "custom_session_status": "Dạy bù",
-                }
-            )
-            makeup.insert(ignore_permissions=True)
-            self.db_set("makeup_course_schedule", makeup.name)
-
-        elif self.resolution_type == "Dạy bù online":
-            cs.db_set("custom_session_status", "Nghỉ - chờ bù")
-            makeup = frappe.get_doc(
-                {
-                    "doctype": "Course Schedule",
-                    "student_group": cs.student_group,
-                    "instructor": self.instructor,
-                    "course": cs.course,
-                    "program": cs.program,
-                    "schedule_date": self.new_schedule_date,
-                    "from_time": self.new_from_time,
-                    "to_time": self.new_to_time,
-                    "room": None,
-                    "custom_is_online": 1,
+                    "room": None if online else self.new_room,
+                    "custom_is_online": int(online),
                     "custom_session_status": "Dạy bù",
                 }
             )
@@ -387,13 +328,11 @@ class InstructorRescheduleRequest(Document):
 
 @frappe.whitelist()
 def get_reschedule_suggestions(course_schedule=None, instructor=None, request_name=None):
-    """BR-TCH-03: Gợi ý 4 phương án ưu tiên khi giáo viên xin nghỉ 1 buổi.
+    """BR-TCH-03: Gợi ý 2 phương án ưu tiên khi giáo viên xin nghỉ 1 buổi.
 
     Thứ tự ưu tiên:
-      1. Lùi lịch sang khung giờ khác trong tuần (không kéo dài khóa).
-      2. Đổi giáo viên khác đủ cấp độ dạy thay đúng buổi đó.
-      3. Dạy bù vào buổi trống khác còn trong thời gian khóa (có phòng phù hợp).
-      4. Dạy bù online (khi không có phòng phù hợp hoặc cần phương án trực tuyến).
+      1. Đổi giáo viên khác đủ cấp độ dạy thay đúng buổi đó.
+      2. Dạy bù trực tiếp hoặc online trong thời gian khóa.
     """
     if request_name and frappe.db.exists("Instructor Reschedule Request", request_name):
         req_doc = frappe.get_doc("Instructor Reschedule Request", request_name)
@@ -421,30 +360,27 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
     # Tuần chứa buổi học gốc (Thứ 2 -> Chủ nhật), giới hạn trong kỳ học
     week_monday = add_days(orig_date, -orig_date.weekday())
     week_sunday = add_days(week_monday, 6)
-    week_start = max(search_start, week_monday)
-    week_end = min(term_end, week_sunday)
-
     # Lấy toàn bộ giờ rảnh của giáo viên gốc trong thời gian khóa
-    avails = frappe.get_all(
-        "Instructor Availability",
-        filters={
-            "instructor": orig_instructor,
-            "program": program,
-            "available_date": ["between", [search_start, term_end]],
-            "docstatus": ["<", 2],
-        },
-        fields=["available_date", "from_time", "to_time"],
-        order_by="available_date asc, from_time asc",
-    )
+    avails = availability_dates(orig_instructor, program, search_start, term_end)
 
-    priority_1_reschedule = []
-    priority_3_makeup = []
-    priority_4_online = []
+    priority_2_makeup = []
     seen_slots = set()
 
     for av in avails:
         av_date = getdate(av.available_date)
-        for cand_from, cand_to in _generate_candidate_windows(av.from_time, av.to_time, duration_td):
+        # Prefer the original class time for unrestricted days.
+        if av.all_day:
+            windows = _generate_candidate_windows("00:00:00", "23:59:59", duration_td)
+            windows.sort(key=lambda pair: abs(
+                datetime.combine(av_date, pair[0]) - datetime.combine(av_date, orig_from)
+            ))
+            windows.insert(0, (orig_from, orig_to))
+        else:
+            windows = _generate_candidate_windows(av.from_time, av.to_time, duration_td)
+        suggested = 0
+        for cand_from, cand_to in windows:
+            if av.all_day and suggested >= 3:
+                break
             if datetime.combine(av_date, cand_from) <= now:
                 continue
             if av_date == orig_date and cand_from == orig_from and cand_to == orig_to:
@@ -475,6 +411,7 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
                 "to_time": cand_to.strftime("%H:%M:%S"),
             }
 
+            suggested += 1
             if free_rooms:
                 chosen_room = free_rooms[0]
                 offline_option = {
@@ -483,27 +420,12 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
                     "room_name": chosen_room["room_name"],
                     "available_rooms_count": len(free_rooms),
                 }
-                if week_start <= av_date <= week_end:
-                    priority_1_reschedule.append({**offline_option, "resolution_type": "Lùi lịch"})
-                else:
-                    priority_3_makeup.append({**offline_option, "resolution_type": "Dạy bù"})
+                priority_2_makeup.append({**offline_option, "resolution_type": "Dạy bù", "makeup_mode": "Trực tiếp"})
             else:
-                priority_4_online.append({**slot_payload, "resolution_type": "Dạy bù online"})
+                priority_2_makeup.append({**slot_payload, "resolution_type": "Dạy bù", "makeup_mode": "Online"})
 
-    # Nếu chưa có slot online riêng do thiếu phòng, vẫn gợi ý các khung giờ rảnh hợp lệ để dạy bù online
-    if not priority_4_online:
-        for opt in (priority_3_makeup or priority_1_reschedule)[:3]:
-            priority_4_online.append(
-                {
-                    "resolution_type": "Dạy bù online",
-                    "schedule_date": opt["schedule_date"],
-                    "from_time": opt["from_time"],
-                    "to_time": opt["to_time"],
-                }
-            )
-
-    # Priority 2: Đổi giáo viên khác cùng cấp độ & rảnh đúng buổi gốc
-    priority_2_substitute = []
+    # Priority 1: Đổi giáo viên khác cùng cấp độ & rảnh đúng buổi gốc
+    priority_1_substitute = []
     group_instructors = set(
         frappe.get_all(
             "Student Group Instructor",
@@ -530,7 +452,7 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
             "current_schedule": cs.name,
         }
         if is_available(params):
-            priority_2_substitute.append(
+            priority_1_substitute.append(
                 {
                     "resolution_type": "Đổi giáo viên",
                     "instructor": teacher.name,
@@ -538,19 +460,7 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
                     "assigned_in_group": in_group,
                 }
             )
-    priority_2_substitute.sort(key=lambda item: (not item["assigned_in_group"], item["instructor_name"]))
-
-    recommended_priority = 4
-    recommended_type = "Dạy bù online"
-    if priority_1_reschedule:
-        recommended_priority = 1
-        recommended_type = "Lùi lịch"
-    elif priority_2_substitute:
-        recommended_priority = 2
-        recommended_type = "Đổi giáo viên"
-    elif priority_3_makeup:
-        recommended_priority = 3
-        recommended_type = "Dạy bù"
+    priority_1_substitute.sort(key=lambda item: (not item["assigned_in_group"], item["instructor_name"]))
 
     return {
         "course_schedule": cs.name,
@@ -560,32 +470,20 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
         "term_end": str(term_end),
         "week_start": str(week_monday),
         "week_end": str(week_sunday),
-        "recommended_priority": recommended_priority,
-        "recommended_type": recommended_type,
+        "recommended_priority": 1 if priority_1_substitute else 2,
+        "recommended_type": "Đổi giáo viên" if priority_1_substitute else "Dạy bù",
         "priorities": [
             {
                 "priority": 1,
-                "resolution_type": "Lùi lịch",
-                "label": _("1. Lùi lịch trong tuần (không kéo dài khóa)"),
-                "options": priority_1_reschedule,
+                "resolution_type": "Đổi giáo viên",
+                "label": _("1. Đổi giáo viên khác cùng cấp độ dạy thay đúng buổi"),
+                "options": priority_1_substitute,
             },
             {
                 "priority": 2,
-                "resolution_type": "Đổi giáo viên",
-                "label": _("2. Đổi giáo viên khác cùng cấp độ dạy thay đúng buổi"),
-                "options": priority_2_substitute,
-            },
-            {
-                "priority": 3,
                 "resolution_type": "Dạy bù",
-                "label": _("3. Dạy bù vào buổi trống khác trong thời gian khóa"),
-                "options": priority_3_makeup,
-            },
-            {
-                "priority": 4,
-                "resolution_type": "Dạy bù online",
-                "label": _("4. Dạy bù online (khi không có phòng trực tiếp phù hợp)"),
-                "options": priority_4_online,
+                "label": _("2. Dạy bù vào buổi trống khác trong thời gian khóa"),
+                "options": priority_2_makeup,
             },
         ],
     }

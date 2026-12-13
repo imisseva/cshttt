@@ -75,6 +75,21 @@ def report_text(facts, start, end):
     return "\n".join(lines)
 
 
+def check_schedule():
+    settings = frappe.get_single("Ling AI Settings")
+    if not settings.monthly_reports_enabled:
+        return
+    now = now_datetime()
+    day = min(int(settings.monthly_day or 1), get_last_day(now).day)
+    target = now.replace(day=day, hour=int(settings.monthly_hour or 8),
+                         minute=int(settings.monthly_minute or 0), second=0, microsecond=0)
+    batch = now.strftime("%Y-%m")
+    if now.date() != target.date() or now < target or settings.monthly_last_batch == batch:
+        return
+    schedule_due()
+    frappe.db.set_single_value("Ling AI Settings", "monthly_last_batch", batch)
+
+
 def schedule_due():
     if not frappe.get_single("Ling AI Settings").monthly_reports_enabled:
         return

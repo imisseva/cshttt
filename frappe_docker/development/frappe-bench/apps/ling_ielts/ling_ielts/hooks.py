@@ -236,8 +236,11 @@ doc_events = {
 scheduler_events = {
     "cron": {
         "*/5 * * * *": ["ling_ielts.tasks.notify_overdue_leave_requests"],
-        "* * * * *": ["ling_ielts.ai.agent.expire_turns", "ling_ielts.ai.reports.expire_stale_reports"],
-        "0 8 1 * *": ["ling_ielts.ai.monthly.schedule_due"],
+        "* * * * *": [
+            "ling_ielts.ai.agent.expire_turns",
+            "ling_ielts.ai.reports.expire_stale_reports",
+            "ling_ielts.ai.monthly.check_schedule",
+        ],
     }
 }
 

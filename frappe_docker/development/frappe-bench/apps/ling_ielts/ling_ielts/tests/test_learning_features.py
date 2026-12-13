@@ -146,6 +146,18 @@ class TestLearningFeatures(fixtures.TestResourceSharing):
         frappe.set_user(self.teacher)
         with self.assertRaises(frappe.LinkExistsError): self.resource.delete()
 
+    def test_ielts_plan_target(self):
+        from ling_ielts.learning_plans.levels import infer_target
+        rows = [frappe._dict(name=f"IELTS {i}.0-{i+1}.0", custom_ielts_upper_band=i+1) for i in (6, 7)]
+        for goal, expected in [
+            ("Tăng từ 6.2 lên 7.0", rows[0].name),
+            ("IELTS 7,5 trong 3 tháng", rows[1].name),
+            ("Mục tiêu IELTS 7.0–8.0", rows[1].name),
+            ("Hiện tại band 6.5, muốn học Writing", ""),
+            ("Luyện Reading 3-4 buổi", ""),
+        ]:
+            self.assertEqual(infer_target(goal, rows), expected)
+
     def test_ai_proposal_needs_review_and_is_user_bound(self):
         from ling_ielts.learning_plans import proposals
         self.as_student()

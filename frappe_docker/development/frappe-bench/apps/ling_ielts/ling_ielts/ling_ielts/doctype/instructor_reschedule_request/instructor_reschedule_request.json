@@ -21,6 +21,7 @@
   "reason",
   "status",
   "resolution_type",
+  "makeup_mode",
   "new_schedule_date",
   "new_from_time",
   "new_to_time",
@@ -29,6 +30,7 @@
   "makeup_course_schedule",
   "approved_by",
   "thời_điểm_duyệt",
+  "meet_preview",
   "original_schedule_data",
   "applied_schedule_data",
   "cancelled_makeup_data",
@@ -140,22 +142,30 @@
    "fieldname": "resolution_type",
    "fieldtype": "Select",
    "label": "Phương án xử lý",
-   "options": "Lùi lịch\nĐổi giáo viên\nDạy bù\nDạy bù online"
+   "options": "\nĐổi giáo viên\nDạy bù"
   },
   {
-   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
+   "fieldname": "makeup_mode",
+   "fieldtype": "Select",
+   "label": "Hình thức học",
+   "options": "Trực tiếp\nOnline",
+   "default": "Trực tiếp",
+   "depends_on": "eval:doc.status=='Chấp thuận' && doc.resolution_type=='Dạy bù'"
+  },
+  {
+   "depends_on": "eval:doc.status=='Chấp thuận' && (doc.resolution_type=='Dạy bù' || (doc.docstatus && doc.resolution_type=='Lùi lịch'))",
    "fieldname": "new_schedule_date",
    "fieldtype": "Date",
    "label": "Ngày mới "
   },
   {
-   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && (doc.resolution_type=='Dạy bù' || (doc.docstatus && doc.resolution_type=='Lùi lịch'))",
    "fieldname": "new_from_time",
    "fieldtype": "Time",
    "label": "Từ giờ mới"
   },
   {
-   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && (doc.resolution_type=='Dạy bù' || (doc.docstatus && doc.resolution_type=='Lùi lịch'))",
    "fieldname": "new_to_time",
    "fieldtype": "Time",
    "label": "Đến giờ mới"
@@ -168,11 +178,18 @@
    "options": "Instructor"
   },
   {
-   "depends_on": "eval:doc.status=='Chấp thuận' && ['Lùi lịch','Dạy bù','Dạy bù online'].includes(doc.resolution_type)",
+   "depends_on": "eval:doc.status=='Chấp thuận' && ((doc.resolution_type=='Dạy bù' && doc.makeup_mode=='Trực tiếp') || (doc.docstatus && doc.resolution_type=='Lùi lịch'))",
    "fieldname": "new_room",
    "fieldtype": "Link",
    "label": "Phòng học mới",
-   "options": "Room"
+   "options": "Room",
+   "mandatory_depends_on": "eval:doc.status=='Chấp thuận' && (doc.resolution_type=='Dạy bù' && doc.makeup_mode=='Trực tiếp')"
+  },
+  {
+   "fieldtype": "HTML",
+   "fieldname": "meet_preview",
+   "label": "Liên kết Google Meet",
+   "depends_on": "eval:doc.status=='Chấp thuận' && doc.resolution_type=='Dạy bù' && doc.makeup_mode=='Online' && doc.docstatus!=2"
   },
   {
    "fieldname": "makeup_course_schedule",

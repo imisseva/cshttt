@@ -51,9 +51,9 @@ def delete_plan(name):
 
 
 @frappe.whitelist(methods=["POST"])
-def propose_plan(goal, start_date, end_date):
+def propose_plan(goal, start_date, end_date, target_level=""):
     from ling_ielts.learning_plans.proposals import propose
-    return propose(goal, start_date, end_date)
+    return propose(goal, start_date, end_date, target_level)
 
 
 @frappe.whitelist()

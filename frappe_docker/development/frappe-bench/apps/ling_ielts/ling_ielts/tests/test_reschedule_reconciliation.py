@@ -38,7 +38,18 @@ class ReconciliationTests(unittest.TestCase):
             "course_schedule": self.cs.name, "reason": "DEMO rollback-only reconciliation test", "status": "Chấp thuận",
             "resolution_type": kind, "new_schedule_date": self.cs.schedule_date,
             "new_from_time": "10:00:00", "new_to_time": "12:00:00", "new_room": self.m["room"]})
-        doc.insert(); doc.submit(); doc.reload()
+        if kind == "Lùi lịch":
+            # Simulate a previously approved record without submitting a retired option.
+            doc.resolution_type = "Dạy bù"
+            doc.insert()
+            audit.capture_before(doc)
+            self.cs.db_set(dict(from_time="10:00:00", to_time="12:00:00", custom_session_status="Đã dời lịch"))
+            doc.db_set(dict(resolution_type=kind, docstatus=1))
+            audit.capture_after(doc)
+        else:
+            doc.insert()
+            doc.submit()
+        doc.reload()
         return doc
 
     def cancel(self, doc, decision=review.KEEP, **kwargs):
@@ -48,26 +59,10 @@ class ReconciliationTests(unittest.TestCase):
         args.update(kwargs)
         return review.reconcile_and_cancel(**args)
 
-    def test_shift_blockers(self):
-        from ling_ielts.ling_ielts.doctype.instructor_reschedule_request import instructor_reschedule_request as controller
-        request = frappe.get_doc(dict(doctype="Instructor Reschedule Request", status="Chấp thuận",
-            resolution_type="Lùi lịch", course_schedule=self.cs.name, new_room=self.cs.room,
-            new_schedule_date=self.cs.schedule_date, new_from_time="16:00:00", new_to_time="18:00:00"))
-        with patch.object(frappe.db, "exists", return_value=True), self.assertRaisesRegex(frappe.ValidationError, "đã có điểm danh"):
-            request._validate_shift()
-        with patch.object(controller, "_has_student_group_conflict", return_value=True), self.assertRaisesRegex(frappe.ValidationError, "Lớp đã có"):
-            request._validate_shift()
-        with patch.object(controller, "_has_student_group_conflict", return_value=False), patch.object(controller, "_find_free_rooms", return_value=[]), self.assertRaisesRegex(frappe.ValidationError, "Phòng đã"):
-            request._validate_shift()
-
-    def test_invalid_shift(self):
-        from frappe.utils import add_days
-        for day, end, message in [(0, "21:00:00", "Thời lượng"), (7, "18:00:00", "cùng tuần")]:
-            with self.subTest(day=day), self.assertRaisesRegex(frappe.ValidationError, message):
-                frappe.get_doc(dict(doctype="Instructor Reschedule Request", status="Chấp thuận",
-                    resolution_type="Lùi lịch", course_schedule=self.cs.name, new_room=self.cs.room,
-                    new_schedule_date=add_days(self.cs.schedule_date, day),
-                    new_from_time="16:00:00", new_to_time=end)).before_submit()
+    def test_retired_shift_rejected(self):
+        with self.assertRaises(frappe.ValidationError):
+            frappe.get_doc(dict(doctype="Instructor Reschedule Request", status="Chấp thuận",
+                                resolution_type="Lùi lịch")).before_submit()
 
     def test_legacy_future_restores_verified_original(self):
         doc = self.request()

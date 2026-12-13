@@ -268,7 +268,7 @@ def validate_actor_changes(doc, method=None):
         if doc.status not in (None, "", "Chờ duyệt"):
             frappe.throw("Giáo viên gửi đề nghị; quản lý mới được duyệt đổi lịch.", frappe.PermissionError)
         if not doc.is_new():
-            _unchanged_except(doc, {"reason", "resolution_type", "new_schedule_date", "new_from_time", "new_to_time", "new_room"})
+            _unchanged_except(doc, {"reason", "resolution_type", "makeup_mode", "new_schedule_date", "new_from_time", "new_to_time", "new_room"})
     if doc.doctype == "Level Transfer Request":
         if kind == "student":
             old = frappe.get_doc(doc.doctype, doc.name)

@@ -1,0 +1,50 @@
+{
+  "checks": [
+    "Lùi lịch cancellation restores original",
+    "Đổi giáo viên cancellation restores original",
+    "Dạy bù creates linked makeup",
+    "Dạy bù cancellation restores original",
+    "Dạy bù unused makeup removed and archived",
+    "Dạy bù online creates linked makeup",
+    "Dạy bù online cancellation restores original",
+    "Dạy bù online unused makeup removed and archived",
+    "Student leave submitted 15 minutes before class is rejected",
+    "Student can create own leave",
+    "Manager can view leave",
+    "Manager cannot approve student leave",
+    "Overdue leave stays pending; reminder sent once",
+    "Reminder records reach both assigned demo instructors",
+    "Assigned teacher approval creates session-specific Leave",
+    "Cancel only cancels attendance created by that leave",
+    "Approval preserves existing Present",
+    "Cancel preserves existing Present",
+    "Eligibility evidence includes five submitted assessments",
+    "Repeated invoice action reuses the same invoice",
+    "Surcharge is 1,200,000 in DEMO Company",
+    "Transfer rejected before surcharge payment",
+    "Partial receipt leaves 600,000 outstanding",
+    "Transfer rejected after partial payment",
+    "Final receipt settles surcharge",
+    "Paid student moved from old group to new group",
+    "Transfer finalized once"
+  ],
+  "reschedule_requests": [
+    "IRR-2026-00001",
+    "IRR-2026-00002",
+    "IRR-2026-00003",
+    "IRR-2026-00004"
+  ],
+  "leave_request": "EDU-SLA-2026-00001",
+  "surcharge": "EDU-FEE-2026-00002",
+  "payments": [
+    "ACC-PAY-2026-00002",
+    "ACC-PAY-2026-00003"
+  ],
+  "transfer": "0jrpc2cqdt",
+  "company": "Ling IELTS Demo",
+  "student": "EDU-STU-2026-00002",
+  "groups": [
+    "[DEMO] IELTS 5.0-5.5",
+    "[DEMO] IELTS 6.0-6.5"
+  ]
+}

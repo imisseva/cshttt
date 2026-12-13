@@ -7,12 +7,14 @@
  "engine": "InnoDB",
  "field_order": [
   "instructor",
+  "program",
+  "slots",
+  "notes",
+  "slot_summary",
   "day_of_week",
   "available_date",
   "from_time",
-  "to_time",
-  "program",
-  "notes"
+  "to_time"
  ],
  "fields": [
   {
@@ -26,40 +28,62 @@
   {
    "fieldname": "day_of_week",
    "fieldtype": "Select",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Thứ trong tuần",
-   "options": "\nThứ 2\nThứ 3\nThứ 4\nThứ 5\nThứ 6\nThứ 7\nChủ nhật"
+   "options": "\nThứ 2\nThứ 3\nThứ 4\nThứ 5\nThứ 6\nThứ 7\nChủ nhật",
+   "hidden": 1,
+   "reqd": 0
   },
   {
    "fieldname": "available_date",
    "fieldtype": "Date",
-   "in_list_view": 1,
-   "label": "Ngày có thể dạy"
+   "in_list_view": 0,
+   "label": "Ngày có thể dạy",
+   "hidden": 1,
+   "reqd": 0
   },
   {
    "fieldname": "from_time",
    "fieldtype": "Time",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Từ giờ",
-   "reqd": 1
+   "reqd": 0,
+   "hidden": 1
   },
   {
    "fieldname": "to_time",
    "fieldtype": "Time",
-   "in_list_view": 1,
+   "in_list_view": 0,
    "label": "Đến giờ",
-   "reqd": 1
+   "reqd": 0,
+   "hidden": 1
   },
   {
    "fieldname": "program",
    "fieldtype": "Link",
    "label": "Cấp độ có thể dạy",
-   "options": "Program"
+   "options": "Program",
+   "in_list_view": 1,
+   "mandatory_depends_on": "eval:doc.slots && doc.slots.length > 0"
   },
   {
    "fieldname": "notes",
    "fieldtype": "Small Text",
    "label": "Ghi chú"
+  },
+  {
+   "fieldname": "slots",
+   "fieldtype": "Table",
+   "label": "Danh sách khung giờ rảnh",
+   "options": "Instructor Availability Slot",
+   "description": "Mỗi dòng chọn thứ để lặp hằng tuần hoặc ngày cụ thể để đăng ký một lần. Chọn Cả ngày hoặc nhập giờ bắt đầu và kết thúc. Thêm dòng để đăng ký nhiều ca."
+  },
+  {
+   "fieldname": "slot_summary",
+   "fieldtype": "Small Text",
+   "label": "Lịch rảnh",
+   "read_only": 1,
+   "in_list_view": 1
   }
  ],
  "grid_page_length": 50,

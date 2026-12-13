@@ -538,7 +538,7 @@ try:
     )
     ltr.insert(ignore_permissions=True)
     track("Level Transfer Request", ltr.name)
-    check("Tính phụ thu 750,000 VNĐ (BR-TR-02)", ltr.additional_fee == 750000)
+    check("Không báo giá khi lịch chưa đủ", bool(ltr.quote_note) and not ltr.additional_fee)
     # This fixture has no submitted assessments and no paid surcharge.
     frappe.db.savepoint("before_unpaid_transfer")
     expect_error("Chặn chuyển lớp khi thiếu điều kiện", frappe.ValidationError, ltr.submit)
@@ -582,8 +582,8 @@ try:
 
     # Check suggestions (BR-TCH-03)
     sugg = get_reschedule_suggestions(course_schedule=cs_valid.name, instructor=inst1)
-    check("Gợi ý trả đủ 4 phương án ưu tiên (BR-TCH-03)", len(sugg["priorities"]) == 4)
-    check("Phương án 2 có giáo viên thay thế inst2", any(o["instructor"] == inst2 for o in sugg["priorities"][1]["options"]))
+    check("Gợi ý trả đủ 2 phương án ưu tiên (BR-TCH-03)", len(sugg["priorities"]) == 2)
+    check("Phương án 1 có giáo viên thay thế inst2", any(o["instructor"] == inst2 for o in sugg["priorities"][0]["options"]))
 
     # Check emergency flag when requested_at is < 24h before cs_valid
     irr_emerg = frappe.get_doc(
@@ -594,7 +594,7 @@ try:
             "requested_at": get_datetime(f"{cs_date_future} 08:00:00") - timedelta(hours=10),
             "reason": "Nghỉ ốm đột xuất",
             "status": "Chấp thuận",
-            "resolution_type": "Lùi lịch",
+            "resolution_type": "Dạy bù",
             "new_schedule_date": alt_week_date,
             "new_from_time": "10:00:00",
             "new_to_time": "12:00:00",
@@ -609,8 +609,8 @@ try:
     irr_emerg.submit()
     cs_valid.reload()
     check(
-        "Submit 'Lùi lịch' tự cập nhật Course Schedule gốc",
-        str(cs_valid.schedule_date) == str(alt_week_date) and cs_valid.custom_session_status == "Đã dời lịch",
+        "Dạy bù cùng tuần tạo buổi mới và giữ ngày gốc",
+        str(cs_valid.schedule_date) == str(cs_date_future) and cs_valid.custom_session_status == "Nghỉ - chờ bù" and bool(irr_emerg.makeup_course_schedule),
     )
 
     # Check 'Dạy bù online' creates online Course Schedule
@@ -624,7 +624,9 @@ try:
             "requested_at": now,
             "reason": "Xin dạy bù online",
             "status": "Chấp thuận",
-            "resolution_type": "Dạy bù online",
+            "resolution_type": "Dạy bù",
+            "makeup_mode": "Online",
+            "new_room": room_list,  # Previously selected for an in-person session.
             "new_schedule_date": next_week_date,
             "new_from_time": "10:00:00",
             "new_to_time": "12:00:00",
@@ -642,6 +644,8 @@ try:
         "Submit 'Dạy bù online' đánh dấu buổi cũ & tạo Course Schedule online mới",
         cs_valid.custom_session_status == "Nghỉ - chờ bù"
         and makeup_doc.custom_is_online == 1
+        and not irr_online.new_room
+        and not makeup_doc.room
         and makeup_doc.custom_session_status == "Dạy bù",
     )
 

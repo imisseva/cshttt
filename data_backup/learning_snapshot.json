@@ -1,0 +1,698 @@
+{
+  "Program": [
+    {
+      "name": "IELTS 3.0-4.0",
+      "custom_ielts_upper_band": 4
+    },
+    {
+      "name": "IELTS 4.0-5.0",
+      "custom_ielts_upper_band": 5
+    },
+    {
+      "name": "IELTS 5.0-6.0",
+      "custom_ielts_upper_band": 6
+    },
+    {
+      "name": "IELTS 6.0-7.0",
+      "custom_ielts_upper_band": 7
+    },
+    {
+      "name": "IELTS 7.0-8.0",
+      "custom_ielts_upper_band": 8
+    }
+  ],
+  "Student Group": [
+    {
+      "name": "[TEST] IELTS 6.0-7.0 T11",
+      "program": "IELTS 6.0-7.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 ([TEST] Tháng 11)",
+      "custom_total_sessions": 24,
+      "custom_start_date": null
+    },
+    {
+      "name": "IELTS 3.0-4.0 - Lớp A",
+      "program": "IELTS 3.0-4.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "custom_total_sessions": 24,
+      "custom_start_date": null
+    },
+    {
+      "name": "IELTS 4.0-5.0 - Lớp A",
+      "program": "IELTS 4.0-5.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "custom_total_sessions": 24,
+      "custom_start_date": null
+    },
+    {
+      "name": "IELTS 5.0-6.0 - Lớp A",
+      "program": "IELTS 5.0-6.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "custom_total_sessions": 24,
+      "custom_start_date": null
+    },
+    {
+      "name": "IELTS 6.0-7.0 - Lớp A",
+      "program": "IELTS 6.0-7.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "custom_total_sessions": 24,
+      "custom_start_date": "2026-12-07"
+    },
+    {
+      "name": "IELTS 7.0-8.0 - Lớp A",
+      "program": "IELTS 7.0-8.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "custom_total_sessions": 24,
+      "custom_start_date": "2026-12-15"
+    }
+  ],
+  "Fee Structure": [
+    {
+      "name": "EDU-FST-2026-00004",
+      "company": "tri",
+      "program": "IELTS 3.0-4.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "total_amount": 4000000,
+      "docstatus": 1
+    },
+    {
+      "name": "EDU-FST-2026-00005",
+      "company": "tri",
+      "program": "IELTS 4.0-5.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "total_amount": 5000000,
+      "docstatus": 1
+    },
+    {
+      "name": "EDU-FST-2026-00006",
+      "company": "tri",
+      "program": "IELTS 5.0-6.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "total_amount": 6000000,
+      "docstatus": 1
+    },
+    {
+      "name": "EDU-FST-2026-00007",
+      "company": "tri",
+      "program": "IELTS 6.0-7.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "total_amount": 7000000,
+      "docstatus": 1
+    },
+    {
+      "name": "EDU-FST-2026-00008",
+      "company": "tri",
+      "program": "IELTS 7.0-8.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 (Khóa IELTS)",
+      "total_amount": 8000000,
+      "docstatus": 1
+    },
+    {
+      "name": "EDU-FST-2026-00009",
+      "company": "Ling IELTS Demo",
+      "program": "IELTS 6.0-7.0",
+      "academic_year": "2026-2027",
+      "academic_term": "2026-2027 ([TEST] Tháng 11)",
+      "total_amount": 7000000,
+      "docstatus": 1
+    }
+  ],
+  "Course Schedule": [
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-14",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 1,
+      "custom_session_status": "Nghỉ - chờ bù"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-21",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-28",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-04",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-11",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Reading",
+      "schedule_date": "2026-11-02",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Writing",
+      "schedule_date": "2026-11-05",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Reading",
+      "schedule_date": "2026-11-09",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Writing",
+      "schedule_date": "2026-11-12",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Reading",
+      "schedule_date": "2026-11-16",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Writing",
+      "schedule_date": "2026-11-19",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Reading",
+      "schedule_date": "2026-11-23",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "course": "Writing",
+      "schedule_date": "2026-11-26",
+      "from_time": "18:00:00",
+      "to_time": "20:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã dạy"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-17",
+      "from_time": "14:00:00",
+      "to_time": "16:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Nghỉ - chờ bù"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-24",
+      "from_time": "14:00:00",
+      "to_time": "16:00:00",
+      "custom_is_online": 1,
+      "custom_session_status": "Dạy bù"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-31",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-07",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-14",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-18",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-21",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-25",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-28",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-01",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-04",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-08",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-11",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-15",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-18",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-22",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-25",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-01",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-04",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-08",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-11",
+      "from_time": "14:00:00",
+      "to_time": "15:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-17",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-24",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2026-12-31",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-07",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-14",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-21",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-01-28",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-04",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-11",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-18",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-02-25",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-04",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-11",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-18",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-03-25",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-04-01",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-04-08",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-04-15",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-04-22",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-04-29",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-05-06",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-05-13",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-05-20",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    },
+    {
+      "student_group": "IELTS 7.0-8.0 - Lớp A",
+      "course": "Reading",
+      "schedule_date": "2027-05-27",
+      "from_time": "18:00:00",
+      "to_time": "19:00:00",
+      "custom_is_online": 0,
+      "custom_session_status": "Đã xếp"
+    }
+  ],
+  "Assessment Result": [
+    {
+      "student": "HV-001",
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "total_score": 6,
+      "maximum_score": 9,
+      "docstatus": 1
+    },
+    {
+      "student": "HV-001",
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "total_score": 5.5,
+      "maximum_score": 9,
+      "docstatus": 1
+    },
+    {
+      "student": "HV-001",
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "total_score": 7,
+      "maximum_score": 9,
+      "docstatus": 1
+    },
+    {
+      "student": "HV-001",
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "total_score": 6,
+      "maximum_score": 9,
+      "docstatus": 1
+    },
+    {
+      "student": "HV-001",
+      "student_group": "[TEST] IELTS 6.0-7.0 T11",
+      "total_score": 6.5,
+      "maximum_score": 9,
+      "docstatus": 1
+    },
+    {
+      "student": "HV-002",
+      "student_group": "IELTS 6.0-7.0 - Lớp A",
+      "total_score": 7.5,
+      "maximum_score": 9,
+      "docstatus": 1
+    }
+  ]
+}

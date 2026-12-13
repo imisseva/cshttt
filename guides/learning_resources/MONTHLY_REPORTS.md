@@ -3,7 +3,8 @@
 ## Cách sử dụng
 
 - Trong **Ling AI Settings**, System Manager bật **Gửi kết quả và gợi ý cải thiện hằng tháng** (mặc định bật).
-- Scheduler Frappe chạy `ling_ielts.ai.monthly.schedule_due` lúc **08:00 ngày 1**, theo múi giờ site. Site hiện dùng `Asia/Ho_Chi_Minh` (UTC+7).
+- Chọn **Ngày gửi**, **Giờ** và **Phút** rồi nhấn **Lưu**. Mặc định là 08:00 ngày 1 theo múi giờ site. Nếu ngày đã chọn vượt quá số ngày trong tháng, hệ thống dùng ngày cuối tháng.
+- Scheduler kiểm tra mỗi phút. Nếu đã qua giờ gửi trong ngày được chọn, hệ thống sẽ xếp hàng ở lần kiểm tra tiếp theo. Đổi lịch sau khi đã xếp hàng trong tháng sẽ không gửi lại trong tháng đó.
 - Mỗi kỳ tổng hợp **tháng liền trước**, gửi thông báo trong Portal cho tài khoản học viên và từng phụ huynh đang liên kết. Ví dụ ngày 01/01/2027 gửi kết quả 01–31/12/2026 và gợi ý học tập tháng 01/2027.
 - Vào **Cổng học tập → Báo cáo hằng tháng**, hoặc mở `/monthly-progress`. Thông báo có thể bấm để mở đúng báo cáo.
 - Học viên có thể dựa vào gợi ý để tự lập **Kế hoạch cá nhân** tại `/learning-plans`. Scheduler không tự tạo, sửa hoặc xác nhận Learning Plan của học viên.

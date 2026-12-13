@@ -194,7 +194,8 @@ def resource_options():
     from ling_ielts.ai.config import provider_settings
     provider = provider_settings()
     can_plan = "Student" in frappe.get_roles() and frappe.db.count("Student", {"enabled": 1, "user": frappe.session.user}) == 1
-    return {"options": result, "semantic_available": configured(), "can_create_plan": can_plan,
+    from ling_ielts.learning_plans.levels import current_level
+    return {"current_level": current_level() if can_plan else "", "options": result, "semantic_available": configured(), "can_create_plan": can_plan,
         "plan_ai_available": bool(provider["enabled"] and provider["api_key"])}
 
 

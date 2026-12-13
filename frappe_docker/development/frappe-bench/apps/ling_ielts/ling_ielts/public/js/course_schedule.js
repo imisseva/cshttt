@@ -11,6 +11,21 @@ function ling_set_instructor_query(frm) {
     }));
 }
 
+function ling_schedule_meet(frm) {
+    const field = frm.fields_dict.custom_online_meeting_link;
+    if (!field) return;
+    const end = frm.fields_dict.to_time?.$wrapper;
+    if (end?.length && !field.$wrapper.prev().is(end)) field.$wrapper.insertAfter(end);
+    field.$wrapper.find(".ling-meet-preview").remove();
+    if (!frm.doc.custom_is_online || frm.doc.docstatus === 2) return;
+    const box = $('<div class="ling-meet-preview">').appendTo(field.$wrapper);
+    frappe.require("/assets/ling_ielts/js/ling_meet.js", () => {
+        if (field.$wrapper[0].contains(box[0])) {
+            window.lingMeetPreview(frm, box, frm.is_new() ? null : frm.doc.name);
+        }
+    });
+}
+
 frappe.ui.form.on("Course Schedule", {
     setup(frm) {
         // The standard Education onload handler also reads this array.
@@ -72,14 +87,29 @@ function ling_add_online_sync_button(frm) {
     }, __("Học Online"));
 }
 
+function ling_schedule_meet(frm) {
+    const field = frm.fields_dict.custom_online_meeting_link;
+    if (!field) return;
+    field.$wrapper.find(".ling-meet-preview").remove();
+    if (!frm.doc.custom_is_online || frm.doc.docstatus === 2) return;
+    const box = $('<div class="ling-meet-preview">').appendTo(field.$wrapper);
+    frappe.require("/assets/ling_ielts/js/ling_meet.js", () => {
+        if (field.$wrapper[0].contains(box[0])) {
+            window.lingMeetPreview(frm, box, frm.is_new() ? null : frm.doc.name);
+        }
+    });
+}
+
 frappe.ui.form.on("Course Schedule", {
     onload_post_render: ling_set_room_query,
     refresh(frm) {
         ling_set_room_query(frm);
         ling_add_online_sync_button(frm);
+        ling_schedule_meet(frm);
     },
     course: ling_set_room_query,
     custom_is_online(frm) {
+        ling_schedule_meet(frm);
         if (frm.doc.custom_is_online) {
             frm.set_value("room", "");
         }

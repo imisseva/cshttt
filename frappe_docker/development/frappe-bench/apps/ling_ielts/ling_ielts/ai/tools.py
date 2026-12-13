@@ -188,6 +188,11 @@ def register(name, function, doctypes, properties, description, required=None):
 
 
 from ling_ielts.ai.resource_tools import install as install_resource_tools
+from ling_ielts.ai import aggregates, class_stats, router
+REPORT_ROLES = {**class_stats.ROLES, **aggregates.ROLES}
+aggregates.install(register, REGISTRY, STUDENT, DATE)
+from ling_ielts.role_access import persona
+class_stats.install(register, STUDENT, DATE)
 install_resource_tools(register)
 
 
@@ -214,13 +219,17 @@ register("get_reschedule_request_status", reschedule_status, ["Instructor Resche
 
 
 def available():
-    actor()
-    return {name: spec for name, spec in REGISTRY.items() if all(frappe.has_permission(dt, "read") for dt in spec["doctypes"])
+    role = persona(actor())
+    return {name: spec for name, spec in REGISTRY.items() if role in REPORT_ROLES.get(name, (role,))
+        and all(frappe.has_permission(dt, "read") for dt in spec["doctypes"])
         and (name != "propose_personal_learning_plan" or "Student" in frappe.get_roles())}
 
 
-def definitions():
-    return [{"type": "function", "function": {"name": name, "description": spec["description"], "parameters": spec["schema"]}} for name, spec in available().items()]
+def definitions(message=None):
+    allowed = available()
+    selected = router.select(message, allowed) if message else allowed
+    return [{"type": "function", "function": {"name": name, "description": spec["description"],
+            "parameters": spec["schema"]}} for name, spec in allowed.items() if name in selected]
 
 
 def safe_call(fn, args):
@@ -254,6 +263,8 @@ def execute(name, arguments):
             raise AgentError("PERMISSION_DENIED", "Tool is not available.")
         args = json.loads(arguments) if isinstance(arguments, str) else arguments
         jsonschema.validate(args, REGISTRY[name]["schema"], format_checker=jsonschema.FormatChecker())
+        if name in REPORT_ROLES and ("from_date" in args) != ("to_date" in args):
+            raise ValueError("Both dates required")
         if "from_date" in args and (getdate(args["to_date"]) - getdate(args["from_date"])).days not in range(367):
             raise ValueError("Date range")
     except AgentError as exc:
@@ -273,6 +284,9 @@ def execute(name, arguments):
 # Explicit top-level business output contracts per registered operation.
 # Record fields are independently limited by read_rows and Frappe field permissions.
 OUTPUT_FIELDS = {
+    **{key: ["metrics", "records"] for key in aggregates.ROLES},
+    "get_center_student_count": ["metrics"], "list_class_sizes": ["metrics", "records"],
+    "get_class_scores": ["metrics", "records"], "get_class_attendance": ["metrics", "records"],
     "get_student_profile": ["records"], "get_student_learning_progress": ["sections", "metrics"],
     "get_student_attendance_summary": ["records", "counts", "record_count", "present_rate", "denominator"],
     "get_level_history": ["enrollments", "transfers"],

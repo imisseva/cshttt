@@ -163,7 +163,7 @@
                 if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {event.preventDefault(); this.submit();}
             });
             this.root.querySelector('.lai-new').addEventListener('click', () => {
-                this.stop(); this.session = null; this.pending = null; this.setBusy(false); this.welcome();
+                this.stop(); this.session = null; this.pending = null; this.setBusy(false); this.notice(''); this.welcome();
                 this.root.querySelectorAll('.lai-thread').forEach(el => el.removeAttribute('aria-current'));
             });
         }
@@ -185,10 +185,10 @@
         welcome() {
             this.messages.innerHTML = `<section class="lai-welcome"><div class="lai-welcome-lead"><span class="lai-eyebrow">TRỢ LÝ HỌC TẬP LING IELTS</span><h2>Hiểu việc học.<br>Rõ bước tiếp theo.</h2><p>Tra cứu thông tin và tìm hướng ôn luyện từ dữ liệu bạn được phép xem.</p><span class="lai-hero-symbol" aria-hidden="true">✳</span></div><div class="lai-suggestion-heading">Bắt đầu từ một câu hỏi <span>Gợi ý dành cho bạn</span></div><div class="lai-prompts"></div></section>`;
             const suggestions = {
-                teacher: ['Hôm nay tôi có những buổi dạy nào?', 'Hướng dẫn tôi xem tiến bộ học viên trong lớp được phân công.', 'Gợi ý cách chuẩn bị buổi ôn luyện IELTS.'],
+                teacher: ['Hôm nay tôi có những buổi dạy nào?', 'Các lớp tôi phụ trách có bao nhiêu học viên?', 'Thống kê điểm số của các lớp tôi đang dạy hiện tại.', 'Tổng hợp chuyên cần của các lớp tôi phụ trách tháng này.'],
                 guardian: ['Tổng hợp kết quả học tập của con tôi.', 'Con tôi cần cải thiện phần nào theo kết quả hiện có?', 'Hướng dẫn tôi theo dõi chuyên cần và xin nghỉ cho con.'],
                 student: ['Tổng hợp kết quả học tập gần đây của tôi.', 'Gợi ý kế hoạch ôn luyện theo điểm hiện có của tôi.', 'Tôi có những buổi học nào sắp tới?'],
-                manager: ['Tôi có thể tra cứu những dữ liệu nào với trợ lý?', 'Hướng dẫn xem tiến bộ của một học viên.', 'Gợi ý cách theo dõi chất lượng lớp học.']
+                manager: ['Tổng quan số học viên và lớp của trung tâm.', 'Thống kê sĩ số từng lớp.', 'Tổng hợp điểm và chuyên cần toàn trung tâm.', 'Tổng hợp học phí và công nợ theo công ty.']
             };
             for (const question of suggestions[this.boot?.persona] || suggestions.manager) {
                 const button = document.createElement('button'); button.type='button'; button.className='lai-prompt'; button.textContent=question;
@@ -207,9 +207,38 @@
         }
         async open(name) {
             this.stop(); this.session=name; const version=this.version;
-            await this.refreshHistory(); if(version!==this.version) return;
-            await this.threads(); const state=await this.api('ling_ielts.api.ai.get_session',{session:name});
-            this.setBusy(state.status==='running'); if(this.busy){this.poll(version);this.streamPoll(version);} else if(state.error) this.notice(state.error.message || 'Yêu cầu trước chưa hoàn tất.',true);
+            this.notice(''); this.setBusy(true); this.messages.replaceChildren(); this.historyRows=[];
+            try {
+                const state=await this.api('ling_ielts.api.ai.get_session',{session:name});
+                if(version!==this.version) return;
+                await Promise.all([this.refreshHistory(), this.threads()]);
+                if(version!==this.version) return;
+                this.setBusy(state.status==='running');
+                if(this.busy){this.poll(version);this.streamPoll(version);}
+                else if(state.error) this.showFailure(state);
+            } catch(error) {
+                if(version===this.version) {this.setBusy(false); this.notice(error.message,true);}
+            }
+        }
+        action(parent, caption, callback) {
+            const button=document.createElement('button');
+            button.type='button'; button.className='lai-button lai-retry';
+            button.textContent=caption; button.onclick=callback;
+            parent.append(button);
+        }
+        showFailure(state) {
+            const rows=this.historyRows || [];
+            const question=rows.find(row=>row.turn_id===state.turn_id && row.message?.role==='user');
+            if(!question || !this.boot?.ai_ready || ['ACCOUNT_DISABLED','PERMISSION_DENIED','AUTH_REQUIRED','CONFIGURATION'].includes(state.error?.code)) {
+                this.notice('Không thể thử lại yêu cầu này. Hãy kiểm tra quyền truy cập và cấu hình AI.',true);
+                return;
+            }
+            const last=rows[rows.length-1];
+            const inline=last?.turn_id===state.turn_id && last.message?.ling_error;
+            this.notice(inline ? '' : 'Yêu cầu trước chưa hoàn tất.',!inline);
+            const parent=inline ? this.messages.lastElementChild : this.root.querySelector('.lai-status');
+            this.action(parent,'Thử lại',()=>this.submit({text:question.message.content,id:'retry_'+state.turn_id.slice(0,56)}));
+            const scroll=this.root.querySelector('.lai-scroll');scroll.scrollTop=scroll.scrollHeight;
         }
         bubble(role, content, redacted=false) {
             const article=document.createElement('article'); article.className='lai-message'; article.dataset.role=role; article.dataset.redacted=String(redacted);
@@ -223,6 +252,7 @@
             const name=this.session, version=this.version;
             const rows=await this.api('ling_ielts.api.ai.get_history',{session:name,limit:100,recent:1});
             if(name!==this.session || version!==this.version) return;
+            this.historyRows=rows;
             this.messages.replaceChildren();
             for(const row of rows) {
                 if(row.redacted) {if(!this.messages.lastElementChild?.dataset.redacted || this.messages.lastElementChild.dataset.redacted!=='true') this.bubble('assistant','Nội dung được ẩn do quyền truy cập nguồn dữ liệu đã thay đổi.',true); continue;}
@@ -232,17 +262,27 @@
             if(rows.length===100) {const p=document.createElement('small');p.textContent='Đang hiển thị các bản ghi gần nhất của hội thoại.';this.messages.prepend(p);}
             const scroll=this.root.querySelector('.lai-scroll');scroll.scrollTop=scroll.scrollHeight;
         }
-        async submit() {
-            const text=this.input.value.trim(); if(!text || this.busy || !this.boot?.ai_ready) return;
+        async submit(retry=null) {
+            const text=retry?.text || this.input.value.trim(); if(!text || this.busy || !this.boot?.ai_ready) return;
             const version=this.version;
+            this.notice('');
+            this.messages.querySelectorAll('.lai-retry').forEach(button=>button.remove());
             this.setBusy(true);
             try {
                 if(!this.session) {const row=await this.api('ling_ielts.api.ai.create_session',{title:text.slice(0,100)},true);if(version!==this.version)return;this.session=row.session;await this.threads();if(version!==this.version)return;}
-                if(!this.pending || this.pending.text!==text || this.pending.session!==this.session) this.pending={session:this.session,text,id:crypto.randomUUID()};
+                if(retry || !this.pending || this.pending.text!==text || this.pending.session!==this.session) this.pending={session:this.session,text,id:retry?.id || crypto.randomUUID()};
                 await this.api('ling_ielts.api.ai.send_message',{session:this.session,message:text,request_id:this.pending.id},true);
                 if(version!==this.version)return;
-                this.input.value=''; this.pending=null; await this.refreshHistory(); this.poll(this.version); this.streamPoll(this.version);
-            } catch(error) {if(version===this.version){this.setBusy(false);this.notice(error.message,true);}}
+                if(!retry || this.input.value.trim()===text) this.input.value='';
+                this.pending=null; await this.refreshHistory();
+                if(version===this.version){this.poll(version); this.streamPoll(version);}
+            } catch(error) {
+                if(version!==this.version) return;
+                this.setBusy(false); this.notice(error.message,true);
+                const pending=this.pending;
+                if(pending?.session===this.session) this.action(this.root.querySelector('.lai-status'),'Thử lại',()=>this.submit(pending));
+                else if(this.session) this.action(this.root.querySelector('.lai-status'),'Tải lại',()=>this.open(this.session));
+            }
         }
         poll(version, failures=0) {
             clearTimeout(this.timer);
@@ -252,9 +292,17 @@
                     const state=await this.api('ling_ielts.api.ai.get_session',{session:this.session});
                     if(version!==this.version) return;
                     await this.refreshHistory();
+                    if(version!==this.version) return;
                     if(state.status==='running') this.poll(version);
-                    else {this.clearPartial(); this.setBusy(false); if(state.error) this.notice(state.error.message || 'Dịch vụ AI chưa phản hồi. Hãy thử lại.',true);else this.notice('Đã trả lời từ phạm vi dữ liệu được phép. Gợi ý học tập cần được đối chiếu với giáo viên.');}
-                } catch(error) {if(failures<3) this.poll(version,failures+1);else {this.setBusy(false);this.notice('Mất kết nối. Mở lại hội thoại để kiểm tra kết quả trước khi gửi tiếp.',true);}}
+                    else {this.clearPartial(); this.setBusy(false); if(state.error) this.showFailure(state);else this.notice('Đã trả lời từ phạm vi dữ liệu được phép. Gợi ý học tập cần được đối chiếu với giáo viên.');}
+                } catch(error) {
+                    if(version!==this.version) return;
+                    if(failures<3) this.poll(version,failures+1);
+                    else {
+                        this.setBusy(false);this.notice('Mất kết nối. Kiểm tra lại kết quả trước khi gửi tiếp.',true);
+                        this.action(this.root.querySelector('.lai-status'),'Kiểm tra lại',()=>this.open(this.session));
+                    }
+                }
             },2000);
         }
         clearPartial() {

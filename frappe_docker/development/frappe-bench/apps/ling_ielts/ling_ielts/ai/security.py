@@ -80,6 +80,26 @@ def scope_valid(refs):
     try:
         actor()
         for ref in refs:
+            if ref.get("aggregate"):
+                from ling_ielts.ai.class_stats import require_fields, require_staff
+                if ref["aggregate"] == "finance":
+                    from ling_ielts.ai.aggregates import FINANCE_FIELDS
+                    require_staff(("manager",))
+                    require_fields("Fees", FINANCE_FIELDS)
+                    continue
+                if ref["aggregate"] == "learning":
+                    require_staff(("manager",))
+                if ref["aggregate"] in ("grades", "learning"):
+                    require_fields("Assessment Result", ["student_group", "student", "total_score", "maximum_score", "assessment_plan"])
+                    require_fields("Assessment Plan", ["schedule_date", "student_group"])
+                if ref["aggregate"] in ("attendance", "learning"):
+                    require_fields("Student Attendance", ["student_group", "student", "status", "date"])
+                if ref["aggregate"] == "center_count":
+                    require_staff(("manager",))
+                    require_fields("Student", ["enabled"])
+                    continue
+                require_staff()
+                require_fields("Student", ["enabled"])
             doc = check_record(ref["doctype"], ref["name"])
             permitted = set(get_permitted_fields(doc.doctype, user=frappe.session.user))
             if not set(ref.get("fields", [])).issubset(permitted):
