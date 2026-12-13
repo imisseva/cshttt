@@ -17,11 +17,13 @@
   "proposed_by",
   "transfer_reason",
   "sec_fee",
+  "current_fee_structure",
   "current_fee",
   "total_sessions",
   "remaining_sessions",
   "old_credit",
   "col_break_2",
+  "new_fee_structure",
   "new_fee",
   "new_total_sessions",
   "new_attend_sessions",
@@ -121,6 +123,13 @@
    "label": "Quy đổi học phí theo số buổi từng lớp"
   },
   {
+   "fieldname": "current_fee_structure",
+   "fieldtype": "Link",
+   "label": "Biểu phí lớp cũ",
+   "options": "Fee Structure",
+   "read_only": 1
+  },
+  {
    "fieldname": "current_fee",
    "fieldtype": "Currency",
    "label": "Học phí cấp cũ",
@@ -149,6 +158,13 @@
   {
    "fieldname": "col_break_2",
    "fieldtype": "Column Break"
+  },
+  {
+   "fieldname": "new_fee_structure",
+   "fieldtype": "Link",
+   "label": "Biểu phí lớp mới",
+   "options": "Fee Structure",
+   "read_only": 1
   },
   {
    "fieldname": "new_fee",

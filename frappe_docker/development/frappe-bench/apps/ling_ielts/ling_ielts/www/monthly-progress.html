@@ -1,9 +1,21 @@
 <!doctype html>
 <html lang="vi"><head>
-<link rel="stylesheet" href="/assets/ling_ielts/css/design_tokens.css?v=20261212-ui2"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Báo cáo hằng tháng · Ling IELTS</title><link rel="stylesheet" href="/assets/ling_ielts/css/learning_hub.css?v=20261213-ui1"><link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261212-ui2">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Báo cáo hằng tháng · Ling IELTS</title>
+<link rel="stylesheet" href="/assets/ling_ielts/css/design_tokens.css?v=20261213-sky5">
+<link rel="stylesheet" href="/assets/ling_ielts/css/learning_hub.css?v=20261213-sky5">
+<link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261213-sky5">
 </head>
 <body class="ling-hub">
 {% include "templates/includes/ling_learning_nav.html" %}
-<main id="learning-hub" data-page="monthly-progress"><p>Đang tải…</p></main>
-<script src="/assets/ling_ielts/js/monthly_progress.js?v=20261213-ui1"></script></body></html>
+<main id="learning-hub" data-page="monthly-progress" aria-busy="true">
+  <div class="hub-loading-shell">
+    <div class="skeleton-line" style="width:220px;height:28px;margin-bottom:10px;"></div>
+    <div class="skeleton-line" style="width:420px;max-width:90%;margin-bottom:24px;"></div>
+    <div class="grid">
+      <div class="card"><div class="skeleton-line" style="width:34%;margin-bottom:12px;"></div><div class="skeleton-line" style="width:72%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:48%;"></div></div>
+      <div class="card"><div class="skeleton-line" style="width:30%;margin-bottom:12px;"></div><div class="skeleton-line" style="width:78%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:54%;"></div></div>
+    </div>
+  </div>
+</main>
+<script src="/assets/ling_ielts/js/monthly_progress.js?v=20261213-sky5"></script></body></html>

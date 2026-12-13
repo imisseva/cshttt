@@ -39,77 +39,100 @@ def _sessions(group, now):
     return total, remaining, ""
 
 
-def _group_fee(group, company):
-    filters = dict(docstatus=1, program=group.program, academic_year=group.academic_year)
+def _resolve_fee_structure(program, company, group=None):
+    """Return (fee_structure_name, total_amount) if a single submitted Fee Structure matches."""
+    if not program:
+        return None, None
+    base = dict(docstatus=1, program=program)
     if company:
-        filters["company"] = company
-    for term in dict.fromkeys([group.academic_term, None]):
-        filters["academic_term"] = term or ["is", "not set"]
+        base["company"] = company
+    candidates = []
+    if group and group.academic_year:
+        for term in dict.fromkeys([group.academic_term, None]):
+            candidates.append({**base, "academic_year": group.academic_year,
+                               "academic_term": term or ["is", "not set"]})
+    candidates.append({**base, "academic_year": ["is", "not set"], "academic_term": ["is", "not set"]})
+    candidates.append(base)
+    for filters in candidates:
         rows = frappe.get_all("Fee Structure", filters=filters,
-                              fields=["company", "total_amount"], distinct=True, limit_page_length=2)
+                              fields=["name", "company", "total_amount"], distinct=True, limit_page_length=2)
         if rows:
             if len(rows) == 1 and rows[0].total_amount > 0:
-                return rows[0].total_amount
-            break
+                return rows[0].name, rows[0].total_amount
+            return None, None
+    return None, None
 
 
 def _previous_fee(group, student, company):
     # The collector of the surcharge may differ from the original school.
-    if not group.academic_term or not any(s.student == student and s.active for s in group.students):
-        return
+    if not student or not group.academic_term or not any(s.student == student and s.active for s in group.students):
+        return None, None
     bills = frappe.get_all("Fees", filters={
         "student": student, "program": group.program, "academic_term": group.academic_term,
         "docstatus": 1, "fee_structure": ["is", "set"],
     }, fields=["company", "fee_structure"], distinct=True, limit_page_length=2)
     if len(bills) != 1 or bills[0].company == company:
-        return
+        return None, None
     bill = bills[0]
     if any(frappe.db.get_value("Company", c, "default_currency") != "VND"
            for c in (bill.company, company) if c):
-        return
-    return frappe.db.get_value("Fee Structure", {
+        return None, None
+    amount = frappe.db.get_value("Fee Structure", {
         "name": bill.fee_structure, "company": bill.company, "docstatus": 1,
         "program": group.program, "academic_year": group.academic_year,
         "academic_term": group.academic_term, "total_amount": [">", 0],
     }, "total_amount")
+    return (bill.fee_structure, amount) if amount else (None, None)
 
 
 def quote(doc, strict=False, autofill=False):
     values = dict.fromkeys(QUOTE_FIELDS, 0)
     errors = []
     now = now_datetime()
+    company = getattr(doc, "company", None)
+    student = getattr(doc, "student", None)
     for old, name, program, total_key, remaining_key in (
         (True, doc.current_student_group, doc.current_program, "total_sessions", "remaining_sessions"),
         (False, doc.new_student_group, doc.new_program, "new_total_sessions", "new_attend_sessions"),
     ):
+        key = "current_fee" if old else "new_fee"
+        fs_key = "current_fee_structure" if old else "new_fee_structure"
         if not name:
             errors.append("Hãy chọn lớp hiện tại." if old else "Hãy chọn lớp mới.")
+            if autofill:
+                fs_name, amount = _resolve_fee_structure(program, company)
+                values[fs_key] = fs_name or ""
+                if not getattr(doc, key, None) and amount:
+                    values[key] = amount
             continue
         group = frappe.get_doc("Student Group", name)
         group.check_permission("read")
         if group.program != program or group.disabled:
             errors.append(f"{name} không khớp cấp độ hoặc đã ngừng hoạt động.")
-        if old and doc.student and not any(r.student == doc.student and r.active for r in group.students):
+        if old and student and not any(r.student == student and r.active for r in group.students):
             errors.append("Học viên không còn thuộc lớp hiện tại.")
-        if not old and doc.student and any(r.student == doc.student for r in group.students):
+        if not old and student and any(r.student == student for r in group.students):
             errors.append("Học viên đã có trong danh sách lớp mới.")
-        key = "current_fee" if old else "new_fee"
-        if autofill and not doc.get(key) and group.program == program and not group.disabled:
-            amount = _group_fee(group, doc.company)
+        if autofill and group.program == program and not group.disabled:
+            fs_name, amount = _resolve_fee_structure(group.program, company, group=group)
             if old and not amount:
-                amount = _previous_fee(group, doc.student, doc.company)
-            if amount:
-                values[key] = amount
-            else:
-                errors.append(f"{name} chưa xác định được một biểu phí duy nhất. Hãy kiểm tra công ty và biểu phí đã duyệt.")
+                fs_name, amount = _previous_fee(group, student, company)
+            values[fs_key] = fs_name or ""
+            if not getattr(doc, key, None):
+                if amount:
+                    values[key] = amount
+                else:
+                    errors.append(f"{name} chưa xác định được một biểu phí duy nhất. Hãy kiểm tra công ty và biểu phí đã duyệt.")
+        elif autofill:
+            values[fs_key] = ""
         total, remaining, error = _sessions(group, now)
         values[total_key], values[remaining_key] = total, remaining
         if error:
             errors.append(error)
         elif not old and not remaining:
             errors.append("Lớp mới không còn buổi nào để học.")
-    current_fee = values.get("current_fee", doc.current_fee)
-    new_fee = values.get("new_fee", doc.new_fee)
+    current_fee = values.get("current_fee", getattr(doc, "current_fee", 0))
+    new_fee = values.get("new_fee", getattr(doc, "new_fee", 0))
     if not current_fee or not new_fee:
         errors.append("Hãy nhập học phí của cả hai khóa.")
     if errors:

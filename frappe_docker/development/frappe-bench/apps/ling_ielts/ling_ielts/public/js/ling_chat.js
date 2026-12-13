@@ -155,7 +155,7 @@
         }
         mount() {
             this.root.classList.toggle('lai-embedded', window.self !== window.top);
-            this.root.innerHTML = `<div class="lai-shell"><aside class="lai-sidebar"><div class="lai-brand"><img src="/assets/ling_ielts/ling-logo.svg" alt="">Ling IELTS</div><button class="lai-button lai-new">+ Cuộc trò chuyện mới</button><small>LỊCH SỬ CỦA BẠN</small><nav class="lai-threads" aria-label="Lịch sử hội thoại"></nav><a class="lai-back" href="/desk/ling-ielts/ling-overview" target="_top">← Quay lại hệ thống</a></aside><section class="lai-main"><header class="lai-header"><div><h1>Trợ lý AI</h1><p>Học tập rõ hướng. Tra cứu đúng quyền.</p></div><span class="lai-role">Đang tải…</span></header><div class="lai-status" role="status">Đang kết nối…</div><div class="lai-scroll"><div class="lai-content" role="log" aria-label="Nội dung hội thoại" aria-live="polite"></div></div><footer class="lai-composer"><div class="lai-progress" role="status"></div><form class="lai-form"><textarea aria-label="Tin nhắn cho trợ lý AI" maxlength="8000" placeholder="Hỏi về lịch học, kết quả hoặc kế hoạch ôn tập…" rows="2" disabled></textarea><button type="submit" class="lai-button lai-send" disabled>Gửi ↗</button></form><p class="lai-footnote">AI chỉ tra cứu dữ liệu bạn có quyền xem; không duyệt đơn, thu tiền hay sửa hồ sơ. Hãy đối chiếu gợi ý với giáo viên.</p></footer></section></div>`;
+            this.root.innerHTML = `<div class="lai-shell"><aside class="lai-sidebar"><div class="lai-brand"><img src="/assets/ling_ielts/ling-logo.svg" alt="">Ling IELTS</div><button class="lai-button lai-new">+ Cuộc trò chuyện mới</button><small>Lịch sử hội thoại</small><nav class="lai-threads" aria-label="Lịch sử hội thoại"></nav><a class="lai-back" href="/desk/ling-ielts/ling-overview" target="_top">← Quay lại hệ thống</a></aside><section class="lai-main"><header class="lai-header"><div><h1>Trợ lý AI</h1><p>Học tập rõ hướng · Tra cứu đúng quyền</p></div><span class="lai-role">Đang tải…</span></header><div class="lai-status" role="status">Đang kết nối…</div><div class="lai-scroll"><div class="lai-content" role="log" aria-label="Nội dung hội thoại" aria-live="polite"></div></div><footer class="lai-composer"><div class="lai-progress" role="status"></div><form class="lai-form"><textarea aria-label="Tin nhắn cho trợ lý AI" maxlength="8000" placeholder="Hỏi về lịch học, kết quả hoặc kế hoạch ôn tập" rows="2" disabled></textarea><button type="submit" class="lai-button lai-send" disabled>Gửi ↗</button></form><p class="lai-footnote">AI chỉ tra cứu dữ liệu bạn có quyền xem; không duyệt đơn, thu tiền hay sửa hồ sơ. Hãy đối chiếu gợi ý với giáo viên</p></footer></section></div>`;
             this.messages = this.root.querySelector('.lai-content'); this.input = this.root.querySelector('textarea');
             this.form = this.root.querySelector('form'); this.send = this.root.querySelector('.lai-send');
             this.form.addEventListener('submit', event => {event.preventDefault(); this.submit();});
@@ -167,7 +167,7 @@
                 this.root.querySelectorAll('.lai-thread').forEach(el => el.removeAttribute('aria-current'));
             });
         }
-        notice(message, error = false) { const el = this.root.querySelector('.lai-status'); el.textContent = message; el.dataset.error = String(error); }
+        notice(message, error = false) { const el = this.root.querySelector('.lai-status'); el.textContent = message; el.dataset.error = String(error); el.setAttribute('role', error ? 'alert' : 'status'); }
         progress(message) { this.root.querySelector('.lai-progress').textContent = message; }
         setBusy(value) { this.busy = value; this.send.disabled = value || !this.boot?.ai_ready; this.input.disabled = value || !this.boot?.ai_ready; this.progress(value ? 'Trợ lý đang tra cứu và kiểm tra quyền dữ liệu…' : ''); }
         stop() { this.version++; clearTimeout(this.timer); clearTimeout(this.streamTimer); this.clearPartial?.(); }
@@ -183,7 +183,8 @@
             this.setBusy(false); this.welcome(); await this.threads();
         }
         welcome() {
-            this.messages.innerHTML = `<section class="lai-welcome"><div class="lai-welcome-lead"><span class="lai-eyebrow">TRỢ LÝ HỌC TẬP LING IELTS</span><h2>Hiểu việc học.<br>Rõ bước tiếp theo.</h2><p>Tra cứu thông tin và tìm hướng ôn luyện từ dữ liệu bạn được phép xem.</p><span class="lai-hero-symbol" aria-hidden="true">✳</span></div><div class="lai-suggestion-heading">Bắt đầu từ một câu hỏi <span>Gợi ý dành cho bạn</span></div><div class="lai-prompts"></div></section>`;
+            const heroArt = `<svg class="lai-hero-art" viewBox="0 0 220 140" fill="none" aria-hidden="true"><path d="M0 118C44 92 86 132 132 104C172 80 198 112 220 98V140H0Z" fill="#3978D5" fill-opacity=".10"/><path d="M24 128C66 106 108 136 154 114C186 98 206 118 220 112V140H24Z" fill="#3978D5" fill-opacity=".12"/><g transform="translate(114 20)" stroke="#3978D5" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M44 16 8 33l36 17 36-17-36-17Z" fill="#FFFFFF" fill-opacity=".75"/><path d="M22 41v18c0 6 10 11 22 11s22-5 22-11V41"/><path d="M80 33v21"/></g></svg>`;
+            this.messages.innerHTML = `<section class="lai-welcome"><div class="lai-welcome-lead"><div class="lai-welcome-copy"><h2>Hiểu việc học.<br>Rõ bước tiếp theo</h2><p>Tra cứu thông tin và tìm hướng ôn luyện từ dữ liệu bạn được phép xem.</p></div>${heroArt}</div><div class="lai-suggestion-heading">Bắt đầu từ một câu hỏi <span>Gợi ý theo vai trò</span></div><div class="lai-prompts"></div></section>`;
             const suggestions = {
                 teacher: ['Hôm nay tôi có những buổi dạy nào?', 'Các lớp tôi phụ trách có bao nhiêu học viên?', 'Thống kê điểm số của các lớp tôi đang dạy hiện tại.', 'Tổng hợp chuyên cần của các lớp tôi phụ trách tháng này.'],
                 guardian: ['Tổng hợp kết quả học tập của con tôi.', 'Con tôi cần cải thiện phần nào theo kết quả hiện có?', 'Hướng dẫn tôi theo dõi chuyên cần và xin nghỉ cho con.'],
@@ -191,7 +192,11 @@
                 manager: ['Tổng quan số học viên và lớp của trung tâm.', 'Thống kê sĩ số từng lớp.', 'Tổng hợp điểm và chuyên cần toàn trung tâm.', 'Tổng hợp học phí và công nợ theo công ty.']
             };
             for (const question of suggestions[this.boot?.persona] || suggestions.manager) {
-                const button = document.createElement('button'); button.type='button'; button.className='lai-prompt'; button.textContent=question;
+                const button = document.createElement('button'); button.type='button'; button.className='lai-prompt';
+                const label = document.createElement('span'); label.className='lai-prompt-text'; label.textContent=question;
+                const iconWrap = document.createElement('span'); iconWrap.className='lai-prompt-icon'; iconWrap.setAttribute('aria-hidden','true');
+                iconWrap.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M7 7h10v10"/></svg>';
+                button.append(label, iconWrap);
                 button.onclick = () => {this.input.value=question; this.input.focus();}; this.messages.querySelector('.lai-prompts').append(button);
             }
         }

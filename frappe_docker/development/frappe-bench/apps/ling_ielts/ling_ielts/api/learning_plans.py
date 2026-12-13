@@ -7,7 +7,39 @@ from ling_ielts.resources.operations import actor
 @frappe.whitelist()
 def list_plans():
     actor()
-    return {"plans": frappe.get_list("Learning Plan", fields=["name", "title", "student", "status", "start_date", "end_date"], order_by="modified desc", limit=100)}
+    plans = frappe.get_list(
+        "Learning Plan",
+        fields=["name", "title", "student", "status", "current_level", "target_level", "start_date", "end_date", "created_by_type"],
+        order_by="modified desc",
+        limit=100,
+    )
+    if not plans:
+        return {"plans": []}
+    plan_names = [p.name for p in plans]
+    counts = {name: {"total": 0, "completed": 0} for name in plan_names}
+    for row in frappe.get_list(
+        "Learning Plan Item",
+        filters={"learning_plan": ["in", plan_names]},
+        fields=["learning_plan", "status"],
+        limit=0,
+    ):
+        bucket = counts.get(row.learning_plan)
+        if not bucket:
+            continue
+        bucket["total"] += 1
+        if row.status == "Completed":
+            bucket["completed"] += 1
+    students = {p.student for p in plans if p.student}
+    student_names = {
+        s.name: s.student_name
+        for s in frappe.get_all("Student", filters={"name": ["in", list(students)]}, fields=["name", "student_name"])
+    } if students else {}
+    for p in plans:
+        bucket = counts.get(p.name, {"total": 0, "completed": 0})
+        p["total_steps"] = bucket["total"]
+        p["completed_steps"] = bucket["completed"]
+        p["student_name"] = student_names.get(p.student) or p.student
+    return {"plans": plans}
 
 
 @frappe.whitelist()

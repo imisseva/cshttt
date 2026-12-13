@@ -1,9 +1,22 @@
 <!doctype html>
 <html lang="vi"><head>
-<link rel="stylesheet" href="/assets/ling_ielts/css/design_tokens.css?v=20261212-ui2"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Thư viện học tập · Ling IELTS</title><link rel="stylesheet" href="/assets/ling_ielts/css/learning_hub.css?v=20261213-ui1"><link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261212-ui2">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Thư viện học tập · Ling IELTS</title>
+<link rel="stylesheet" href="/assets/ling_ielts/css/design_tokens.css?v=20261213-sky4">
+<link rel="stylesheet" href="/assets/ling_ielts/css/learning_hub.css?v=20261213-sky4">
+<link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261213-sky4">
 </head>
 <body class="ling-hub">
 {% include "templates/includes/ling_learning_nav.html" %}
-<main id="learning-hub" data-page="learning-resources"><p>Đang tải…</p></main>
-<script src="/assets/ling_ielts/js/learning_hub.js?v=20261213-levels2"></script><script>new LingLearningHub(document.getElementById('learning-hub'), {{ csrf_token | tojson }});</script></body></html>
+<main id="learning-hub" data-page="learning-resources" aria-busy="true">
+  <div class="hub-loading-shell">
+    <div class="skeleton-line" style="width:220px;height:28px;margin-bottom:10px;"></div>
+    <div class="skeleton-line" style="width:420px;max-width:90%;margin-bottom:24px;"></div>
+    <div class="grid">
+      <div class="card"><div class="skeleton-line" style="width:32%;margin-bottom:12px;"></div><div class="skeleton-line" style="width:76%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:54%;"></div></div>
+      <div class="card"><div class="skeleton-line" style="width:28%;margin-bottom:12px;"></div><div class="skeleton-line" style="width:82%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:60%;"></div></div>
+      <div class="card"><div class="skeleton-line" style="width:36%;margin-bottom:12px;"></div><div class="skeleton-line" style="width:70%;margin-bottom:10px;"></div><div class="skeleton-line" style="width:48%;"></div></div>
+    </div>
+  </div>
+</main>
+<script src="/assets/ling_ielts/js/learning_hub.js?v=20261213-sky4"></script><script>new LingLearningHub(document.getElementById('learning-hub'), {{ csrf_token | tojson }});</script></body></html>

@@ -39,8 +39,8 @@ app_include_js = ["ling_ui.bundle.js"]
 
 # include js, css files in header of web template
 web_include_css = [
-    "/assets/ling_ielts/css/design_tokens.css?v=20261212-ui2",
-    "/assets/ling_ielts/css/shared_components.css?v=20261212-ui2",
+    "/assets/ling_ielts/css/design_tokens.css?v=20261213-sky1",
+    "/assets/ling_ielts/css/shared_components.css?v=20261213-sky1",
 ]
 # web_include_js = "/assets/ling_ielts/js/ling_ielts.js"
 

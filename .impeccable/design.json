@@ -1,0 +1,122 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-13T14:08:00+07:00",
+  "title": "Design System: Ling IELTS",
+  "extensions": {
+    "colorMeta": {
+      "primary-blue": {
+        "role": "primary",
+        "displayName": "Primary Blue",
+        "canonical": "#3978D5",
+        "tonalRamp": ["#172B4D", "#1E4E9E", "#2B64B8", "#3978D5", "#5B92E5", "#9AC0F5", "#DCEBFF", "#F0F5FF"]
+      },
+      "hero-sky": {
+        "role": "secondary",
+        "displayName": "Hero Sky",
+        "canonical": "#DCEBFF",
+        "tonalRamp": ["#172B4D", "#2557A7", "#3978D5", "#76A8EB", "#A9CBFA", "#C9E0FF", "#DCEBFF", "#E5F0FF"]
+      },
+      "sidebar-mist": {
+        "role": "secondary",
+        "displayName": "Sidebar Mist",
+        "canonical": "#F0F5FF",
+        "tonalRamp": ["#172B4D", "#3B527A", "#71809A", "#A8B6CE", "#CBD6E8", "#E3EAF5", "#F0F5FF", "#F8FAFF"]
+      },
+      "canvas-sky-white": {
+        "role": "neutral",
+        "displayName": "Canvas Sky White",
+        "canonical": "#F8FAFF",
+        "tonalRamp": ["#172B4D", "#3B527A", "#71809A", "#A8B6CE", "#CBD6E8", "#E3EAF5", "#F8FAFF", "#FFFFFF"]
+      },
+      "ink-navy": {
+        "role": "neutral",
+        "displayName": "Ink Navy",
+        "canonical": "#172B4D",
+        "tonalRamp": ["#172B4D", "#263F6A", "#3B527A", "#566989", "#71809A", "#A8B6CE", "#E3EAF5", "#F4F7FC"]
+      }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Desk dashboard <h1> and hero headlines." },
+      "headline": { "displayName": "Headline", "purpose": "Major section titles and Portal header titles." },
+      "title": { "displayName": "Title", "purpose": "Card headings, dialogs, and module headers." },
+      "body": { "displayName": "Body", "purpose": "Readable UI text, tables, and form inputs." },
+      "label": { "displayName": "Label", "purpose": "Minimum 12px floor for Vietnamese labels, badges, and timestamps." }
+    },
+    "shadows": [
+      { "name": "shadow-sm", "value": "0 2px 8px rgba(23,43,77,.04)", "purpose": "Subtle resting lift on cards, stat boxes, and composer." },
+      { "name": "shadow-float", "value": "0 12px 32px rgba(23,43,77,.10)", "purpose": "Floating dialogs, dropdowns, and date pickers." }
+    ],
+    "motion": [
+      { "name": "ease-standard", "value": "cubic-bezier(.2,.75,.25,1)", "purpose": "Standard ease-out curve for hovers, drawers, and chart bars." },
+      { "name": "duration-ui", "value": "160ms", "purpose": "Fast color, border, and surface transitions." }
+    ],
+    "breakpoints": [
+      { "name": "wide", "value": "1500px" },
+      { "name": "tablet", "value": "1199px" },
+      { "name": "portal-drawer", "value": "899px" },
+      { "name": "mobile", "value": "767px" },
+      { "name": "compact", "value": "419px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Pill Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Gentle #3978D5 primary CTA button (5% accent).",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">+ Cuộc trò chuyện mới</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 38px; padding: 10px 18px; border-radius: 999px; border: 1px solid #3978D5; background: #3978D5; color: #FFFFFF; font-family: 'LinG Inter', Inter, sans-serif; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 160ms cubic-bezier(.2,.75,.25,1); } .ds-btn-primary:hover { background: #2B64B8; border-color: #2B64B8; } .ds-btn-primary:focus-visible { outline: 3px solid #3978D5; outline-offset: 3px; }"
+    },
+    {
+      "name": "Suggested Question Card",
+      "kind": "card",
+      "refersTo": "card-surface",
+      "description": "White card with #E3EAF5 border, #F0F6FF hover, and sky circle icon.",
+      "html": "<button class=\"ds-prompt\" type=\"button\"><span>Tổng hợp kết quả học tập gần đây của tôi.</span><span class=\"ds-prompt-icon\">↗</span></button>",
+      "css": ".ds-prompt { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: 16px; border-radius: 16px; border: 1px solid #E3EAF5; background: #FFFFFF; color: #172B4D; font-family: 'LinG Inter', Inter, sans-serif; font-size: 13px; text-align: left; cursor: pointer; transition: background-color 160ms cubic-bezier(.2,.75,.25,1); } .ds-prompt:hover { background: #F0F6FF; border-color: #C5D8F6; } .ds-prompt-icon { align-self: flex-end; display: inline-flex; align-items: center; justify-content: center; width: 32px; height: 32px; border-radius: 999px; background: #E8F1FF; color: #3978D5; }"
+    },
+    {
+      "name": "Active Navigation Item",
+      "kind": "nav",
+      "refersTo": "nav-item-active",
+      "description": "Soft #DCEBFF active nav item with Navy text on #F0F5FF sidebar.",
+      "html": "<button class=\"ds-nav-item\" type=\"button\" aria-current=\"page\">Tổng quan</button>",
+      "css": ".ds-nav-item { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: 12px; border: 1px solid #C9DCFA; background: #DCEBFF; color: #172B4D; font-family: 'LinG Inter', Inter, sans-serif; font-size: 13.5px; font-weight: 600; text-align: left; cursor: pointer; } .ds-nav-item:focus-visible { outline: 3px solid #3978D5; outline-offset: 3px; }"
+    },
+    {
+      "name": "Composer Input",
+      "kind": "input",
+      "refersTo": "input-control",
+      "description": "White soft-rounded composer with #E3EAF5 border and gentle blue focus glow.",
+      "html": "<div class=\"ds-composer\"><input class=\"ds-input\" type=\"text\" placeholder=\"Hỏi về lịch học, kết quả hoặc kế hoạch ôn tập\" /></div>",
+      "css": ".ds-composer { padding: 8px; border-radius: 18px; border: 1px solid #E3EAF5; background: #FFFFFF; transition: border-color 160ms, box-shadow 160ms; } .ds-composer:focus-within { border-color: #3978D5; box-shadow: 0 0 0 3px rgba(57,120,213,.16); } .ds-input { width: 100%; border: 0; outline: none; background: transparent; color: #172B4D; font-family: 'LinG Inter', Inter, sans-serif; font-size: 14px; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Bright Study Sanctuary",
+    "overview": "Ling IELTS follows a 75/20/5 light-sky and navy palette: 75% white (#FFFFFF) and blue-white canvas (#F8FAFF), 20% soft sky tints (#F0F5FF sidebar, #DCEBFF active states, #E5F0FF to #C9E0FF hero gradient), and 5% gentle primary blue (#3978D5) for primary actions.",
+    "keyCharacteristics": [
+      "75% white and #F8FAFF light canvas, 20% soft sky-blue orientation surfaces, 5% #3978D5 primary accent.",
+      "Navy #172B4D headlines and icons paired with #71809A secondary metadata and #E3EAF5 borders.",
+      "Full-bleed Portal embedded tabs without duplicate headers, native <dialog> flows, and minimum 12px Vietnamese typography."
+    ],
+    "rules": [
+      { "name": "The 75 / 20 / 5 Balance Rule", "body": "At least 75% of every viewport remains white (#FFFFFF) and #F8FAFF; 20% uses soft sky tints (#F0F5FF, #DCEBFF, #E5F0FF to #C9E0FF); saturated #3978D5 is capped at ~5% for primary buttons and active focal points.", "section": "colors" },
+      { "name": "The Quiet Chrome Rule", "body": "Hero banners use #E5F0FF to #C9E0FF with Navy #172B4D typography and subtle sky-blue vector geometry instead of heavy saturated blue fills.", "section": "colors" },
+      { "name": "The 12px Vietnamese Diacritic Floor", "body": "No user-facing text, badge, status pill, or caption drops below 12px.", "section": "typography" },
+      { "name": "The Sentence-Case Rule", "body": "Headers, kickers, and table columns use natural Vietnamese sentence case without uppercase all-caps tracking.", "section": "typography" }
+    ],
+    "dos": [
+      "Do honor the 75% white/light, 20% soft sky, 5% #3978D5 primary ratio across Desk, Portal, AI Chat, and Learning Hub.",
+      "Do keep hero headlines and sidebar icons/labels in Navy #172B4D on light sky surfaces (#E5F0FF to #C9E0FF, #F0F5FF, #DCEBFF).",
+      "Do hide Portal .page-header and outer frame borders on embedded workspace tabs.",
+      "Do maintain >=12px Vietnamese typography, tabular-nums, and role-tailored copy for Admin, Teacher, Student, and Parent."
+    ],
+    "donts": [
+      "Don't flood hero banners or entire panels with dark cobalt/saturated fills.",
+      "Don't render window.alert(), window.confirm(), or window.prompt() anywhere.",
+      "Don't show double headers or boxed padding around Portal embedded tabs.",
+      "Don't fabricate metrics when permissions are absent."
+    ]
+  }
+}

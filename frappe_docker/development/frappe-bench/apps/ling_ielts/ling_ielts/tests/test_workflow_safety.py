@@ -14,7 +14,10 @@ from ling_ielts import tasks, reschedule_audit as audit
 from ling_ielts import transfer_checks as checks
 from ling_ielts import transfer_credit as credit
 from ling_ielts.student_leave import LingStudentLeaveApplication, guard_attendance
-from ling_ielts.ling_ielts.doctype.level_transfer_request.level_transfer_request import LevelTransferRequest
+from ling_ielts.ling_ielts.doctype.level_transfer_request.level_transfer_request import (
+    LevelTransferRequest,
+    _student_placement,
+)
 
 
 class FeeGuardTests(unittest.TestCase):
@@ -82,6 +85,44 @@ class TransferEvidenceTests(unittest.TestCase):
             group.custom_total_sessions=24
             with self.assertRaises(ValueError): credit.quote(doc,strict=True)
             self.assertTrue(credit.quote(doc)["quote_note"])
+
+    def test_autofill_fee_structure_for_new_program_and_group(self):
+        doc = SimpleNamespace(
+            company="tri", student=None,
+            current_student_group="", current_program="", current_fee=0,
+            new_student_group="", new_program="IELTS 6.0-6.5", new_fee=0,
+        )
+        fs_row = [SimpleNamespace(name="EDU-FST-2026-00002", company="tri", total_amount=4000000)]
+        with patch.object(frappe, "get_all", return_value=fs_row):
+            values = credit.quote(doc, autofill=True)
+        self.assertEqual(values["new_fee_structure"], "EDU-FST-2026-00002")
+        self.assertEqual(values["new_fee"], 4000000)
+
+        target = SimpleNamespace(
+            name="IETLS 6.0 toi", program="IELTS 6.0-6.5", academic_year="Ki 1", academic_term=None,
+            custom_total_sessions=2, students=[], disabled=0, check_permission=Mock(),
+        )
+        doc.new_student_group = "IETLS 6.0 toi"
+        rows = [
+            SimpleNamespace(schedule_date="2099-01-01", from_time="18:00:00", custom_session_status="Đã xếp"),
+            SimpleNamespace(schedule_date="2099-01-02", from_time="18:00:00", custom_session_status="Đã xếp"),
+        ]
+        with patch.object(frappe, "get_doc", return_value=target), patch.object(frappe, "get_list", return_value=rows), patch.object(frappe, "get_all", return_value=fs_row):
+            values = credit.quote(doc, autofill=True)
+        self.assertEqual(values["new_fee_structure"], "EDU-FST-2026-00002")
+        self.assertEqual(values["new_fee"], 4000000)
+        self.assertEqual(values["new_attend_sessions"], 2)
+
+    def test_student_placement_returns_active_groups_and_band(self):
+        with patch.object(frappe, "get_all", side_effect=[
+            ["G1", "G2"],
+            [SimpleNamespace(name="G1", program="P1"), SimpleNamespace(name="G2", program="P2")],
+        ]), patch.object(frappe.db, "get_value", return_value=5.5):
+            placed = _student_placement("S1")
+        self.assertEqual(placed["current_student_group"], "G1")
+        self.assertEqual(placed["current_program"], "P1")
+        self.assertEqual(placed["current_upper_band"], 5.5)
+        self.assertEqual(placed["active_groups"], ["G1", "G2"])
 
 
 class ReminderTests(unittest.TestCase):

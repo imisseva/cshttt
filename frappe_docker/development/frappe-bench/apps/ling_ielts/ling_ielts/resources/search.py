@@ -85,7 +85,16 @@ def search(query="", filters=None, semantic=False, limit=None, inferred_filters=
         doc.check_permission("read")
         if not resource_readable(doc):
             continue
-        result.append({"name": doc.name, "title": doc.title, "description": doc.description,
-            "resource_type": doc.resource_type, "status": doc.status, "distance": distances.get(doc.name)})
-    return {"resources": result, "mode": mode, "warning": warning, "limit": limit,
+        result.append({
+            "name": doc.name,
+            "title": doc.title,
+            "description": doc.description,
+            "resource_type": doc.resource_type,
+            "status": doc.status,
+            "skills": [r.skill for r in doc.get("skills", []) if r.skill],
+            "levels": [r.level for r in doc.get("levels", []) if r.level],
+            "courses": [r.course for r in doc.get("courses", []) if r.course],
+            "distance": distances.get(doc.name),
+        })
+    return {"resources": result, "total": len(docs), "mode": mode, "warning": warning, "limit": limit,
         "filters": filters, "scope": "Metadata only; no file contents were read."}

@@ -119,9 +119,19 @@ def generate(report):
 def get_report(report):
     fresh_permissions()
     doc = owned_report(report)
-    return {"name": doc.name, "status": doc.status, "content": doc.content,
-            "facts": frappe.parse_json(doc.facts or "{}"), "missing_data": frappe.parse_json(doc.missing_data or "[]"),
-            "generated_at": doc.generated_at, "error_code": doc.error_code}
+    return {
+        "name": doc.name,
+        "status": doc.status,
+        "student": doc.student,
+        "student_name": frappe.db.get_value("Student", doc.student, "student_name") or doc.student,
+        "period_start": doc.period_start,
+        "period_end": doc.period_end,
+        "content": doc.content,
+        "facts": frappe.parse_json(doc.facts or "{}"),
+        "missing_data": frappe.parse_json(doc.missing_data or "[]"),
+        "generated_at": doc.generated_at,
+        "error_code": doc.error_code,
+    }
 
 
 def validate_recipient(student, guardian):

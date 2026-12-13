@@ -1,18 +1,18 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<link rel="stylesheet" href="/assets/ling_ielts/css/design_tokens.css?v=20261212-ui2">
+<link rel="stylesheet" href="/assets/ling_ielts/css/design_tokens.css?v=20261213-sky4">
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{ title or "Ling IELTS Portal" }}</title>
-  <link rel="stylesheet" href="/assets/ling_ielts/css/ling_portal.css?v=20261213-ui1">
-<link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261212-ui2">
+  <link rel="stylesheet" href="/assets/ling_ielts/css/ling_portal.css?v=20261213-sky4">
+<link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261213-sky4">
 </head>
 <body class="ling-portal">
   <div class="app-shell">
     <div id="sidebar-backdrop" class="sidebar-backdrop"></div>
 
-    <aside id="sidebar" class="sidebar" aria-label="Điều hướng cổng học viên">
+    <aside id="sidebar" class="sidebar" aria-label="Điều hướng cổng thông tin">
       <div class="sidebar-brand">
         <img src="/assets/ling_ielts/ling-logo.svg" alt="Ling IELTS" />
         <div>
@@ -38,8 +38,8 @@
           <span class="nav-label">Thông báo</span>
           <span id="badge-notifications" class="nav-count is-alert" style="display:none;">0</span>
         </button>
-        <div class="nav-divider" aria-hidden="true"></div>
-        <button class="nav-btn active" data-tab="overview" type="button">
+        <div class="nav-group-label">Học tập</div>
+        <button class="nav-btn active" data-tab="overview" type="button" aria-current="page">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>
           <span class="nav-label">Tổng quan</span>
         </button>
@@ -57,6 +57,7 @@
           <span class="nav-label">Chuyên cần &amp; Điểm</span>
           <span id="badge-results" class="nav-count" style="display:none;">0</span>
         </button>
+        <div class="nav-group-label">Hành chính &amp; Học phí</div>
         <button class="nav-btn" data-tab="leaves" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M9 13h6M9 17h4"/></svg>
           <span class="nav-label">Đơn xin nghỉ</span>
@@ -67,7 +68,7 @@
           <span class="nav-label">Học phí &amp; Chuyển cấp</span>
           <span id="badge-fees" class="nav-count" style="display:none;">0</span>
         </button>
-        <div class="nav-divider" aria-hidden="true"></div>
+        <div class="nav-group-label">Tự học &amp; AI</div>
         <button class="nav-btn" data-tab="assistant" type="button">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
           <span class="nav-label">Trợ lý AI</span>
@@ -146,7 +147,7 @@
         <div class="page-header">
           <div>
             <h1 id="page-title" class="page-title">Tổng quan học tập</h1>
-            <p id="page-subtitle" class="page-subtitle">Đang tải thông tin học viên...</p>
+            <p id="page-subtitle" class="page-subtitle">Đang tải thông tin...</p>
           </div>
           <div class="header-controls">
             <button id="refresh-btn" class="btn btn-sm" type="button">Làm mới</button>
@@ -170,29 +171,44 @@
   </div>
 
   <dialog id="leave-dialog">
-    <h2 style="margin:0 0 12px;font-size:17px;">Gửi đơn xin nghỉ học</h2>
+    <h2 style="margin:0 0 12px;font-size:var(--ds-text-18);">Gửi đơn xin nghỉ học</h2>
     <div id="leave-select-wrap" class="form-field" style="display:none;">
       <label for="leave-schedule-select" class="form-label">Chọn buổi học muốn xin nghỉ</label>
       <select id="leave-schedule-select"></select>
     </div>
-    <p id="leave-session-label" style="font-size:13px;color:var(--text-secondary);margin:0 0 10px;"></p>
+    <p id="leave-session-label" style="font-size:var(--ds-text-14);color:var(--text-secondary);margin:0 0 12px;"></p>
     <div class="form-field">
       <label for="leave-reason" class="form-label">Lý do xin nghỉ</label>
-      <textarea id="leave-reason" rows="4" style="width:100%;" placeholder="Nhập lý do xin nghỉ (trước giờ học tối thiểu 30 phút)..."></textarea>
+      <textarea id="leave-reason" rows="4" style="width:100%;" placeholder="Nhập lý do xin nghỉ (trước giờ học tối thiểu 30 phút)"></textarea>
     </div>
-    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:14px;">
+    <p id="leave-error" class="inline-error" role="alert" hidden></p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
       <button id="leave-cancel" class="btn" type="button">Hủy</button>
       <button id="leave-submit" class="btn btn-primary" type="button">Gửi đơn</button>
     </div>
   </dialog>
 
-  <dialog id="vnpay-dialog">
-    <h2 style="margin:0 0 8px;font-size:17px;">Thanh toán học phí qua VNPay</h2>
-    <p id="vnpay-meta" style="font-size:13px;color:var(--text-secondary);margin:0 0 14px;"></p>
-    <div id="vnpay-qr-box" style="display:flex;justify-content:center;align-items:center;min-height:200px;padding:12px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-ctrl);margin-bottom:12px;">
-      <span style="color:var(--text-secondary);font-size:13px;">Đang tạo mã QR VNPay...</span>
+  <dialog id="transfer-dialog">
+    <h2 id="transfer-dialog-title" style="margin:0 0 8px;font-size:var(--ds-text-18);">Phản hồi đề xuất chuyển cấp</h2>
+    <p id="transfer-dialog-summary" style="font-size:var(--ds-text-14);color:var(--text-secondary);margin:0 0 16px;line-height:1.55;"></p>
+    <div id="transfer-reason-wrap" class="form-field" style="display:none;">
+      <label for="transfer-reason" class="form-label">Lý do từ chối chuyển cấp</label>
+      <textarea id="transfer-reason" rows="3" style="width:100%;" placeholder="Nhập lý do từ chối để trung tâm nắm thông tin"></textarea>
     </div>
-    <p id="vnpay-hint" style="font-size:12px;color:var(--text-secondary);margin:0 0 14px;text-align:center;">
+    <p id="transfer-error" class="inline-error" role="alert" hidden></p>
+    <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:16px;">
+      <button id="transfer-cancel" class="btn" type="button">Hủy</button>
+      <button id="transfer-submit" class="btn btn-primary" type="button">Xác nhận</button>
+    </div>
+  </dialog>
+
+  <dialog id="vnpay-dialog">
+    <h2 style="margin:0 0 8px;font-size:var(--ds-text-18);">Thanh toán học phí qua VNPay</h2>
+    <p id="vnpay-meta" style="font-size:var(--ds-text-14);color:var(--text-secondary);margin:0 0 16px;"></p>
+    <div id="vnpay-qr-box" style="display:flex;justify-content:center;align-items:center;min-height:200px;padding:12px;background:var(--surface-subtle);border:1px solid var(--border);border-radius:var(--radius-ctrl);margin-bottom:12px;">
+      <span style="color:var(--text-secondary);font-size:var(--ds-text-14);">Đang tạo mã QR VNPay...</span>
+    </div>
+    <p id="vnpay-hint" style="font-size:var(--ds-text-12);color:var(--text-secondary);margin:0 0 16px;text-align:center;">
       Quét mã QR bằng điện thoại hoặc bấm nút bên dưới để mở cổng thanh toán VNPay Sandbox.
     </p>
     <div style="display:flex;justify-content:flex-end;gap:8px;">
@@ -231,10 +247,11 @@
       dashboard: null,
       activeTab: "overview",
       embedQuery: {},
-      calendarMonth: new Date().toISOString().slice(0, 7),
-      calendarSelectedDate: new Date().toISOString().slice(0, 10),
+      calendarMonth: "",
+      calendarSelectedDate: "",
       scheduleFilter: "upcoming",
       leaveTargetSchedule: null,
+      transferDraft: null,
       notifications: [],
       unreadCount: 0,
       notifFilter: "all",
@@ -279,6 +296,9 @@
       const d = String(now.getDate()).padStart(2, "0");
       return `${y}-${m}-${d}`;
     }
+
+    state.calendarMonth = todayIsoLocal().slice(0, 7);
+    state.calendarSelectedDate = todayIsoLocal();
 
     function relativeDateTag(isoDate) {
       if (!isoDate) return "";
@@ -360,6 +380,7 @@
         box.style.display = "none";
         return;
       }
+      box.setAttribute("role", type === "error" ? "alert" : "status");
       box.className = `alert is-${type}`;
       box.style.display = "flex";
       text.textContent = msg;
@@ -415,7 +436,8 @@
       if (stu) {
         const groups = state.dashboard.student_groups || [];
         const groupText = groups.length ? `Lớp: ${groups.join(", ")}` : "Chưa xếp lớp";
-        document.getElementById("page-subtitle").textContent = `${stu.student_name} (${stu.name}) · ${groupText}`;
+        const prefix = state.role === "Guardian" ? "Phụ huynh theo dõi: " : "";
+        document.getElementById("page-subtitle").textContent = `${prefix}${stu.student_name} (${stu.name}) · ${groupText}`;
       } else {
         document.getElementById("page-subtitle").textContent = meta.desc;
       }
@@ -518,7 +540,7 @@
               <div class="list-item-title">Học phí chưa thanh toán</div>
               <div class="list-item-sub tabular">${unpaidCount} phiếu còn nợ tổng cộng ${esc(fmtMoney(outstanding))}</div>
             </div>
-            <button class="btn btn-sm js-goto-tab" data-tab="fees" type="button">Xem học phí</button>
+            <button class="btn btn-primary btn-sm js-goto-tab" data-tab="fees" type="button">Thanh toán ngay</button>
           </div>
         `);
       }
@@ -592,11 +614,12 @@
     }
 
     function renderCalendar(d) {
-      const [yr, mo] = (state.calendarMonth || new Date().toISOString().slice(0, 7)).split("-").map(Number);
+      const localToday = todayIsoLocal();
+      const [yr, mo] = (state.calendarMonth || localToday.slice(0, 7)).split("-").map(Number);
       const firstDay = new Date(yr, mo - 1, 1);
       const startOffset = (firstDay.getDay() + 6) % 7;
       const gridStart = new Date(yr, mo - 1, 1 - startOffset);
-      const todayIso = new Date().toISOString().slice(0, 10);
+      const todayIso = localToday;
       const byDate = new Map();
       const pushEvt = (dateStr, item) => {
         if (!dateStr) return;
@@ -616,7 +639,7 @@
         const pills = items.slice(0, 3).map(it => it.kind === "exam"
           ? `<div class="cal-pill cal-pill-exam" title="${esc(it.data.assessment_name || "Kiểm tra")}">Thi: ${esc(it.data.assessment_name || it.data.course || "Kiểm tra")}</div>`
           : `<div class="cal-pill cal-pill-class" title="${esc(it.data.course || "Buổi học")}">${esc(String(it.data.from_time || "").slice(0, 5))} ${esc(it.data.course || "Học")}</div>`
-        ).join("") + (items.length > 3 ? `<div style="font-size:11px;color:var(--text-secondary);">+${items.length - 3} mục</div>` : "");
+        ).join("") + (items.length > 3 ? `<div style="font-size:12px;color:var(--text-secondary);">+${items.length - 3} mục</div>` : "");
         cells.push(`<button type="button" class="${cls}" data-cal-date="${iso}"><span class="cal-day-num">${cur.getDate()}</span>${pills}</button>`);
       }
 
@@ -807,7 +830,10 @@
       return `
         <div class="card">
           <div class="card-head">
-            <h2 class="card-title">Danh sách đơn xin nghỉ (${d.leaves.length})</h2>
+            <div>
+              <h2 class="card-title">Danh sách đơn xin nghỉ (${d.leaves.length})</h2>
+              ${eligible.length ? "" : `<p class="leave-hint">Hiện chưa có buổi sắp tới đủ điều kiện (cần gửi trước giờ học tối thiểu 30 phút).</p>`}
+            </div>
             <button id="new-leave-btn" class="btn btn-primary btn-sm" type="button" ${eligible.length ? "" : "disabled"}>Gửi đơn xin nghỉ</button>
           </div>
           <div class="table-wrap">
@@ -852,7 +878,11 @@
                <button class="btn btn-sm btn-primary js-transfer-agree" data-transfer="${esc(t.name)}" type="button">Đồng ý</button>
                <button class="btn btn-sm js-transfer-reject" data-transfer="${esc(t.name)}" type="button">Từ chối</button>
              </div>`
-          : (t.rejection_reason ? `<span style="color:var(--text-secondary);font-size:12.5px;">${esc(t.rejection_reason)}</span>` : "—");
+          : (t.rejection_reason
+              ? `<span style="color:var(--text-secondary);font-size:12.5px;">${esc(t.rejection_reason)}</span>`
+              : (t.docstatus === 0 && t.status === "Chờ duyệt" && d.can_respond_transfer === false
+                  ? `<span style="color:var(--text-secondary);font-size:12.5px;">Học viên phản hồi trực tiếp</span>`
+                  : "—"));
         return `
         <tr>
           <td><strong>${esc(t.current_program)}</strong> → <strong>${esc(t.new_program)}</strong></td>
@@ -899,7 +929,8 @@
       const root = document.getElementById("workspace-root");
       if (meta && meta.embedSrc) {
         const query = state.embedQuery[state.activeTab] || "";
-        root.innerHTML = `<iframe class="portal-embed-frame" src="${esc(meta.embedSrc + query)}" title="${esc(meta.title)}"></iframe>`;
+        const src = query ? `${meta.embedSrc}${query}${query.includes("?") ? "&" : "?"}embed=1` : `${meta.embedSrc}?embed=1`;
+        root.innerHTML = `<iframe class="portal-embed-frame" src="${esc(src)}" title="${esc(meta.title)}"></iframe>`;
         return;
       }
       if (!d) return;
@@ -923,11 +954,25 @@
       if (!TAB_META[tab]) return;
       state.activeTab = tab;
       document.querySelectorAll(".nav-btn[data-tab]").forEach(btn => {
-        btn.classList.toggle("active", btn.dataset.tab === tab);
+        const isCurrent = btn.dataset.tab === tab;
+        btn.classList.toggle("active", isCurrent);
+        if (isCurrent) {
+          btn.setAttribute("aria-current", "page");
+          btn.scrollIntoView({ block: "nearest" });
+        } else {
+          btn.removeAttribute("aria-current");
+        }
       });
       renderActiveView();
       closeMobileMenu();
     }
+
+    window.addEventListener("message", (event) => {
+      if (event.origin !== window.location.origin || !event.data) return;
+      if (event.data.type === "ling-portal-tab" && TAB_META[event.data.tab]) {
+        setActiveTab(event.data.tab);
+      }
+    });
 
     const DOC_TO_TAB = {
       "Course Schedule": { tab: "schedules", label: "Lịch học" },
@@ -1043,6 +1088,8 @@
     async function loadDashboard(studentId) {
       state.selectedStudent = studentId;
       showAlert("");
+      const root = document.getElementById("workspace-root");
+      root.setAttribute("aria-busy", "true");
       renderLoadingSkeleton();
       try {
         state.dashboard = await callApi("ling_ielts.api.portal.get_student_dashboard", { student: studentId });
@@ -1052,8 +1099,10 @@
         updateNavBadges();
         renderActiveView();
       } catch (err) {
-        document.getElementById("workspace-root").innerHTML = '<div class="card"><div class="empty">Không thể tải dữ liệu học tập. Vui lòng thử lại.</div></div>';
+        root.innerHTML = '<div class="card"><div class="empty">Không thể tải dữ liệu học tập. Vui lòng thử lại.</div></div>';
         showAlert(err.message, "error", true);
+      } finally {
+        root.setAttribute("aria-busy", "false");
       }
     }
 
@@ -1084,14 +1133,27 @@
         labelEl.style.display = "none";
       }
 
+      const errEl = document.getElementById("leave-error");
+      errEl.hidden = true;
+      errEl.textContent = "";
       document.getElementById("leave-reason").value = "";
       document.getElementById("leave-dialog").showModal();
+    }
+
+    function syncSidebarA11y() {
+      const sidebar = document.getElementById("sidebar");
+      const isMobile = window.matchMedia("(max-width: 899px)").matches;
+      const isOpen = sidebar.classList.contains("open");
+      const hidden = isMobile && !isOpen;
+      sidebar.inert = hidden;
+      sidebar.setAttribute("aria-hidden", hidden ? "true" : "false");
     }
 
     function closeMobileMenu() {
       document.getElementById("sidebar").classList.remove("open");
       document.getElementById("sidebar-backdrop").classList.remove("open");
       document.getElementById("menu-toggle").setAttribute("aria-expanded", "false");
+      syncSidebarA11y();
     }
 
     document.getElementById("menu-toggle").addEventListener("click", () => {
@@ -1100,7 +1162,11 @@
       sidebar.classList.toggle("open", open);
       document.getElementById("sidebar-backdrop").classList.toggle("open", open);
       document.getElementById("menu-toggle").setAttribute("aria-expanded", String(open));
+      syncSidebarA11y();
     });
+
+    window.addEventListener("resize", syncSidebarA11y);
+    syncSidebarA11y();
 
     document.getElementById("sidebar-backdrop").addEventListener("click", closeMobileMenu);
 
@@ -1245,11 +1311,24 @@
       document.getElementById("leave-dialog").close();
     });
 
+    document.getElementById("leave-reason").addEventListener("input", () => {
+      const errEl = document.getElementById("leave-error");
+      if (!errEl.hidden) {
+        errEl.hidden = true;
+        errEl.textContent = "";
+      }
+    });
+
     document.getElementById("leave-submit").addEventListener("click", async () => {
       const reason = document.getElementById("leave-reason").value.trim();
       const submitBtn = document.getElementById("leave-submit");
+      const errEl = document.getElementById("leave-error");
+      errEl.hidden = true;
+      errEl.textContent = "";
       if (!reason) {
-        alert("Vui lòng nhập lý do xin nghỉ.");
+        errEl.textContent = "Vui lòng nhập lý do xin nghỉ.";
+        errEl.hidden = false;
+        document.getElementById("leave-reason").focus();
         return;
       }
       submitBtn.disabled = true;
@@ -1264,7 +1343,8 @@
         await loadDashboard(state.selectedStudent);
         showAlert("Đã gửi đơn xin nghỉ thành công.", "ok");
       } catch (err) {
-        alert(err.message);
+        errEl.textContent = err.message;
+        errEl.hidden = false;
       } finally {
         submitBtn.disabled = false;
         submitBtn.textContent = "Gửi đơn";
@@ -1276,8 +1356,9 @@
       if (nav) {
         const delta = Number(nav.dataset.calNav);
         if (delta === 0) {
-          state.calendarMonth = new Date().toISOString().slice(0, 7);
-          state.calendarSelectedDate = new Date().toISOString().slice(0, 10);
+          const localToday = todayIsoLocal();
+          state.calendarMonth = localToday.slice(0, 7);
+          state.calendarSelectedDate = localToday;
         } else {
           const [yr, mo] = state.calendarMonth.split("-").map(Number);
           const next = new Date(yr, mo - 1 + delta, 1);
@@ -1294,40 +1375,95 @@
       }
       const agreeBtn = e.target.closest(".js-transfer-agree");
       if (agreeBtn) {
-        handleTransferResponse(agreeBtn, "agree");
+        openTransferDialog(agreeBtn.dataset.transfer, "agree");
         return;
       }
       const rejectBtn = e.target.closest(".js-transfer-reject");
       if (rejectBtn) {
-        handleTransferResponse(rejectBtn, "reject");
+        openTransferDialog(rejectBtn.dataset.transfer, "reject");
       }
     });
 
-    async function handleTransferResponse(btn, decision) {
-      const name = btn.dataset.transfer;
-      let reason = "";
+    function openTransferDialog(name, decision) {
+      const item = (state.dashboard?.transfers || []).find(t => t.name === name);
+      state.transferDraft = { name, decision };
+      const dialog = document.getElementById("transfer-dialog");
+      const titleEl = document.getElementById("transfer-dialog-title");
+      const summaryEl = document.getElementById("transfer-dialog-summary");
+      const reasonWrap = document.getElementById("transfer-reason-wrap");
+      const reasonInput = document.getElementById("transfer-reason");
+      const errEl = document.getElementById("transfer-error");
+      const submitBtn = document.getElementById("transfer-submit");
+
+      errEl.hidden = true;
+      errEl.textContent = "";
+      reasonInput.value = "";
+      const routeText = item ? `${item.current_program} → ${item.new_program}` : name;
+      const feeText = item ? fmtMoney(item.additional_fee) : "0 đ";
+
       if (decision === "agree") {
-        if (!window.confirm("Xác nhận đồng ý chuyển cấp độ này?")) return;
+        titleEl.textContent = "Xác nhận đồng ý chuyển cấp";
+        summaryEl.textContent = `Lộ trình: ${routeText} · Phụ thu dự kiến: ${feeText}. Sau khi đồng ý, trung tâm sẽ lập phiếu phụ thu (nếu có) và hoàn tất chuyển lớp.`;
+        reasonWrap.style.display = "none";
+        submitBtn.textContent = "Đồng ý chuyển cấp";
       } else {
-        const input = window.prompt("Vui lòng nhập lý do từ chối chuyển cấp:");
-        if (input === null) return;
-        reason = input.trim();
+        titleEl.textContent = "Từ chối đề xuất chuyển cấp";
+        summaryEl.textContent = `Lộ trình: ${routeText} · Phụ thu dự kiến: ${feeText}. Vui lòng nêu rõ lý do để trung tâm nắm thông tin.`;
+        reasonWrap.style.display = "block";
+        submitBtn.textContent = "Xác nhận từ chối";
+      }
+      dialog.showModal();
+    }
+
+    document.getElementById("transfer-cancel").addEventListener("click", () => {
+      document.getElementById("transfer-dialog").close();
+    });
+
+    document.getElementById("transfer-reason").addEventListener("input", () => {
+      const errEl = document.getElementById("transfer-error");
+      if (!errEl.hidden) {
+        errEl.hidden = true;
+        errEl.textContent = "";
+      }
+    });
+
+    document.getElementById("transfer-submit").addEventListener("click", async () => {
+      const draft = state.transferDraft;
+      if (!draft) return;
+      const submitBtn = document.getElementById("transfer-submit");
+      const errEl = document.getElementById("transfer-error");
+      const reasonEl = document.getElementById("transfer-reason");
+      let reason = "";
+      errEl.hidden = true;
+      errEl.textContent = "";
+      if (draft.decision === "reject") {
+        reason = reasonEl.value.trim();
         if (!reason) {
-          showAlert("Vui lòng nhập lý do từ chối.", "error");
+          errEl.textContent = "Vui lòng nhập lý do từ chối chuyển cấp.";
+          errEl.hidden = false;
+          reasonEl.focus();
           return;
         }
       }
-      btn.disabled = true;
+      submitBtn.disabled = true;
+      submitBtn.textContent = "Đang gửi...";
       try {
-        await callApi("ling_ielts.api.portal.respond_transfer_request", { name, decision, reason });
+        await callApi("ling_ielts.api.portal.respond_transfer_request", {
+          name: draft.name,
+          decision: draft.decision,
+          reason
+        });
+        document.getElementById("transfer-dialog").close();
         await loadDashboard(state.selectedStudent);
-        showAlert(decision === "agree" ? "Đã xác nhận đồng ý chuyển cấp độ." : "Đã gửi phản hồi từ chối chuyển cấp độ.", "ok");
+        showAlert(draft.decision === "agree" ? "Đã xác nhận đồng ý chuyển cấp độ." : "Đã gửi phản hồi từ chối chuyển cấp độ.", "ok");
       } catch (err) {
-        showAlert(err.message, "error");
+        errEl.textContent = err.message;
+        errEl.hidden = false;
       } finally {
-        btn.disabled = false;
+        submitBtn.disabled = false;
+        submitBtn.textContent = draft.decision === "agree" ? "Đồng ý chuyển cấp" : "Xác nhận từ chối";
       }
-    }
+    });
 
     document.getElementById("student-picker").addEventListener("change", (e) => {
       loadDashboard(e.target.value);
@@ -1362,6 +1498,14 @@
         const roleLabel = boot.role === "Guardian" ? "Phụ huynh" : (boot.role === "Student" ? "Học viên" : "Nhân sự");
         document.getElementById("role-pill").textContent = roleLabel;
         document.getElementById("mobile-role-pill").textContent = roleLabel;
+        document.getElementById("sidebar").setAttribute(
+          "aria-label",
+          boot.role === "Guardian" ? "Điều hướng cổng phụ huynh" : "Điều hướng cổng học viên"
+        );
+        if (boot.role === "Guardian") {
+          TAB_META.overview = { title: "Tổng quan học tập của con", desc: "Buổi học tiếp theo, chuyên cần và học phí của con." };
+          TAB_META.fees = { title: "Học phí & Chuyển cấp của con", desc: "Thanh toán học phí qua VNPay và theo dõi yêu cầu chuyển cấp." };
+        }
 
         if (boot.role === "Staff") {
           document.getElementById("desk-link").style.display = "inline-flex";
@@ -1394,12 +1538,13 @@
         wrap.style.display = "block";
 
         if (state.students.length === 1) {
+          document.getElementById("student-picker-label").textContent = boot.role === "Guardian" ? "Học viên được liên kết" : "Hồ sơ đang xem";
           document.getElementById("student-single-name").textContent = state.students[0].student_name;
           document.getElementById("student-single-id").textContent = state.students[0].name;
           singleBox.style.display = "block";
           picker.style.display = "none";
         } else {
-          document.getElementById("student-picker-label").textContent = "Chọn học viên";
+          document.getElementById("student-picker-label").textContent = boot.role === "Guardian" ? "Chọn con để theo dõi" : "Chọn học viên";
           picker.innerHTML = state.students.map(s => `<option value="${esc(s.name)}">${esc(s.student_name)} (${esc(s.name)})</option>`).join("");
           picker.style.display = "block";
           singleBox.style.display = "none";

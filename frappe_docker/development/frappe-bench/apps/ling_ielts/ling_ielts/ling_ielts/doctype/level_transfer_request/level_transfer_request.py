@@ -222,6 +222,15 @@ class LevelTransferRequest(Document):
 
     def _get_fee_structure(self):
         receivable = frappe.db.get_value("Company", self._get_company(), "default_receivable_account")
+        if self.get("new_fee_structure"):
+            fs = frappe.db.get_value(
+                "Fee Structure",
+                self.new_fee_structure,
+                ["name", "docstatus", "program", "receivable_account"],
+                as_dict=True,
+            )
+            if fs and fs.docstatus == 1 and fs.program == self.new_program and fs.receivable_account == receivable:
+                return fs.name
         for filters in (
             {"program": self.new_program, "docstatus": 1},
             {"program": self.current_program, "docstatus": 1},
@@ -330,7 +339,7 @@ def get_student_current_placement(student=None):
     if not frappe.has_permission("Level Transfer Request", "read"):
         frappe.throw(_("Bạn không có quyền đọc đề xuất chuyển cấp."), frappe.PermissionError)
     if not student:
-        return {"current_student_group": "", "current_program": ""}
+        return {"current_student_group": "", "current_program": "", "current_upper_band": 0, "active_groups": []}
     if not frappe.has_permission("Student", "read", student):
         frappe.throw(_("Bạn không có quyền xem thông tin học viên này."), frappe.PermissionError)
 
@@ -344,21 +353,24 @@ def _student_placement(student):
         filters={"parenttype": "Student Group", "student": student, "active": 1},
         pluck="parent",
         order_by="modified desc",
-        limit_page_length=10,
+        limit_page_length=20,
     )
     current_student_group = ""
     current_program = ""
+    active_groups = []
     if group_names:
         groups = frappe.get_all(
             "Student Group",
             filters={"name": ["in", group_names], "disabled": 0},
             fields=["name", "program"],
             order_by="modified desc",
-            limit_page_length=1,
+            limit_page_length=20,
         )
+        active_groups = [g.name for g in groups]
         if groups:
-            current_student_group = groups[0].name
-            current_program = groups[0].program or ""
+            chosen = next((g for g in groups if g.program), groups[0])
+            current_student_group = chosen.name
+            current_program = chosen.program or ""
 
     if not current_program:
         current_program = (
@@ -371,7 +383,15 @@ def _student_placement(student):
             or ""
         )
 
+    current_upper_band = (
+        flt(frappe.db.get_value("Program", current_program, "custom_ielts_upper_band"))
+        if current_program
+        else 0
+    )
+
     return {
         "current_student_group": current_student_group,
         "current_program": current_program,
+        "current_upper_band": current_upper_band,
+        "active_groups": active_groups,
     }
