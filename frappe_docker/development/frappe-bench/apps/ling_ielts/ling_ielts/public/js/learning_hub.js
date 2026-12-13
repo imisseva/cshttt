@@ -17,7 +17,7 @@ class LingLearningHub {
     }
     fail(e){this.root.setAttribute('aria-busy','false');const n=this.el('div',e.message||'Không thể hoàn tất yêu cầu.','notice error');n.classList.add('hub-error');n.setAttribute('role','alert');this.root.prepend(n);}
     button(text,fn,cls){const b=this.el('button',text,cls);b.type='button';b.onclick=async()=>{b.disabled=true;try{await fn();}catch(e){this.fail(e);}finally{b.disabled=false;}};return b;}
-    async start(){this.root.setAttribute('aria-busy','true');this.root.setAttribute('aria-live','polite');for(const a of document.querySelectorAll('header nav a'))if(a.pathname===location.pathname)a.setAttribute('aria-current','page');this.options=await this.call('resources.resource_options');if(this.root.dataset.page==='learning-resources')await this.library();else await this.plans();this.root.setAttribute('aria-busy','false');}
+    async start(){if(window.self!==window.top)document.body.classList.add('ling-hub-embedded');this.root.setAttribute('aria-busy','true');this.root.setAttribute('aria-live','polite');for(const a of document.querySelectorAll('header nav a'))if(a.pathname===location.pathname)a.setAttribute('aria-current','page');this.options=await this.call('resources.resource_options');if(this.root.dataset.page==='learning-resources')await this.library();else await this.plans();this.root.setAttribute('aria-busy','false');}
     async library(){
         this.root.replaceChildren(this.el('h1','Thư viện học tập'),this.el('p','Tìm metadata được giáo viên nhập. Hệ thống không đọc nội dung file.','muted'));
         const toolbar=this.el('div',undefined,'toolbar');const query=this.el('input');query.placeholder='Tìm tài liệu hoặc mô tả mục tiêu';toolbar.append(query);

@@ -316,3 +316,51 @@ class LevelTransferRequest(Document):
                 )
                 old_group.flags.skip_ling_fee_check = True
                 old_group.save(ignore_permissions=True)
+
+
+@frappe.whitelist()
+def get_student_current_placement(student=None):
+    """Return active Student Group and Program for a student when creating a transfer request."""
+    if not frappe.has_permission("Level Transfer Request", "read"):
+        frappe.throw(_("Bạn không có quyền đọc đề xuất chuyển cấp."), frappe.PermissionError)
+    if not student:
+        return {"current_student_group": "", "current_program": ""}
+    if not frappe.has_permission("Student", "read", student):
+        frappe.throw(_("Bạn không có quyền xem thông tin học viên này."), frappe.PermissionError)
+
+    group_names = frappe.get_all(
+        "Student Group Student",
+        filters={"parenttype": "Student Group", "student": student, "active": 1},
+        pluck="parent",
+        order_by="modified desc",
+        limit_page_length=10,
+    )
+    current_student_group = ""
+    current_program = ""
+    if group_names:
+        groups = frappe.get_all(
+            "Student Group",
+            filters={"name": ["in", group_names], "disabled": 0},
+            fields=["name", "program"],
+            order_by="modified desc",
+            limit_page_length=1,
+        )
+        if groups:
+            current_student_group = groups[0].name
+            current_program = groups[0].program or ""
+
+    if not current_program:
+        current_program = (
+            frappe.db.get_value(
+                "Program Enrollment",
+                {"student": student, "docstatus": 1},
+                "program",
+                order_by="enrollment_date desc, creation desc",
+            )
+            or ""
+        )
+
+    return {
+        "current_student_group": current_student_group,
+        "current_program": current_program,
+    }

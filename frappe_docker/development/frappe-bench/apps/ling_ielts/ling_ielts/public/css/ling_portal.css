@@ -444,6 +444,11 @@
       padding: var(--ds-space-24) var(--ds-space-24) var(--ds-space-48);
     }
 
+    main.is-embed-view {
+      max-width: none;
+      padding: var(--ds-space-20) var(--ds-space-24) var(--ds-space-24);
+    }
+
     .page-header {
       display: flex;
       flex-wrap: wrap;
@@ -862,6 +867,17 @@
       main { padding: 18px var(--ds-space-16) var(--ds-space-40); }
     }
 
+    .portal-embed-frame {
+      width: 100%;
+      height: calc(100dvh - 170px);
+      min-height: 620px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg, 16px);
+      background: var(--surface);
+      display: block;
+    }
+
     @media (max-width: 560px) {
       .stats { grid-template-columns: 1fr; }
+      .portal-embed-frame { height: calc(100dvh - 190px); min-height: 520px; }
     }

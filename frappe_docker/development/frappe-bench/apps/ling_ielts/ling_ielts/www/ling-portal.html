@@ -5,7 +5,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>{{ title or "Ling IELTS Portal" }}</title>
-  <link rel="stylesheet" href="/assets/ling_ielts/css/ling_portal.css?v=20261212-ui2">
+  <link rel="stylesheet" href="/assets/ling_ielts/css/ling_portal.css?v=20261213-ui1">
 <link rel="stylesheet" href="/assets/ling_ielts/css/shared_components.css?v=20261212-ui2">
 </head>
 <body class="ling-portal">
@@ -33,10 +33,6 @@
       </div>
 
       <nav class="sidebar-nav" id="sidebar-nav">
-        <a class="nav-btn" href="/ling-assistant" style="text-decoration:none"><span class="nav-label">✦ Trợ lý AI</span></a>
-        <a class="nav-btn" href="/learning-resources" style="text-decoration:none"><span class="nav-label">Thư viện học tập</span></a>
-        <a class="nav-btn" href="/monthly-progress" style="text-decoration:none"><span class="nav-label">Báo cáo hằng tháng</span></a>
-        <a class="nav-btn" href="/learning-plans" style="text-decoration:none"><span class="nav-label">Kế hoạch cá nhân</span></a>
         <button id="notif-toggle-btn" class="nav-btn" type="button" aria-expanded="false" aria-controls="notif-panel">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
           <span class="nav-label">Thông báo</span>
@@ -70,6 +66,23 @@
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg>
           <span class="nav-label">Học phí &amp; Chuyển cấp</span>
           <span id="badge-fees" class="nav-count" style="display:none;">0</span>
+        </button>
+        <div class="nav-divider" aria-hidden="true"></div>
+        <button class="nav-btn" data-tab="assistant" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+          <span class="nav-label">Trợ lý AI</span>
+        </button>
+        <button class="nav-btn" data-tab="resources" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+          <span class="nav-label">Thư viện học tập</span>
+        </button>
+        <button class="nav-btn" data-tab="monthly" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 17v-3M12 17v-5M16 17v-1"/></svg>
+          <span class="nav-label">Báo cáo hằng tháng</span>
+        </button>
+        <button class="nav-btn" data-tab="plans" type="button">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>
+          <span class="nav-label">Kế hoạch cá nhân</span>
         </button>
       </nav>
 
@@ -196,7 +209,11 @@
       schedules: { title: "Lịch học & Google Meet", desc: "Theo dõi lịch học theo buổi, vào lớp trực tuyến hoặc gửi đơn xin nghỉ." },
       results: { title: "Chuyên cần & Điểm IELTS", desc: "Tỷ lệ tham gia lớp học và kết quả các bài kiểm tra đã duyệt." },
       leaves: { title: "Đơn xin nghỉ học", desc: "Danh sách đơn xin nghỉ đã gửi và trạng thái duyệt của giáo viên/trung tâm." },
-      fees: { title: "Học phí & Chuyển cấp", desc: "Chi tiết các phiếu học phí và tiến trình yêu cầu chuyển cấp độ." }
+      fees: { title: "Học phí & Chuyển cấp", desc: "Chi tiết các phiếu học phí và tiến trình yêu cầu chuyển cấp độ." },
+      assistant: { title: "Trợ lý AI", desc: "Hỏi đáp lịch học, kết quả và gợi ý ôn tập theo đúng quyền truy cập.", embedSrc: "/ling-assistant" },
+      resources: { title: "Thư viện học tập", desc: "Tìm kiếm tài liệu và học liệu được giáo viên chia sẻ.", embedSrc: "/learning-resources" },
+      monthly: { title: "Báo cáo hằng tháng", desc: "Theo dõi nhận xét và gợi ý học tập định kỳ hằng tháng.", embedSrc: "/monthly-progress" },
+      plans: { title: "Kế hoạch cá nhân", desc: "Tự xây dựng lộ trình hoặc xem lại đề xuất AI trước khi lưu.", embedSrc: "/learning-plans" }
     };
 
     const ATT_STATUS_MAP = {
@@ -213,6 +230,7 @@
       selectedStudent: null,
       dashboard: null,
       activeTab: "overview",
+      embedQuery: {},
       calendarMonth: new Date().toISOString().slice(0, 7),
       calendarSelectedDate: new Date().toISOString().slice(0, 10),
       scheduleFilter: "upcoming",
@@ -824,13 +842,26 @@
       `;
       }).join("");
 
-      const trRows = d.transfers.map(t => `
+      const trRows = d.transfers.map(t => {
+        const canRespond = t.docstatus === 0 && t.status === "Chờ duyệt" && d.can_respond_transfer !== false;
+        const badgeCls = t.docstatus === 1 || t.status === "Học viên đồng ý"
+          ? "badge-ok"
+          : (t.status === "Học viên từ chối" ? "badge-danger" : "badge-warn");
+        const actionCell = canRespond
+          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+               <button class="btn btn-sm btn-primary js-transfer-agree" data-transfer="${esc(t.name)}" type="button">Đồng ý</button>
+               <button class="btn btn-sm js-transfer-reject" data-transfer="${esc(t.name)}" type="button">Từ chối</button>
+             </div>`
+          : (t.rejection_reason ? `<span style="color:var(--text-secondary);font-size:12.5px;">${esc(t.rejection_reason)}</span>` : "—");
+        return `
         <tr>
           <td><strong>${esc(t.current_program)}</strong> → <strong>${esc(t.new_program)}</strong></td>
           <td class="tabular">${fmtMoney(t.additional_fee)}</td>
-          <td><span class="badge ${t.docstatus === 1 ? "badge-ok" : "badge-warn"}">${esc(t.status || (t.docstatus === 1 ? "Đã duyệt chuyển cấp" : "Đang xử lý"))}</span></td>
+          <td><span class="badge ${badgeCls}">${esc(t.status || (t.docstatus === 1 ? "Đã duyệt chuyển cấp" : "Đang xử lý"))}</span></td>
+          <td>${actionCell}</td>
         </tr>
-      `).join("");
+      `;
+      }).join("");
 
       return `
         <section class="stats" style="grid-template-columns:repeat(3,minmax(0,1fr));">
@@ -852,7 +883,7 @@
           <div class="card-head"><h2 class="card-title">Yêu cầu chuyển cấp độ</h2></div>
           <div class="table-wrap">
             ${trRows
-              ? `<table><thead><tr><th>Lộ trình chuyển</th><th>Phụ thu</th><th>Trạng thái</th></tr></thead><tbody>${trRows}</tbody></table>`
+              ? `<table><thead><tr><th>Lộ trình chuyển</th><th>Phụ thu</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody>${trRows}</tbody></table>`
               : '<div class="empty">Chưa có yêu cầu chuyển cấp độ nào.</div>'}
           </div>
         </div>
@@ -862,6 +893,15 @@
     function renderActiveView() {
       const d = state.dashboard;
       renderHeaderMeta();
+      const meta = TAB_META[state.activeTab];
+      const mainEl = document.querySelector("main");
+      if (mainEl) mainEl.classList.toggle("is-embed-view", Boolean(meta && meta.embedSrc));
+      const root = document.getElementById("workspace-root");
+      if (meta && meta.embedSrc) {
+        const query = state.embedQuery[state.activeTab] || "";
+        root.innerHTML = `<iframe class="portal-embed-frame" src="${esc(meta.embedSrc + query)}" title="${esc(meta.title)}"></iframe>`;
+        return;
+      }
       if (!d) return;
 
       const leaveBySchedule = new Map();
@@ -871,7 +911,6 @@
         }
       });
 
-      const root = document.getElementById("workspace-root");
       if (state.activeTab === "overview") root.innerHTML = renderOverview(d, leaveBySchedule);
       else if (state.activeTab === "calendar") root.innerHTML = renderCalendar(d);
       else if (state.activeTab === "schedules") root.innerHTML = renderSchedules(d, leaveBySchedule);
@@ -1126,7 +1165,9 @@
           callApi("ling_ielts.api.portal.mark_notification_read", { name }).catch(() => {});
         }
         if (doctype === "Ling AI Progress Report" && target?.document_name) {
-          window.location.assign("/monthly-progress?report=" + encodeURIComponent(target.document_name));
+          state.embedQuery.monthly = "?report=" + encodeURIComponent(target.document_name);
+          setActiveTab("monthly");
+          closeNotifPanel();
           return;
         }
         const mapped = DOC_TO_TAB[doctype];
@@ -1249,8 +1290,44 @@
       if (cell) {
         state.calendarSelectedDate = cell.dataset.calDate;
         renderActiveView();
+        return;
+      }
+      const agreeBtn = e.target.closest(".js-transfer-agree");
+      if (agreeBtn) {
+        handleTransferResponse(agreeBtn, "agree");
+        return;
+      }
+      const rejectBtn = e.target.closest(".js-transfer-reject");
+      if (rejectBtn) {
+        handleTransferResponse(rejectBtn, "reject");
       }
     });
+
+    async function handleTransferResponse(btn, decision) {
+      const name = btn.dataset.transfer;
+      let reason = "";
+      if (decision === "agree") {
+        if (!window.confirm("Xác nhận đồng ý chuyển cấp độ này?")) return;
+      } else {
+        const input = window.prompt("Vui lòng nhập lý do từ chối chuyển cấp:");
+        if (input === null) return;
+        reason = input.trim();
+        if (!reason) {
+          showAlert("Vui lòng nhập lý do từ chối.", "error");
+          return;
+        }
+      }
+      btn.disabled = true;
+      try {
+        await callApi("ling_ielts.api.portal.respond_transfer_request", { name, decision, reason });
+        await loadDashboard(state.selectedStudent);
+        showAlert(decision === "agree" ? "Đã xác nhận đồng ý chuyển cấp độ." : "Đã gửi phản hồi từ chối chuyển cấp độ.", "ok");
+      } catch (err) {
+        showAlert(err.message, "error");
+      } finally {
+        btn.disabled = false;
+      }
+    }
 
     document.getElementById("student-picker").addEventListener("change", (e) => {
       loadDashboard(e.target.value);

@@ -213,7 +213,7 @@ def get_student_dashboard(student: str) -> dict:
     transfers = frappe.get_all(
         "Level Transfer Request",
         filters={"student": student, "docstatus": ["<", 2]},
-        fields=["name", "current_program", "new_program", "additional_fee", "status", "docstatus"],
+        fields=["name", "current_program", "new_program", "additional_fee", "status", "docstatus", "rejection_reason"],
         order_by="creation desc",
         limit_page_length=20,
     )
@@ -254,6 +254,7 @@ def get_student_dashboard(student: str) -> dict:
         "fees": fees,
         "leaves": leaves,
         "transfers": transfers,
+        "can_respond_transfer": bool(frappe.has_permission("Level Transfer Request", "write")),
     }
 
 
@@ -294,6 +295,33 @@ def submit_student_leave(student: str, course_schedule: str, reason: str) -> dic
         "name": doc.name,
         "custom_leave_status": getattr(doc, "custom_leave_status", "Chờ duyệt"),
     }
+
+
+@frappe.whitelist()
+def respond_transfer_request(name: str, decision: str, reason: str = "") -> dict:
+    """Học viên xác nhận đồng ý hoặc từ chối đề xuất chuyển cấp từ Portal."""
+    user = _require_logged_in()
+    if decision not in ("agree", "reject"):
+        frappe.throw(_("Lựa chọn phản hồi không hợp lệ."))
+
+    doc = frappe.get_doc("Level Transfer Request", name)
+    _check_student_access(doc.student, user)
+    doc.check_permission("write")
+
+    if doc.docstatus != 0 or doc.status != "Chờ duyệt":
+        frappe.throw(_("Chỉ có thể phản hồi yêu cầu đang chờ duyệt."))
+
+    if decision == "agree":
+        doc.status = "Học viên đồng ý"
+    else:
+        clean_reason = (reason or "").strip()
+        if not clean_reason:
+            frappe.throw(_("Vui lòng nhập lý do từ chối."))
+        doc.status = "Học viên từ chối"
+        doc.rejection_reason = clean_reason
+
+    doc.save()
+    return {"name": doc.name, "status": doc.status}
 
 
 @frappe.whitelist()

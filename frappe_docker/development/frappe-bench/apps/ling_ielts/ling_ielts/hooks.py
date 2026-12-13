@@ -64,6 +64,7 @@ doctype_js = {
 	"Student": "public/js/student.js",
 	"Course Schedule": "public/js/course_schedule.js",
 	"Student Group": "public/js/student_group.js",
+	"Assessment Result": "public/js/assessment_result.js",
 }
 doctype_list_js = {"Assessment Plan": "public/js/assessment_plan_list.js"}
 doctype_calendar_js = {"Assessment Plan": "public/js/assessment_plan_calendar.js"}

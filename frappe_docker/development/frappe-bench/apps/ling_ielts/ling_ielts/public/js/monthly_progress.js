@@ -1,4 +1,5 @@
 (async () => {
+    if (window.self !== window.top) document.body.classList.add('ling-hub-embedded');
     const root = document.getElementById('learning-hub');
     const node = (tag, text, cls) => {const n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n;};
     const call = async (method,args={}) => {

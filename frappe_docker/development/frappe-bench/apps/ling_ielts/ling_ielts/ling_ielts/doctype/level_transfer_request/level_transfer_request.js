@@ -5,9 +5,12 @@ frappe.ui.form.on("Level Transfer Request", {
     refresh(frm) {
         // Tự động tính khi mở form
         calculate_additional_fee(frm);
+        if (frm.is_new() && frm.doc.student && !frm.doc.current_student_group && !frm.doc.current_program) {
+            fetch_student_placement(frm);
+        }
         if (frm.doc.docstatus === 0) {
             frm.add_custom_button(__("Kiểm tra điều kiện chuyển cấp"), () => {
-                frm.call({method: "refresh_checks", freeze: true, callback(r) {
+                frm.call({doc: frm.doc, method: "refresh_checks", freeze: true, callback(r) {
                     if (r.message) {
                         frm.set_value("remaining_sessions", r.message.remaining_sessions);
                         frm.set_value("additional_fee", r.message.additional_fee);
@@ -24,9 +27,13 @@ frappe.ui.form.on("Level Transfer Request", {
                     frappe.msgprint(__("Hãy lưu thay đổi trước khi tạo phụ thu."));
                     return;
                 }
-                frm.call({method: "create_surcharge_invoice", freeze: true, callback: () => frm.reload_doc()});
+                frm.call({doc: frm.doc, method: "create_surcharge_invoice", freeze: true, callback: () => frm.reload_doc()});
             });
         }
+    },
+
+    student(frm) {
+        fetch_student_placement(frm);
     },
 
     current_student_group(frm) {
@@ -65,6 +72,23 @@ frappe.ui.form.on("Level Transfer Request", {
         calculate_additional_fee(frm);
     }
 });
+
+function fetch_student_placement(frm) {
+    if (!frm.doc.student) {
+        frm.set_value("current_student_group", "");
+        frm.set_value("current_program", "");
+        return;
+    }
+    frappe.call({
+        method: "ling_ielts.ling_ielts.doctype.level_transfer_request.level_transfer_request.get_student_current_placement",
+        args: { student: frm.doc.student },
+        callback(r) {
+            if (!r.message) return;
+            frm.set_value("current_student_group", r.message.current_student_group || "");
+            frm.set_value("current_program", r.message.current_program || "");
+        }
+    });
+}
 
 function calculate_additional_fee(frm) {
     let total = frm.doc.total_sessions || 24;
