@@ -51,6 +51,41 @@ def context():
             "assignable_profiles": list(LING_ROLE_PROFILES) if kind == "manager" else []}
 
 
+def _learning_links(items):
+    """Extend only the current user's menu, without granting document access."""
+    existing = {item.get("link_to") or item.get("url") for item in items}
+    for key, title, icon, links in (
+        ("study", "Học tập & Tài liệu", "book-open", (
+            ("Thư viện học tập", "Learning Resource", "/learning-resources"),
+            ("Kế hoạch học tập", "Learning Plan", "/learning-plans"),
+            ("Báo cáo hằng tháng", "Ling AI Progress Report", "/monthly-progress"),
+            ("Quản lý tài liệu", "Learning Resource", None),
+            ("Tài liệu học tập", "Learning Material", None),
+            ("Tài liệu kiểm tra", "Assessment Resource", None),
+            ("File đính kèm", "Learning Resource File", None),
+        )),
+        ("settings", "Cài đặt & Tự động hóa", "settings", (
+            ("Cài đặt AI và gửi hằng tháng", "Ling AI Settings", None),
+            ("Cài đặt kho tài liệu", "Learning Resource Settings", None),
+            ("Lịch chạy tự động", "Scheduled Job Type", None),
+        )),
+    ):
+        children = []
+        for label, doctype, url in links:
+            if (url or doctype) in existing or not frappe.has_permission(doctype, "read"):
+                continue
+            if not url and key == "study" and not frappe.has_permission(doctype, "create"):
+                continue
+            target = {"link_type": "URL", "url": url, "open_in_new_tab": 1} if url else {
+                "link_type": "DocType", "link_to": doctype}
+            children.append({"name": f"ling-{key}-{frappe.scrub(url or doctype)}".replace("/", ""),
+                             "type": "Link", "label": label, "child": 1, "indent": 0, **target})
+        if children:
+            items.append({"name": f"ling-{key}", "label": title, "type": "Section Break",
+                          "icon": icon, "indent": 1, "collapsible": 1, "keep_closed": 0})
+            items.extend(children)
+
+
 def boot_session(bootinfo):
     bootinfo.ling_access = context()
     for shell, entry in (bootinfo.get("module_sidebars") or {}).items():
@@ -84,6 +119,8 @@ def boot_session(bootinfo):
                 else:
                     items.append(item)
         flush()
+        if bootinfo.ling_access["persona"] in ("manager", "teacher", "staff"):
+            _learning_links(items)
         entry["items"] = items
         # Unscoped form links (including after save) use the canonical sidebar.
         # Explicit Education URLs still resolve through Frappe's normal router.
