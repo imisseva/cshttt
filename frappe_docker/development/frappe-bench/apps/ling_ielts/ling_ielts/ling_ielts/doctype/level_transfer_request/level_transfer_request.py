@@ -6,9 +6,19 @@ from frappe import _
 from frappe.model.document import Document
 from frappe.utils import flt, today
 from ling_ielts.transfer_checks import refresh_transfer_checks
+from ling_ielts.transfer_credit import quote, QUOTE_FIELDS
+from ling_ielts.role_access import persona
+from ling_ielts.ling_ielts.doctype.transfer_refund_request.transfer_refund_request import request_refund, void_refund
 
 
 class LevelTransferRequest(Document):
+    @frappe.whitelist()
+    def preview_credit(self):
+        self.check_permission("create" if self.is_new() else "write")
+        if persona() not in ("teacher", "manager") or self.docstatus:
+            frappe.throw("Không có quyền tính lại học phí.", frappe.PermissionError)
+        return quote(self, autofill=not self.fees_doc)
+
     @frappe.whitelist()
     def refresh_checks(self):
         self.check_permission("write")
@@ -32,13 +42,13 @@ class LevelTransferRequest(Document):
             fee = frappe.get_doc("Fees", self.fees_doc)
             if fee.docstatus == 2:
                 frappe.throw(_("Phiếu phụ thu đã hủy. Hãy xử lý yêu cầu trước khi lập lại."))
+            if not self.additional_fee or flt(fee.grand_total) != self.additional_fee:
+                frappe.throw("Chênh lệch đã thay đổi. Hãy đối chiếu phiếu phụ thu trước khi tiếp tục.")
             return fee.name
         if flt(self.additional_fee) <= 0:
             frappe.throw(_("Yêu cầu này không phát sinh phụ thu."))
         fee_name = self._create_additional_fee_doc()
-        self.db_set("remaining_sessions", self.remaining_sessions)
-        self.db_set("additional_fee", self.additional_fee)
-        self.db_set("fees_doc", fee_name)
+        self.db_set({**{k: self.get(k) for k in QUOTE_FIELDS}, "fees_doc": fee_name})
         return fee_name
 
     def before_validate(self):
@@ -48,29 +58,22 @@ class LevelTransferRequest(Document):
             self.new_program = frappe.db.get_value("Student Group", self.new_student_group, "program")
 
     def validate(self):
-        # 1. Kiểm tra số buổi
-        if not self.total_sessions or self.total_sessions <= 0:
-            self.total_sessions = 24
-
-        if self.remaining_sessions < 0 or self.remaining_sessions > self.total_sessions:
-            frappe.throw(
-                _("Số buổi còn lại ({0}) không hợp lệ (phải từ 0 đến {1}).").format(
-                    self.remaining_sessions, self.total_sessions
-                )
-            )
-
-        # 2. Quy tắc BR-TR-08: Chỉ hỗ trợ chuyển lên cấp cao hơn
-        if flt(self.new_fee) < flt(self.current_fee):
-            frappe.throw(
-                _("Chỉ hỗ trợ chuyển lên cấp độ cao hơn (Học phí cấp mới phải lớn hơn hoặc bằng cấp cũ) (BR-TR-08).")
-            )
-
-        # 3. Tính phụ thu tự động theo công thức BR-TR-02
-        diff = flt(self.new_fee) - flt(self.current_fee)
-        if diff > 0 and self.remaining_sessions > 0:
-            self.additional_fee = round((diff * self.remaining_sessions) / self.total_sessions)
-        else:
-            self.additional_fee = 0
+        if flt(self.current_fee) < 0 or flt(self.new_fee) < flt(self.current_fee):
+            frappe.throw("Học phí không được âm và học phí cấp mới không được thấp hơn cấp cũ (BR-TR-08).")
+        # A student can only accept/reject the saved proposal, never reprice it.
+        if persona() == "student" or self.status == "Học viên từ chối":
+            return
+        if self.fees_doc and self.has_value_changed("fees_doc"):
+            frappe.throw("Chỉ được lập phiếu qua nút Tạo phiếu phụ thu.")
+        previous = self.get_doc_before_save()
+        if previous and previous.fees_doc and any(self.has_value_changed(k) for k in
+                ("student", "current_student_group", "new_student_group", "current_fee", "new_fee", "company", "fees_doc")):
+            frappe.throw("Không thể đổi lớp, học phí hoặc phiếu sau khi lập phụ thu.")
+        self.update(quote(self, strict=bool(self.fees_doc)))
+        if self.fees_doc:
+            fee = frappe.get_doc("Fees", self.fees_doc)
+            if fee.docstatus == 2 or not self.additional_fee or flt(fee.grand_total) != self.additional_fee:
+                frappe.throw("Phụ thu đã thay đổi hoặc phiếu đã hủy. Cần đối chiếu phiếu trước khi tiếp tục.")
 
     def before_submit(self):
         if not set(frappe.get_roles()).intersection({"System Manager", "Education Manager"}):
@@ -105,13 +108,16 @@ class LevelTransferRequest(Document):
                     or fee.program != self.new_program
                     or fee.company != self._get_company()
                     or getattr(fee, "custom_ling_transfer_request", None) != self.name
-                    or flt(fee.grand_total) < flt(self.additional_fee)
+                    or flt(fee.grand_total) != flt(self.additional_fee)
                     or flt(fee.outstanding_amount) > 0):
                 frappe.throw(_("Phiếu phụ thu phải đúng học viên, cấp mới, đủ số tiền và đã thanh toán hết (BR-TR-07)."))
         self._transfer_student_groups()
         self.db_set("status", "Hoàn tất chuyển lớp")
+        if flt(getattr(self, "surplus_credit", 0)) > 0:
+            request_refund(self)
 
     def on_cancel(self):
+        void_refund(self.name)
         if self.fees_doc and frappe.db.exists("Fees", self.fees_doc):
             fee = frappe.get_doc("Fees", self.fees_doc)
             if fee.docstatus == 1 and flt(fee.outstanding_amount) == flt(fee.grand_total):
@@ -328,6 +334,11 @@ def get_student_current_placement(student=None):
     if not frappe.has_permission("Student", "read", student):
         frappe.throw(_("Bạn không có quyền xem thông tin học viên này."), frappe.PermissionError)
 
+    return _student_placement(student)
+
+
+def _student_placement(student):
+    """Internal lookup. Callers must authorize the student first."""
     group_names = frappe.get_all(
         "Student Group Student",
         filters={"parenttype": "Student Group", "student": student, "active": 1},

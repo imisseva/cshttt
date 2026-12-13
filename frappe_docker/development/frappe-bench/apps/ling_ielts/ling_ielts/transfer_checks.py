@@ -3,7 +3,8 @@ from datetime import timedelta
 
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, get_datetime, now_datetime
+from frappe.utils import flt, getdate, now_datetime
+from ling_ielts.transfer_credit import quote
 
 
 def check_levels(doc):
@@ -12,23 +13,6 @@ def check_levels(doc):
     if not 0 < old < new <= 9:
         frappe.throw(_("Hãy cấu hình cận trên band IELTS cho hai Program. Cấp mới phải cao hơn cấp hiện tại (BR-TR-08)."))
     return old
-
-
-def remaining_sessions(doc):
-    group = frappe.get_doc("Student Group", doc.current_student_group)
-    group.check_permission("read")
-    if group.program != doc.current_program:
-        frappe.throw(_("Program hiện tại không khớp lớp đang học."))
-    if doc.student not in {row.student for row in group.students}:
-        frappe.throw(_("Học viên không còn thuộc lớp hiện tại."))
-    rows = frappe.get_list("Course Schedule", filters={"student_group": group.name, "docstatus": ["<", 2]},
-                           fields=["name", "schedule_date", "from_time", "custom_session_status"], limit_page_length=0)
-    valid = [r for r in rows if r.custom_session_status != "Nghỉ - chờ bù"]
-    total = int(doc.total_sessions or 24)
-    if total <= 0 or len(valid) != total:
-        frappe.throw(_("Lớp cần có đủ {0} buổi hợp lệ để tự tính phụ thu. Hiện có {1}; hãy hoàn thiện lịch và buổi bù trước.").format(total, len(valid)))
-    now = now_datetime()
-    return sum(get_datetime(f"{row.schedule_date} {row.from_time}") > now for row in valid)
 
 
 def assessment_evidence(doc, upper_band):
@@ -81,6 +65,6 @@ def refresh_transfer_checks(doc):
     if not frappe.has_permission("Assessment Result", "read"):
         frappe.throw(_("Bạn cần quyền đọc kết quả đánh giá."), frappe.PermissionError)
     evidence = assessment_evidence(doc, upper)
-    doc.remaining_sessions = remaining_sessions(doc)
-    doc.validate()
-    return {"remaining_sessions": doc.remaining_sessions, "additional_fee": doc.additional_fee, "evidence": evidence}
+    values = quote(doc, strict=True)
+    doc.update(values)
+    return {**values, "evidence": evidence}

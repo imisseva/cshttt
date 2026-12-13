@@ -1,0 +1,118 @@
+{
+ "doctype": "DocType",
+ "name": "Transfer Refund Request",
+ "module": "Ling Ielts",
+ "autoname": "format:HT-{YYYY}-{#####}",
+ "track_changes": 1,
+ "fields": [
+  {
+   "fieldname": "transfer_request",
+   "label": "Đề xuất chuyển cấp",
+   "fieldtype": "Link",
+   "options": "Level Transfer Request",
+   "read_only": 1,
+   "reqd": 1,
+   "unique": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "student",
+   "label": "Học viên",
+   "fieldtype": "Link",
+   "options": "Student",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "company",
+   "label": "Công ty",
+   "fieldtype": "Link",
+   "options": "Company",
+   "read_only": 1,
+   "reqd": 1
+  },
+  {
+   "fieldname": "amount",
+   "label": "Số tiền cần hoàn",
+   "fieldtype": "Currency",
+   "read_only": 1,
+   "reqd": 1,
+   "in_list_view": 1
+  },
+  {
+   "fieldname": "status",
+   "label": "Trạng thái",
+   "fieldtype": "Select",
+   "options": "Chờ duyệt\nĐã duyệt\nĐã hoàn thủ công\nTừ chối\nĐã hủy",
+   "default": "Chờ duyệt",
+   "reqd": 1,
+   "in_list_view": 1,
+   "description": "Duyệt và lưu trước. Sau khi hoàn tiền bên ngoài hệ thống, chọn Đã hoàn thủ công và nhập mã chứng từ. Không tự chuyển tiền."
+  },
+  {
+   "fieldname": "payment_reference",
+   "label": "Mã chứng từ hoàn tiền",
+   "fieldtype": "Data",
+   "depends_on": "eval:doc.status=='Đã hoàn thủ công'",
+   "mandatory_depends_on": "eval:doc.status=='Đã hoàn thủ công'"
+  },
+  {
+   "fieldname": "notes",
+   "label": "Ghi chú / lý do từ chối",
+   "fieldtype": "Small Text",
+   "mandatory_depends_on": "eval:doc.status=='Từ chối'"
+  },
+  {
+   "fieldname": "reviewed_by",
+   "label": "Người xử lý",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "reviewed_at",
+   "label": "Lúc xử lý",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_by",
+   "label": "Người xác nhận hoàn",
+   "fieldtype": "Link",
+   "options": "User",
+   "read_only": 1
+  },
+  {
+   "fieldname": "paid_at",
+   "label": "Lúc xác nhận hoàn",
+   "fieldtype": "Datetime",
+   "read_only": 1
+  }
+ ],
+ "field_order": [
+  "transfer_request",
+  "student",
+  "company",
+  "amount",
+  "status",
+  "payment_reference",
+  "notes",
+  "reviewed_by",
+  "reviewed_at",
+  "paid_by",
+  "paid_at"
+ ],
+ "permissions": [
+  {
+   "role": "Education Manager",
+   "read": 1,
+   "write": 1
+  },
+  {
+   "role": "System Manager",
+   "read": 1,
+   "write": 1
+  }
+ ]
+}

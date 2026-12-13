@@ -12,11 +12,21 @@ from unittest.mock import Mock, patch
 import frappe
 from ling_ielts import tasks, reschedule_audit as audit
 from ling_ielts import transfer_checks as checks
+from ling_ielts import transfer_credit as credit
 from ling_ielts.student_leave import LingStudentLeaveApplication, guard_attendance
 from ling_ielts.ling_ielts.doctype.level_transfer_request.level_transfer_request import LevelTransferRequest
 
 
 class FeeGuardTests(unittest.TestCase):
+    def test_credit(self):
+        for old, left, new, attend, expected in [(20, 10, 15, 12, 3000000), (20, 18, 15, 10, -400000),
+                                                (20, 10, 15, 6, 0), (24, 12, 24, 12, 750000),
+                                                (20, 18, 15, 15, 2100000)]:
+            values = credit.calculate_credit(6000000, old, left, 7500000, new, attend)
+            self.assertEqual(values["transfer_delta"], expected)
+            self.assertEqual(values["additional_fee"], max(0, expected))
+            self.assertEqual(values["surplus_credit"], max(0, -expected))
+
     def test_payment_conditions(self):
         cases = [({}, True), ({"docstatus": 0}, False), ({"docstatus": 2}, False),
                  ({"student": "other"}, False), ({"program": "other"}, False),
@@ -59,15 +69,19 @@ class TransferEvidenceTests(unittest.TestCase):
                         with self.assertRaises(ValueError): checks.assessment_evidence(doc,5.5)
 
     def test_remaining_ignores_replaced_session_and_requires_complete_schedule(self):
-        group=SimpleNamespace(name="G",program="P",students=[SimpleNamespace(student="S")],check_permission=Mock())
-        doc=SimpleNamespace(current_student_group="G",current_program="P",student="S",total_sessions=2)
+        group=SimpleNamespace(name="G",program="P",custom_total_sessions=2,students=[SimpleNamespace(student="S",active=1)],check_permission=Mock())
+        doc=SimpleNamespace(current_student_group="G",current_program="P",student="S",
+            new_student_group="H",new_program="Q",current_fee=6000000,new_fee=7500000)
+        group.disabled=0
+        target=SimpleNamespace(name="H",program="Q",custom_total_sessions=2,students=[],disabled=0,check_permission=Mock())
         rows=[SimpleNamespace(name="old",schedule_date="2099-01-01",from_time="18:00:00",custom_session_status="Nghỉ - chờ bù"),
               SimpleNamespace(name="past",schedule_date="2026-01-01",from_time="18:00:00",custom_session_status="Đã dạy"),
               SimpleNamespace(name="makeup",schedule_date="2099-01-02",from_time="18:00:00",custom_session_status="Dạy bù")]
-        with patch.object(frappe,"get_doc",return_value=group),patch.object(frappe,"get_list",return_value=rows),patch.object(frappe,"throw",side_effect=ValueError):
-            self.assertEqual(checks.remaining_sessions(doc),1)
-            doc.total_sessions=24
-            with self.assertRaises(ValueError): checks.remaining_sessions(doc)
+        with patch.object(frappe,"get_doc",side_effect=lambda dt, name: group if name=="G" else target),patch.object(frappe,"get_list",return_value=rows),patch.object(frappe,"throw",side_effect=ValueError):
+            self.assertEqual(credit.quote(doc,strict=True)["remaining_sessions"],1)
+            group.custom_total_sessions=24
+            with self.assertRaises(ValueError): credit.quote(doc,strict=True)
+            self.assertTrue(credit.quote(doc)["quote_note"])
 
 
 class ReminderTests(unittest.TestCase):

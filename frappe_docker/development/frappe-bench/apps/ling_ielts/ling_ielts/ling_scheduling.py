@@ -6,6 +6,7 @@ from frappe import _
 from frappe.utils import cint, getdate, get_time
 
 REQUIRED_COURSE_SESSIONS = 24
+EXCLUDED_SESSIONS = ("Nghỉ - chờ bù", "Đã hủy", "Hủy")
 WEEKDAYS = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
 
 

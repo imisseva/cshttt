@@ -17,12 +17,20 @@
   "proposed_by",
   "transfer_reason",
   "sec_fee",
+  "current_fee",
   "total_sessions",
   "remaining_sessions",
-  "current_fee",
+  "old_credit",
   "col_break_2",
   "new_fee",
+  "new_total_sessions",
+  "new_attend_sessions",
+  "new_cost",
+  "summary_section",
+  "quote_note",
+  "transfer_delta",
   "additional_fee",
+  "surplus_credit",
   "sec_status",
   "status",
   "rejection_reason",
@@ -37,6 +45,12 @@
    "fieldname": "sec_student",
    "fieldtype": "Section Break",
    "label": "Thông tin Học viên & Lớp học"
+  },
+  {
+   "fieldname": "company",
+   "fieldtype": "Link",
+   "options": "Company",
+   "label": "Company"
   },
   {
    "fieldname": "student",
@@ -104,27 +118,33 @@
   {
    "fieldname": "sec_fee",
    "fieldtype": "Section Break",
-   "label": "Tính toán Phụ thu "
-  },
-  {
-   "default": "24",
-   "fieldname": "total_sessions",
-   "fieldtype": "Int",
-   "label": "Tổng số buổi khóa học",
-   "reqd": 1
-  },
-  {
-   "fieldname": "remaining_sessions",
-   "fieldtype": "Int",
-   "in_list_view": 1,
-   "label": "Số buổi còn lại",
-   "reqd": 1
+   "label": "Quy đổi học phí theo số buổi từng lớp"
   },
   {
    "fieldname": "current_fee",
    "fieldtype": "Currency",
    "label": "Học phí cấp cũ",
    "reqd": 1
+  },
+  {
+   "fieldname": "total_sessions",
+   "fieldtype": "Int",
+   "label": "Tổng buổi lớp cũ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "remaining_sessions",
+   "fieldtype": "Int",
+   "in_list_view": 1,
+   "label": "Buổi còn lại lớp cũ",
+   "read_only": 1
+  },
+  {
+   "fieldname": "old_credit",
+   "fieldtype": "Currency",
+   "label": "Giá trị còn lại lớp cũ",
+   "read_only": 1,
+   "depends_on": "eval:!doc.quote_note"
   },
   {
    "fieldname": "col_break_2",
@@ -137,12 +157,58 @@
    "reqd": 1
   },
   {
+   "fieldname": "new_total_sessions",
+   "fieldtype": "Int",
+   "label": "Tổng buổi lớp mới",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_attend_sessions",
+   "fieldtype": "Int",
+   "label": "Buổi còn học lớp mới",
+   "read_only": 1
+  },
+  {
+   "fieldname": "new_cost",
+   "fieldtype": "Currency",
+   "label": "Chi phí phần học lớp mới",
+   "read_only": 1,
+   "depends_on": "eval:!doc.quote_note"
+  },
+  {
+   "fieldname": "summary_section",
+   "fieldtype": "Section Break",
+   "label": "Kết quả quy đổi"
+  },
+  {
+   "fieldname": "quote_note",
+   "fieldtype": "Small Text",
+   "label": "Chưa thể tính học phí",
+   "read_only": 1,
+   "depends_on": "eval:!!doc.quote_note"
+  },
+  {
+   "fieldname": "transfer_delta",
+   "fieldtype": "Currency",
+   "label": "Chênh lệch (mới − cũ)",
+   "read_only": 1,
+   "depends_on": "eval:!doc.quote_note"
+  },
+  {
    "bold": 1,
    "fieldname": "additional_fee",
    "fieldtype": "Currency",
    "in_list_view": 1,
    "label": "Số tiền phụ thu",
-   "read_only": 1
+   "read_only": 1,
+   "depends_on": "eval:!doc.quote_note"
+  },
+  {
+   "fieldname": "surplus_credit",
+   "fieldtype": "Currency",
+   "label": "Số tiền đề nghị hoàn",
+   "read_only": 1,
+   "depends_on": "eval:doc.surplus_credit>0"
   },
   {
    "fieldname": "sec_status",
@@ -193,12 +259,6 @@
    "fieldname": "transfer_justification",
    "fieldtype": "Small Text",
    "label": "Căn cứ giáo viên đề xuất giữa kỳ"
-  },
-  {
-   "fieldname": "company",
-   "fieldtype": "Link",
-   "options": "Company",
-   "label": "Company"
   }
  ],
  "index_web_pages_for_search": 1,

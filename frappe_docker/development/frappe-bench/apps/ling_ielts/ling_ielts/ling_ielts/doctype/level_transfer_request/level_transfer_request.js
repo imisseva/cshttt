@@ -3,8 +3,17 @@
 
 frappe.ui.form.on("Level Transfer Request", {
     refresh(frm) {
-        // Tự động tính khi mở form
-        calculate_additional_fee(frm);
+        frm.set_df_property("current_fee", "description",
+            __("Học phí theo biểu phí của lớp cũ, không phải số tiền đã đóng."));
+        if ((frm.doc.current_student_group && !frm.doc.current_fee) ||
+            (frm.doc.new_student_group && !frm.doc.new_fee)) {
+            calculate_additional_fee(frm);
+        }
+        if (frm.doc.docstatus === 1 && frm.doc.surplus_credit > 0 &&
+            frappe.model.can_read("Transfer Refund Request")) {
+            frm.add_custom_button(__("Xem yêu cầu hoàn tiền"), () =>
+                frappe.set_route("List", "Transfer Refund Request", {transfer_request: frm.doc.name}));
+        }
         if (frm.is_new() && frm.doc.student && !frm.doc.current_student_group && !frm.doc.current_program) {
             fetch_student_placement(frm);
         }
@@ -12,8 +21,7 @@ frappe.ui.form.on("Level Transfer Request", {
             frm.add_custom_button(__("Kiểm tra điều kiện chuyển cấp"), () => {
                 frm.call({doc: frm.doc, method: "refresh_checks", freeze: true, callback(r) {
                     if (r.message) {
-                        frm.set_value("remaining_sessions", r.message.remaining_sessions);
-                        frm.set_value("additional_fee", r.message.additional_fee);
+                        apply_quote(frm, r.message);
                         frappe.msgprint(__("Đã kiểm tra điểm và số buổi. Hãy lưu yêu cầu."));
                     }
                 }});
@@ -36,31 +44,45 @@ frappe.ui.form.on("Level Transfer Request", {
         fetch_student_placement(frm);
     },
 
+    company(frm) {
+        if (!frm.doc.docstatus && !frm.doc.fees_doc) {
+            frm.set_value({current_fee: 0, new_fee: 0}).then(() => calculate_additional_fee(frm));
+        }
+    },
+
     current_student_group(frm) {
-        if (frm.doc.current_student_group) {
+        if (frm.doc.docstatus || frm.doc.fees_doc) return;
+        frm.set_value("current_fee", 0);
+        const name = frm.doc.current_student_group;
+        if (!name) return calculate_additional_fee(frm);
+        if (name) {
             frappe.db.get_value("Student Group", frm.doc.current_student_group, "program", (r) => {
-                if (r && r.program) {
-                    frm.set_value("current_program", r.program);
+                if (r && r.program && name === frm.doc.current_student_group) {
+                    frm.set_value("current_program", r.program).then(() => calculate_additional_fee(frm));
                 }
             });
         }
     },
 
     new_student_group(frm) {
-        if (frm.doc.new_student_group) {
+        if (frm.doc.docstatus || frm.doc.fees_doc) return;
+        frm.set_value("new_fee", 0);
+        const name = frm.doc.new_student_group;
+        if (!name) return calculate_additional_fee(frm);
+        if (name) {
             frappe.db.get_value("Student Group", frm.doc.new_student_group, "program", (r) => {
-                if (r && r.program) {
-                    frm.set_value("new_program", r.program);
+                if (r && r.program && name === frm.doc.new_student_group) {
+                    frm.set_value("new_program", r.program).then(() => calculate_additional_fee(frm));
                 }
             });
         }
     },
 
-    total_sessions(frm) {
+    current_program(frm) {
         calculate_additional_fee(frm);
     },
 
-    remaining_sessions(frm) {
+    new_program(frm) {
         calculate_additional_fee(frm);
     },
 
@@ -74,6 +96,7 @@ frappe.ui.form.on("Level Transfer Request", {
 });
 
 function fetch_student_placement(frm) {
+    const student = frm.doc.student;
     if (!frm.doc.student) {
         frm.set_value("current_student_group", "");
         frm.set_value("current_program", "");
@@ -83,26 +106,30 @@ function fetch_student_placement(frm) {
         method: "ling_ielts.ling_ielts.doctype.level_transfer_request.level_transfer_request.get_student_current_placement",
         args: { student: frm.doc.student },
         callback(r) {
-            if (!r.message) return;
+            if (!r.message || student !== frm.doc.student) return;
             frm.set_value("current_student_group", r.message.current_student_group || "");
             frm.set_value("current_program", r.message.current_program || "");
         }
     });
 }
 
-function calculate_additional_fee(frm) {
-    let total = frm.doc.total_sessions || 24;
-    let remaining = frm.doc.remaining_sessions || 0;
-    let current_fee = frm.doc.current_fee || 0;
-    let new_fee = frm.doc.new_fee || 0;
+function apply_quote(frm, values) {
+    const { evidence, ...fields } = values;
+    return frm.set_value(fields);
+}
 
-    if (total > 0 && remaining >= 0) {
-        let diff = new_fee - current_fee;
-        if (diff > 0) {
-            let additional = Math.round((diff * remaining) / total);
-            frm.set_value("additional_fee", additional);
-        } else {
-            frm.set_value("additional_fee", 0);
-        }
-    }
+function calculate_additional_fee(frm) {
+    clearTimeout(frm.quoteTimer);
+    const seq = frm.quoteSeq = (frm.quoteSeq || 0) + 1;
+    if (frm.doc.docstatus || frm.doc.fees_doc || !frm.doc.student ||
+        !["System Manager", "Education Manager", "Instructor"].some(r => frappe.user.has_role(r))) return;
+    const doc = frm.doc;
+    frm.quoteTimer = setTimeout(() => {
+        if (frm.doc !== doc || doc.docstatus || frm.is_saving) return;
+        frm.call({doc, method: "preview_credit", callback(r) {
+            if (r.message && frm.doc === doc && seq === frm.quoteSeq && !doc.docstatus) {
+                apply_quote(frm, r.message);
+            }
+        }});
+    }, 350);
 }
