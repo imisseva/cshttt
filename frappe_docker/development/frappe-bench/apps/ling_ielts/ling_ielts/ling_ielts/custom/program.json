@@ -12,7 +12,38 @@
    "module": "Ling Ielts"
   }
  ],
- "property_setters": [],
+ "property_setters": [
+  {
+   "name": "Program-department-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Program",
+   "field_name": "department",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Program-department-in_list_view",
+   "doctype_or_field": "DocField",
+   "doc_type": "Program",
+   "field_name": "department",
+   "property": "in_list_view",
+   "property_type": "Check",
+   "value": "0",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Program-department-in_standard_filter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Program",
+   "field_name": "department",
+   "property": "in_standard_filter",
+   "property_type": "Check",
+   "value": "0",
+   "module": "Ling Ielts"
+  }
+ ],
  "custom_perms": [],
  "sync_on_migrate": 1
 }

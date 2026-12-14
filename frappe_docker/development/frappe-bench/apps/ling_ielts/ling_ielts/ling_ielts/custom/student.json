@@ -338,6 +338,26 @@
    "property_type": "Check",
    "value": "1",
    "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-blood_group-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "blood_group",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-nationality-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "nationality",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
   }
  ],
  "sync_on_migrate": 1

@@ -98,6 +98,36 @@
    "property_type": "Data",
    "row_name": null,
    "value": "[\"course_name\", \"department\", \"custom_required_room_type\", \"hero_image\", \"column_break_tflc\", \"description\", \"section_break_6\", \"topics\", \"assessment_tab\", \"assessment\", \"default_grading_scale\", \"assessment_criteria\", \"connections_tab\"]"
+  },
+  {
+   "name": "Course-department-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Course",
+   "field_name": "department",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Course-department-in_list_view",
+   "doctype_or_field": "DocField",
+   "doc_type": "Course",
+   "field_name": "department",
+   "property": "in_list_view",
+   "property_type": "Check",
+   "value": "0",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Course-department-in_standard_filter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Course",
+   "field_name": "department",
+   "property": "in_standard_filter",
+   "property_type": "Check",
+   "value": "0",
+   "module": "Ling Ielts"
   }
  ],
  "sync_on_migrate": 1
