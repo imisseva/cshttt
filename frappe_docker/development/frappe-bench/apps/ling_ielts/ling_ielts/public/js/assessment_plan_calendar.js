@@ -48,7 +48,7 @@
             {
                 fieldtype: "Select",
                 fieldname: "custom_ling_assessment_kind",
-                options: "\nTuần\nCuối tháng",
+                options: "\nTuần\nCuối tháng\nĐịnh kỳ\nGiữa kỳ\nCuối kỳ",
                 label: __("Loại đánh giá Ling IELTS"),
             },
         ],

@@ -9,3 +9,4 @@ ling_ielts.patches.resource_file_catalogs
 ling_ielts.patches.resource_vectors
 ling_ielts.patches.monthly_learning
 ling_ielts.patches.makeup_mode
+ling_ielts.patches.fee_categories

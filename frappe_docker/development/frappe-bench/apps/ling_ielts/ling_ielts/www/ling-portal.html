@@ -584,7 +584,7 @@
           <div class="stat-box">
             <div class="stat-label">Điểm IELTS gần nhất</div>
             <div class="stat-value">${latestResult ? `${esc(latestResult.total_score)} / ${esc(latestResult.maximum_score)}` : "—"}</div>
-            <div class="stat-sub">${latestResult ? esc(latestResult.course || latestResult.assessment_plan) : "Chưa có bài kiểm tra"}</div>
+            <div class="stat-sub tabular">${latestResult ? esc([latestResult.course || latestResult.assessment_name || latestResult.assessment_plan, latestResult.schedule_date ? fmtDate(latestResult.schedule_date) : ""].filter(Boolean).join(" · ")) : "Chưa có bài kiểm tra"}</div>
           </div>
           <div class="stat-box">
             <div class="stat-label">Học phí còn nợ</div>
@@ -762,14 +762,26 @@
       const absent = d.attendance.filter(a => a.status === "Absent").length;
       const pct = total ? Math.round((present / total) * 100) : 0;
 
-      const resRows = d.results.map(r => `
-        <tr>
-          <td><strong>${esc(r.course || "-")}</strong></td>
-          <td>${esc(r.assessment_plan)}</td>
-          <td class="tabular"><strong>${esc(r.total_score)} / ${esc(r.maximum_score)}</strong></td>
-          <td>${r.grade ? `<span class="badge badge-info">${esc(r.grade)}</span>` : "—"}</td>
-        </tr>
-      `).join("");
+      const resRows = d.results.map(r => {
+        const testTitle = r.assessment_name || r.assessment_plan || "—";
+        const testMeta = [
+          r.custom_ling_assessment_kind || "",
+          r.assessment_name && r.assessment_plan ? r.assessment_plan : "",
+        ].filter(Boolean).join(" · ");
+        return `
+          <tr>
+            <td class="tabular">${esc(r.schedule_date ? fmtDate(r.schedule_date) : "—")}</td>
+            <td><strong>${esc(r.course || "-")}</strong></td>
+            <td>
+              <div>${esc(testTitle)}</div>
+              ${testMeta ? `<div style="font-size:12px;color:var(--text-secondary);">${esc(testMeta)}</div>` : ""}
+            </td>
+            <td>${esc(r.examiner_name || "—")}</td>
+            <td class="tabular"><strong>${esc(r.total_score)} / ${esc(r.maximum_score)}</strong></td>
+            <td>${r.grade ? `<span class="badge badge-info">${esc(r.grade)}</span>` : "—"}</td>
+          </tr>
+        `;
+      }).join("");
 
       const attRows = d.attendance.map(a => {
         const mapped = ATT_STATUS_MAP[a.status] || { label: a.status, cls: "badge-neutral" };
@@ -800,7 +812,7 @@
           <div class="card-head"><h2 class="card-title">Kết quả kiểm tra IELTS</h2></div>
           <div class="table-wrap">
             ${resRows
-              ? `<table><thead><tr><th>Môn học</th><th>Bài kiểm tra</th><th>Điểm</th><th>Xếp loại</th></tr></thead><tbody>${resRows}</tbody></table>`
+              ? `<table><thead><tr><th>Ngày kiểm tra</th><th>Môn học</th><th>Bài kiểm tra</th><th>Giáo viên chấm</th><th>Điểm</th><th>Xếp loại</th></tr></thead><tbody>${resRows}</tbody></table>`
               : '<div class="empty">Chưa có kết quả kiểm tra nào được duyệt.</div>'}
           </div>
         </div>
@@ -873,20 +885,30 @@
         const badgeCls = t.docstatus === 1 || t.status === "Học viên đồng ý"
           ? "badge-ok"
           : (t.status === "Học viên từ chối" ? "badge-danger" : "badge-warn");
-        const actionCell = canRespond
-          ? `<div style="display:flex;gap:8px;flex-wrap:wrap;">
-               <button class="btn btn-sm btn-primary js-transfer-agree" data-transfer="${esc(t.name)}" type="button">Đồng ý</button>
-               <button class="btn btn-sm js-transfer-reject" data-transfer="${esc(t.name)}" type="button">Từ chối</button>
-             </div>`
-          : (t.rejection_reason
-              ? `<span style="color:var(--text-secondary);font-size:12.5px;">${esc(t.rejection_reason)}</span>`
-              : (t.docstatus === 0 && t.status === "Chờ duyệt" && d.can_respond_transfer === false
-                  ? `<span style="color:var(--text-secondary);font-size:12.5px;">Học viên phản hồi trực tiếp</span>`
-                  : "—"));
+        const feeText = (t.quote_note && !Number(t.additional_fee || 0))
+          ? `<span style="color:var(--text-secondary);font-size:12.5px;">Chờ tính lại</span>`
+          : fmtMoney(t.additional_fee);
+        let actionCell = "—";
+        if (canRespond) {
+          actionCell = `<div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button class="btn btn-sm btn-primary js-transfer-agree" data-transfer="${esc(t.name)}" type="button">Đồng ý</button>
+            <button class="btn btn-sm js-transfer-reject" data-transfer="${esc(t.name)}" type="button">Từ chối</button>
+          </div>`;
+        } else if (t.fees_doc && Number(t.fee_outstanding || 0) > 0) {
+          actionCell = `<button class="btn btn-sm btn-primary js-pay-fee" data-fee="${esc(t.fees_doc)}" type="button">Thanh toán VNPay</button>`;
+        } else if (t.fees_doc && t.fee_paid) {
+          actionCell = `<span class="badge badge-ok">Đã đóng phụ thu</span>`;
+        } else if (t.docstatus === 0 && t.status === "Học viên đồng ý" && Number(t.additional_fee || 0) > 0 && !t.fees_doc) {
+          actionCell = `<span style="color:var(--text-secondary);font-size:12.5px;">Chờ lập phiếu phụ thu</span>`;
+        } else if (t.rejection_reason) {
+          actionCell = `<span style="color:var(--text-secondary);font-size:12.5px;">${esc(t.rejection_reason)}</span>`;
+        } else if (t.docstatus === 0 && t.status === "Chờ duyệt" && d.can_respond_transfer === false) {
+          actionCell = `<span style="color:var(--text-secondary);font-size:12.5px;">Học viên phản hồi trực tiếp</span>`;
+        }
         return `
         <tr>
           <td><strong>${esc(t.current_program)}</strong> → <strong>${esc(t.new_program)}</strong></td>
-          <td class="tabular">${fmtMoney(t.additional_fee)}</td>
+          <td class="tabular">${feeText}</td>
           <td><span class="badge ${badgeCls}">${esc(t.status || (t.docstatus === 1 ? "Đã duyệt chuyển cấp" : "Đang xử lý"))}</span></td>
           <td>${actionCell}</td>
         </tr>

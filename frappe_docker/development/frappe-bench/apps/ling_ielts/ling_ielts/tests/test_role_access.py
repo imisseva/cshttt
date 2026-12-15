@@ -240,7 +240,10 @@ class RoleAccessTests(unittest.TestCase):
                                 canonical_shell={"DocType": routes})
             role_ui.boot_session(boot)
             links = [row.get("link_to") for row in boot.module_sidebars["Ling Ielts"]["items"]]
+            urls = {row.get("url") for row in boot.module_sidebars["Ling Ielts"]["items"] if row.get("url")}
             self.assertEqual("User" in links, kind == "manager")
+            self.assertNotIn("/learning-plans", urls)
+            self.assertNotIn("/monthly-progress", urls)
             self.assertEqual(routes["Student Attendance Tool"],
                              "Ling Ielts" if kind in ("teacher", "manager") and "Student Attendance Tool" in links else "Education")
             self.assertEqual(routes["Course"], "Education")

@@ -57,8 +57,6 @@ def _learning_links(items):
     for key, title, icon, links in (
         ("study", "Học tập & Tài liệu", "book-open", (
             ("Thư viện học tập", "Learning Resource", "/learning-resources"),
-            ("Kế hoạch học tập", "Learning Plan", "/learning-plans"),
-            ("Báo cáo hằng tháng", "Ling AI Progress Report", "/monthly-progress"),
             ("Quản lý tài liệu", "Learning Resource", None),
             ("Tài liệu học tập", "Learning Material", None),
             ("Tài liệu kiểm tra", "Assessment Resource", None),

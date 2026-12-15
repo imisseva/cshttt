@@ -10,7 +10,7 @@
    "label": "Loại đánh giá Ling IELTS",
    "insert_after": "assessment_name",
    "module": "Ling Ielts",
-   "options": "\nTuần\nCuối tháng"
+   "options": "\nTuần\nCuối tháng\nĐịnh kỳ\nGiữa kỳ\nCuối kỳ"
   },
   {
    "doctype": "Custom Field",

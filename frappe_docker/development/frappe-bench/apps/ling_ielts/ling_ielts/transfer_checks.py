@@ -1,10 +1,10 @@
 """Transfer evidence: explicit IELTS bands and a complete scheduled course."""
-from datetime import timedelta
-
 import frappe
 from frappe import _
-from frappe.utils import flt, getdate, now_datetime
+from frappe.utils import flt, getdate
 from ling_ielts.transfer_credit import quote
+
+ELIGIBLE_ASSESSMENT_KINDS = ("Giữa kỳ", "Cuối kỳ", "Định kỳ", "Cuối tháng", "Tuần")
 
 
 def check_levels(doc):
@@ -16,47 +16,57 @@ def check_levels(doc):
 
 
 def assessment_evidence(doc, upper_band):
-    if not doc.review_period_start:
-        frappe.throw(_("Hãy chọn ngày bắt đầu chu kỳ đánh giá 4 tuần."))
-    start = getdate(doc.review_period_start)
-    end = start + timedelta(days=27)
-    if end > getdate(now_datetime()) and "BR-TR-01a" in (doc.transfer_reason or ""):
-        frappe.throw(_("Chu kỳ 4 tuần chưa kết thúc."))
-    plans = frappe.get_list("Assessment Plan", filters={"student_group": doc.current_student_group,
-        "docstatus": 1, "schedule_date": ["between", [start, min(end, getdate(now_datetime()))]]},
-        fields=["name", "schedule_date", "custom_ling_assessment_kind"], limit_page_length=0)
-    weekly = set()
-    monthly = False
+    reason = doc.transfer_reason or ""
+    if "BR-TR-01b" in reason:
+        if not doc.proposed_by or not doc.transfer_justification:
+            frappe.throw(_("Đề xuất giữa kỳ cần chọn giáo viên đề xuất và nhập căn cứ đề xuất."))
+    elif "BR-TR-01a" not in reason and "Đạt điểm vượt cấp" not in reason:
+        frappe.throw(_("Hãy chọn lý do chuyển cấp qua bài kiểm tra hoặc giáo viên đề xuất."))
+
+    plan_filters = {
+        "student_group": doc.current_student_group,
+        "docstatus": 1,
+        "custom_ling_assessment_kind": ["in", list(ELIGIBLE_ASSESSMENT_KINDS)],
+    }
+    if doc.review_period_start:
+        plan_filters["schedule_date"] = [">=", getdate(doc.review_period_start)]
+
+    plans = frappe.get_list(
+        "Assessment Plan",
+        filters=plan_filters,
+        fields=["name", "schedule_date", "custom_ling_assessment_kind"],
+        limit_page_length=0,
+    )
+
     evidence = []
+    has_any_result = False
+    has_invalid_scale = False
     for plan in plans:
-        kind = plan.custom_ling_assessment_kind
-        if kind not in ("Tuần", "Cuối tháng"):
+        if plan.custom_ling_assessment_kind not in ELIGIBLE_ASSESSMENT_KINDS:
             continue
-        if "BR-TR-01b" in (doc.transfer_reason or "") and kind != "Tuần":
-            continue
-        results = frappe.get_list("Assessment Result", filters={"assessment_plan": plan.name,
-            "student": doc.student, "docstatus": 1}, fields=["name", "maximum_score", "total_score"], limit_page_length=0)
-        if not results:
-            continue
-        # No implicit conversion of percentages or arbitrary school grades.
-        if any(flt(r.maximum_score) != 9 or not 0 <= flt(r.total_score) <= 9 for r in results):
-            frappe.throw(_("Kết quả {0} phải dùng thang band 0–9 để xét chuyển cấp.").format(plan.name))
-        if any(flt(r.total_score) <= upper_band for r in results):
-            frappe.throw(_("Bài {0} chưa vượt cận trên band hiện tại.").format(plan.name))
-        week = (getdate(plan.schedule_date) - start).days // 7
-        if kind == "Tuần":
-            weekly.add(week)
-        elif week == 3:
-            monthly = True
-        evidence.extend(r.name for r in results)
-    if "BR-TR-01a" in (doc.transfer_reason or ""):
-        if weekly != {0, 1, 2, 3} or not monthly:
-            frappe.throw(_("Cần kết quả vượt cấp ở đủ 4 tuần và bài cuối tháng trong tuần thứ tư (BR-TR-01/05)."))
-    elif "BR-TR-01b" in (doc.transfer_reason or ""):
-        if not doc.proposed_by or not doc.transfer_justification or not weekly:
-            frappe.throw(_("Đề xuất giữa kỳ cần giáo viên, lý do và ít nhất một bài kiểm tra tuần vượt cấp."))
-    else:
-        frappe.throw(_("Hãy chọn nhánh đánh giá 4 tuần hoặc giáo viên đề xuất giữa kỳ."))
+        results = frappe.get_list(
+            "Assessment Result",
+            filters={"assessment_plan": plan.name, "student": doc.student, "docstatus": 1},
+            fields=["name", "maximum_score", "total_score"],
+            limit_page_length=0,
+        )
+        for r in results:
+            has_any_result = True
+            # No implicit conversion of percentages or arbitrary school grades.
+            if flt(r.maximum_score) != 9 or not 0 <= flt(r.total_score) <= 9:
+                has_invalid_scale = True
+                continue
+            if flt(r.total_score) > upper_band:
+                evidence.append(r.name)
+
+    if not evidence:
+        if has_invalid_scale:
+            frappe.throw(_("Kết quả kiểm tra phải dùng thang band 0–9 để xét chuyển cấp."))
+        if has_any_result:
+            frappe.throw(
+                _("Chưa có bài kiểm tra (Giữa kỳ / Cuối kỳ / Định kỳ / Tuần / Cuối tháng) nào vượt cận trên band hiện tại ({0}).").format(upper_band)
+            )
+        frappe.throw(_("Cần ít nhất một kết quả kiểm tra đã Submit (Giữa kỳ, Cuối kỳ hoặc Định kỳ) vượt cận trên band hiện tại."))
     return evidence
 
 

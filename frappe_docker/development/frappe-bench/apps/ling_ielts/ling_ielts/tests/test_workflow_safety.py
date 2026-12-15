@@ -58,18 +58,100 @@ class FeeGuardTests(unittest.TestCase):
 
 
 class TransferEvidenceTests(unittest.TestCase):
-    def test_four_weeks_and_monthly_evidence(self):
-        plans = [SimpleNamespace(name=str(i), schedule_date=f"2026-11-{1+7*i:02d}", custom_ling_assessment_kind="Tuần") for i in range(4)]
-        monthly = SimpleNamespace(name="M", schedule_date="2026-11-28", custom_ling_assessment_kind="Cuối tháng")
-        doc = SimpleNamespace(student="S",current_student_group="G",review_period_start="2026-11-01", transfer_reason="BR-TR-01a", proposed_by=None, transfer_justification=None)
-        for missing_month, low_score, allowed in [(False,False,True),(True,False,False),(False,True,False)]:
-            with self.subTest(missing_month=missing_month,low_score=low_score):
-                result = SimpleNamespace(name="RESULT", maximum_score=9, total_score=5 if low_score else 6)
-                def records(dt, **kwargs): return plans + ([] if missing_month else [monthly]) if dt == "Assessment Plan" else [result]
-                with patch.object(frappe,"get_list",side_effect=records), patch.object(frappe,"throw",side_effect=ValueError),patch.object(checks,"now_datetime",return_value=datetime(2026,12,5)):
-                    if allowed: self.assertEqual(len(checks.assessment_evidence(doc,5.5)),5)
-                    else:
-                        with self.assertRaises(ValueError): checks.assessment_evidence(doc,5.5)
+    def test_single_midterm_final_or_periodic_assessment_allows_transfer(self):
+        for kind in ("Giữa kỳ", "Cuối kỳ", "Định kỳ", "Tuần", "Cuối tháng"):
+            with self.subTest(kind=kind):
+                plans = [SimpleNamespace(name="P1", schedule_date="2026-11-15", custom_ling_assessment_kind=kind)]
+                result = SimpleNamespace(name="RESULT", maximum_score=9, total_score=6)
+                doc = SimpleNamespace(
+                    student="S",
+                    current_student_group="G",
+                    review_period_start=None,
+                    transfer_reason="Đạt điểm vượt cấp (Giữa kỳ / Cuối kỳ / Định kỳ)",
+                    proposed_by=None,
+                    transfer_justification=None,
+                )
+                def records(dt, **kwargs):
+                    return plans if dt == "Assessment Plan" else [result]
+                with patch.object(frappe, "get_list", side_effect=records), patch.object(frappe, "throw", side_effect=ValueError):
+                    self.assertEqual(checks.assessment_evidence(doc, 5.5), ["RESULT"])
+
+    def test_submitted_future_dated_plan_is_accepted_when_filtered_from_start_date(self):
+        doc = SimpleNamespace(
+            student="S",
+            current_student_group="G",
+            review_period_start="2026-11-01",
+            transfer_reason="Đạt điểm vượt cấp (Giữa kỳ / Cuối kỳ / Định kỳ)",
+            proposed_by=None,
+            transfer_justification=None,
+        )
+        plans = [SimpleNamespace(name="P-FUT", schedule_date="2026-12-26", custom_ling_assessment_kind="Tuần")]
+        result = SimpleNamespace(name="R-FUT", maximum_score=9, total_score=7.0)
+        captured = {}
+
+        def records(dt, **kwargs):
+            if dt == "Assessment Plan":
+                captured.update(kwargs["filters"])
+                return plans
+            return [result]
+
+        with patch.object(frappe, "get_list", side_effect=records), patch.object(frappe, "throw", side_effect=ValueError):
+            self.assertEqual(checks.assessment_evidence(doc, 6.5), ["R-FUT"])
+        self.assertEqual(captured["schedule_date"][0], ">=")
+
+    def test_passing_test_succeeds_even_with_prior_low_score_and_blocks_if_none_pass(self):
+        plans = [
+            SimpleNamespace(name="P-LOW", schedule_date="2026-11-01", custom_ling_assessment_kind="Tuần"),
+            SimpleNamespace(name="P-HIGH", schedule_date="2026-11-28", custom_ling_assessment_kind="Giữa kỳ"),
+        ]
+        doc = SimpleNamespace(
+            student="S",
+            current_student_group="G",
+            review_period_start="2026-11-01",
+            transfer_reason="BR-TR-01a",
+            proposed_by=None,
+            transfer_justification=None,
+        )
+        results_by_plan = {
+            "P-LOW": [SimpleNamespace(name="R-LOW", maximum_score=9, total_score=5.0)],
+            "P-HIGH": [SimpleNamespace(name="R-HIGH", maximum_score=9, total_score=6.0)],
+        }
+        def records(dt, **kwargs):
+            if dt == "Assessment Plan":
+                return plans
+            return results_by_plan[kwargs["filters"]["assessment_plan"]]
+
+        with patch.object(frappe, "get_list", side_effect=records), patch.object(frappe, "throw", side_effect=ValueError):
+            self.assertEqual(checks.assessment_evidence(doc, 5.5), ["R-HIGH"])
+
+            results_by_plan["P-HIGH"] = [SimpleNamespace(name="R-HIGH", maximum_score=9, total_score=5.5)]
+            with self.assertRaises(ValueError):
+                checks.assessment_evidence(doc, 5.5)
+
+            results_by_plan["P-LOW"] = []
+            results_by_plan["P-HIGH"] = [SimpleNamespace(name="R-BAD-SCALE", maximum_score=100, total_score=80)]
+            with self.assertRaises(ValueError):
+                checks.assessment_evidence(doc, 5.5)
+
+    def test_teacher_midterm_proposal_requires_teacher_justification_and_any_eligible_pass(self):
+        plans = [SimpleNamespace(name="P1", schedule_date="2026-11-28", custom_ling_assessment_kind="Giữa kỳ")]
+        result = SimpleNamespace(name="RESULT", maximum_score=9, total_score=6.5)
+        def records(dt, **kwargs):
+            return plans if dt == "Assessment Plan" else [result]
+
+        bad_doc = SimpleNamespace(
+            student="S",
+            current_student_group="G",
+            review_period_start=None,
+            transfer_reason="Giáo viên chủ động đề xuất giữa kỳ (BR-TR-01b)",
+            proposed_by=None,
+            transfer_justification=None,
+        )
+        good_doc = SimpleNamespace(**{**bad_doc.__dict__, "proposed_by": "INST-1", "transfer_justification": "Vượt chuẩn giữa kỳ"})
+        with patch.object(frappe, "get_list", side_effect=records), patch.object(frappe, "throw", side_effect=ValueError):
+            with self.assertRaises(ValueError):
+                checks.assessment_evidence(bad_doc, 5.5)
+            self.assertEqual(checks.assessment_evidence(good_doc, 5.5), ["RESULT"])
 
     def test_remaining_ignores_replaced_session_and_requires_complete_schedule(self):
         group=SimpleNamespace(name="G",program="P",custom_total_sessions=2,students=[SimpleNamespace(student="S",active=1)],check_permission=Mock())

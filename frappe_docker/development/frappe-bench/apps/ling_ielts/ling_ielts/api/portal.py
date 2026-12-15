@@ -108,6 +108,90 @@ def _existing_fields(doctype: str, desired: list[str]) -> list[str]:
     return [f for f in desired if f in cols] if cols else desired
 
 
+def _enrich_assessment_results(results: list[dict]) -> list[dict]:
+    """Bổ sung ngày kiểm tra, tên bài và giáo viên chấm từ Assessment Plan."""
+    plan_ids = sorted({r.get("assessment_plan") for r in results if r.get("assessment_plan")})
+    plan_map = {}
+    instructor_names = {}
+    if plan_ids:
+        plan_fields = _existing_fields(
+            "Assessment Plan",
+            [
+                "name",
+                "assessment_name",
+                "schedule_date",
+                "examiner",
+                "examiner_name",
+                "custom_ling_assessment_kind",
+            ],
+        )
+        plans = frappe.get_all(
+            "Assessment Plan",
+            filters={"name": ["in", plan_ids]},
+            fields=plan_fields,
+            limit_page_length=0,
+        )
+        plan_map = {p["name"]: p for p in plans}
+        missing_examiners = sorted(
+            {p.get("examiner") for p in plans if p.get("examiner") and not p.get("examiner_name")}
+        )
+        if missing_examiners:
+            instructor_names = {
+                row["name"]: row.get("instructor_name") or row["name"]
+                for row in frappe.get_all(
+                    "Instructor",
+                    filters={"name": ["in", missing_examiners]},
+                    fields=["name", "instructor_name"],
+                    limit_page_length=0,
+                )
+            }
+
+    for row in results:
+        plan = plan_map.get(row.get("assessment_plan")) or {}
+        row["assessment_name"] = plan.get("assessment_name") or ""
+        row["schedule_date"] = plan.get("schedule_date") or ""
+        row["examiner_name"] = (
+            plan.get("examiner_name") or instructor_names.get(plan.get("examiner")) or ""
+        )
+        row["custom_ling_assessment_kind"] = plan.get("custom_ling_assessment_kind") or ""
+
+    results.sort(
+        key=lambda r: (
+            str(r.get("schedule_date") or str(r.get("modified") or "")[:10]),
+            str(r.get("modified") or ""),
+        ),
+        reverse=True,
+    )
+    return results
+
+
+def _enrich_transfer_requests(transfers: list[dict], fees: list[dict]) -> list[dict]:
+    """Gắn trạng thái phiếu phụ thu (nếu đã lập) vào từng yêu cầu chuyển cấp."""
+    fee_map = {f.get("name"): f for f in fees if f.get("name")}
+    missing_fee_ids = sorted(
+        {t.get("fees_doc") for t in transfers if t.get("fees_doc") and t.get("fees_doc") not in fee_map}
+    )
+    if missing_fee_ids:
+        for row in frappe.get_all(
+            "Fees",
+            filters={"name": ["in", missing_fee_ids], "docstatus": 1},
+            fields=["name", "grand_total", "outstanding_amount"],
+            limit_page_length=0,
+        ):
+            fee_map[row["name"]] = row
+
+    for row in transfers:
+        fee = fee_map.get(row.get("fees_doc"))
+        if fee:
+            outstanding = flt(fee.get("outstanding_amount"))
+            row["fee_outstanding"] = outstanding
+            row["fee_paid"] = outstanding <= 0
+        else:
+            row["fee_outstanding"] = 0.0
+            row["fee_paid"] = False
+    return transfers
+
+
 @frappe.whitelist()
 def get_portal_bootstrap() -> dict:
     """Thông tin khởi tạo Portal: vai trò người dùng và danh sách học viên được phép xem."""
@@ -171,21 +255,23 @@ def get_student_dashboard(student: str) -> dict:
         limit_page_length=100,
     )
 
-    results = frappe.get_all(
-        "Assessment Result",
-        filters={"student": student, "docstatus": 1},
-        fields=[
-            "name",
-            "assessment_plan",
-            "course",
-            "student_group",
-            "total_score",
-            "maximum_score",
-            "grade",
-            "modified",
-        ],
-        order_by="modified desc",
-        limit_page_length=50,
+    results = _enrich_assessment_results(
+        frappe.get_all(
+            "Assessment Result",
+            filters={"student": student, "docstatus": 1},
+            fields=[
+                "name",
+                "assessment_plan",
+                "course",
+                "student_group",
+                "total_score",
+                "maximum_score",
+                "grade",
+                "modified",
+            ],
+            order_by="modified desc",
+            limit_page_length=50,
+        )
     )
 
     fees = frappe.get_all(
@@ -210,12 +296,25 @@ def get_student_dashboard(student: str) -> dict:
         limit_page_length=50,
     )
 
-    transfers = frappe.get_all(
-        "Level Transfer Request",
-        filters={"student": student, "docstatus": ["<", 2]},
-        fields=["name", "current_program", "new_program", "additional_fee", "status", "docstatus", "rejection_reason"],
-        order_by="creation desc",
-        limit_page_length=20,
+    transfers = _enrich_transfer_requests(
+        frappe.get_all(
+            "Level Transfer Request",
+            filters={"student": student, "docstatus": ["<", 2]},
+            fields=[
+                "name",
+                "current_program",
+                "new_program",
+                "additional_fee",
+                "quote_note",
+                "fees_doc",
+                "status",
+                "docstatus",
+                "rejection_reason",
+            ],
+            order_by="creation desc",
+            limit_page_length=20,
+        ),
+        fees,
     )
 
     assessments = []

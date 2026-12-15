@@ -46,9 +46,13 @@ frappe.ui.form.on("Level Transfer Request", {
             hydrate_program_band(frm);
         }
 
-        if ((frm.doc.current_student_group && !frm.doc.current_fee) ||
+        if (frm.doc.docstatus === 0 && !frm.doc.fees_doc && !frm.is_dirty() && (
+            (frm.doc.current_student_group && !frm.doc.current_fee) ||
             (frm.doc.new_student_group && !frm.doc.new_fee) ||
-            (frm.doc.new_program && !frm.doc.new_fee)) {
+            (frm.doc.new_program && !frm.doc.new_fee) ||
+            frm.doc.quote_note ||
+            (frm.doc.current_student_group && frm.doc.new_student_group && !frm.doc.new_attend_sessions)
+        )) {
             calculate_additional_fee(frm, true);
         }
 
@@ -59,10 +63,18 @@ frappe.ui.form.on("Level Transfer Request", {
         }
         if (frm.doc.docstatus === 0) {
             frm.add_custom_button(__("Kiểm tra điều kiện chuyển cấp"), () => {
-                frm.call({doc: frm.doc, method: "refresh_checks", freeze: true, callback(r) {
+                frm.call({doc: frm.doc, method: "refresh_checks", freeze: true, async callback(r) {
                     if (r.message) {
-                        apply_quote(frm, r.message);
-                        frappe.msgprint(__("Đã kiểm tra điểm và số buổi. Hãy lưu yêu cầu."));
+                        await apply_quote(frm, r.message);
+                        if (!frm.is_new()) {
+                            await frm.save();
+                            frappe.show_alert({
+                                message: __("Đã kiểm tra điều kiện và cập nhật yêu cầu."),
+                                indicator: "green",
+                            });
+                        } else {
+                            frappe.msgprint(__("Đã kiểm tra điểm và số buổi. Hãy bấm Lưu yêu cầu."));
+                        }
                     }
                 }});
             });

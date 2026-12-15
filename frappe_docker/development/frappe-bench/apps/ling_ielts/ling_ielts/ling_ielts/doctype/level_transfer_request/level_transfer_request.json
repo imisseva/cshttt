@@ -112,10 +112,11 @@
    "options": "Instructor"
   },
   {
+   "default": "Đạt điểm vượt cấp (Giữa kỳ / Cuối kỳ / Định kỳ)",
    "fieldname": "transfer_reason",
    "fieldtype": "Select",
    "label": "Lý do chuyển cấp",
-   "options": "Vượt cấp qua bài kiểm tra tuần/tháng (BR-TR-01a)\nGiáo viên chủ động đề xuất giữa kỳ (BR-TR-01b)\nKhác"
+   "options": "Đạt điểm vượt cấp (Giữa kỳ / Cuối kỳ / Định kỳ)\nVượt cấp qua bài kiểm tra tuần/tháng (BR-TR-01a)\nGiáo viên chủ động đề xuất giữa kỳ (BR-TR-01b)\nKhác"
   },
   {
    "fieldname": "sec_fee",
@@ -267,9 +268,10 @@
    "search_index": 1
   },
   {
+   "description": "Không bắt buộc; để trống sẽ xét tất cả bài kiểm tra hợp lệ của lớp đến hiện tại.",
    "fieldname": "review_period_start",
    "fieldtype": "Date",
-   "label": "Bắt đầu chu kỳ đánh giá 4 tuần"
+   "label": "Xét bài kiểm tra từ ngày (tùy chọn)"
   },
   {
    "fieldname": "transfer_justification",
