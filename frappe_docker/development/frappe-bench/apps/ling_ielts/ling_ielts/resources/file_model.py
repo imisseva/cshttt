@@ -102,6 +102,9 @@ class ResourceSettings(Document):
             frappe.throw("Model/dimension phải khớp migration vector; thay đổi cần migration và re-embed.")
         if not 1 <= (self.search_default_limit or 10) <= (self.search_max_limit or 50) <= 200:
             frappe.throw("Giới hạn tìm kiếm phải thỏa 1 ≤ mặc định ≤ tối đa ≤ 200.")
+        distance = self.get("search_max_distance")
+        if distance is not None and not 0 <= float(distance) <= 2:
+            frappe.throw("Ngưỡng distance semantic phải trong khoảng 0–2.")
 
 
 def has_permission(doc, user=None, ptype=None, **kwargs):

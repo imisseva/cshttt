@@ -6,6 +6,8 @@ from ling_ielts.resources.operations import actor
 from ling_ielts.resources.sharing import resource_readable
 
 FILTERS = {"name", "title", "resource_type", "skill", "level", "course", "class", "material_type", "assessment_type", "from_date", "to_date", "status"}
+# Ngưỡng cosine distance mặc định khi Settings chưa cấu hình (khoảng 0–2; càng nhỏ càng chặt).
+DEFAULT_MAX_DISTANCE = 0.35
 
 
 def search(query="", filters=None, semantic=False, limit=None, inferred_filters=None):
@@ -69,11 +71,15 @@ def search(query="", filters=None, semantic=False, limit=None, inferred_filters=
             values = embed(query, "RETRIEVAL_QUERY")
             ranks = vectors.rank(values, [d.name for d in docs], len(docs))
             by_name = {d.name: d for d in docs}
-            ranked = [by_name[r.resource_id] for r in ranks if r.content_hash == by_name[r.resource_id].metadata_hash]
             distances = {r.resource_id: float(r.distance) for r in ranks}
-            docs = ranked + [d for d in docs if d.name not in {x.name for x in ranked}]
+            embedded = [by_name[r.resource_id] for r in ranks if r.content_hash == by_name[r.resource_id].metadata_hash]
+            # Ngưỡng distance: chỉ giữ tài liệu đủ liên quan; tài liệu vượt ngưỡng bị loại hẳn.
+            cutoff = float(settings.get("search_max_distance") or DEFAULT_MAX_DISTANCE)
+            relevant = [doc for doc in embedded if distances[doc.name] <= cutoff]
+            pending = [doc for doc in docs if doc.name not in {x.name for x in embedded}]
+            docs = relevant + pending
             mode = "semantic"
-            if len(ranked) < len(docs):
+            if pending:
                 warning = "Một số tài liệu chưa có embedding; được xếp sau kết quả semantic."
         except ValueError:
             warning = "Semantic chưa khả dụng; đang hiển thị kết quả có cấu trúc."

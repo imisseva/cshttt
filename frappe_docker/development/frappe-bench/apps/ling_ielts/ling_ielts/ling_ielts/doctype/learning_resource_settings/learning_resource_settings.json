@@ -13,7 +13,8 @@
   "embedding_model",
   "embedding_dimension",
   "search_default_limit",
-  "search_max_limit"
+  "search_max_limit",
+  "search_max_distance"
  ],
  "fields": [
   {
@@ -80,6 +81,14 @@
    "fieldtype": "Int",
    "label": "Số kết quả tối đa",
    "default": "50"
+  },
+  {
+   "fieldname": "search_max_distance",
+   "fieldtype": "Float",
+   "label": "Ngưỡng distance semantic",
+   "precision": "3",
+   "default": "0.35",
+   "description": "Cosine distance tối đa cho kết quả semantic (0–2). Kết quả xa hơn sẽ bị loại. Càng nhỏ càng chặt (0.35 ≈ 65% tương đồng)."
   }
  ],
  "permissions": [
