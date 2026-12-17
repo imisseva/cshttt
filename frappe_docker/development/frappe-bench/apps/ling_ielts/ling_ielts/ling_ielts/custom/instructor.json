@@ -159,7 +159,7 @@
    "creation": "2026-11-09 20:35:40.833133",
    "default": null,
    "depends_on": null,
-   "description": "Các cấp độ IELTS có thể dạy. Dùng nút Chọn cấp độ giảng dạy để chọn từ Program.",
+   "description": "Các cấp độ IELTS giáo viên có thể dạy. Bấm vào ô để chọn một hoặc nhiều cấp độ từ Program.",
    "docstatus": 0,
    "dt": "Instructor",
    "fetch_from": null,

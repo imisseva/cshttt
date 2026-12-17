@@ -1,0 +1,42 @@
+{
+ "custom_fields": [],
+ "custom_perms": [],
+ "doctype": "Assessment Result",
+ "links": [],
+ "property_setters": [
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Result",
+   "field_name": "grading_scale",
+   "module": "Ling Ielts",
+   "name": "Assessment Result-grading_scale-hidden",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Result",
+   "field_name": "grade",
+   "module": "Ling Ielts",
+   "name": "Assessment Result-grade-hidden",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Result",
+   "field_name": "grade",
+   "module": "Ling Ielts",
+   "name": "Assessment Result-grade-in_list_view",
+   "property": "in_list_view",
+   "property_type": "Check",
+   "value": "0"
+  }
+ ],
+ "sync_on_migrate": 1
+}

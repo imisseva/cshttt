@@ -79,6 +79,18 @@ class PortalResultsTests(unittest.TestCase):
         self.assertEqual(enriched[2]["fee_outstanding"], 0.0)
         self.assertFalse(enriched[2]["fee_paid"])
 
+    def test_attaches_skill_details_by_result_name(self):
+        rows = [{"name": "RES-1", "total_score": 6.5}, {"name": "RES-2", "total_score": 7.0}]
+        detail_rows = [
+            {"parent": "RES-1", "assessment_criteria": "Listening", "score": 6.5, "maximum_score": 9.0, "idx": 1},
+            {"parent": "RES-1", "assessment_criteria": "Reading", "score": 7.0, "maximum_score": 9.0, "idx": 2},
+        ]
+        with patch.object(frappe, "get_all", return_value=detail_rows):
+            out = portal._attach_assessment_skill_details(rows)
+        self.assertEqual(len(out[0]["details"]), 2)
+        self.assertEqual(out[0]["details"][0]["assessment_criteria"], "Listening")
+        self.assertEqual(out[1]["details"], [])
+
 
 if __name__ == "__main__":
     frappe.init(site="school.localhost")

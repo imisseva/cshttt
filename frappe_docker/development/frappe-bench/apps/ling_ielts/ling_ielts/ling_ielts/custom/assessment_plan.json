@@ -15,6 +15,17 @@
   {
    "doctype": "Custom Field",
    "dt": "Assessment Plan",
+   "name": "Assessment Plan-custom_is_ielts_4_skills",
+   "fieldname": "custom_is_ielts_4_skills",
+   "fieldtype": "Check",
+   "label": "Chấm 4 kỹ năng IELTS (tự tính Overall Band)",
+   "insert_after": "section_break_20",
+   "default": "0",
+   "module": "Ling Ielts"
+  },
+  {
+   "doctype": "Custom Field",
+   "dt": "Assessment Plan",
    "name": "Assessment Plan-custom_description",
    "fieldname": "custom_description",
    "fieldtype": "Small Text",
@@ -33,6 +44,50 @@
    "property": "default_view",
    "property_type": "Select",
    "value": "Calendar"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Plan",
+   "field_name": "grading_scale",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-grading_scale-hidden",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Plan",
+   "field_name": "grading_scale",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-grading_scale-reqd",
+   "property": "reqd",
+   "property_type": "Check",
+   "value": "0"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Plan",
+   "field_name": "grading_scale",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-grading_scale-in_standard_filter",
+   "property": "in_standard_filter",
+   "property_type": "Check",
+   "value": "0"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocField",
+   "doc_type": "Assessment Plan",
+   "field_name": "course",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-course-reqd",
+   "property": "reqd",
+   "property_type": "Check",
+   "value": "0"
   }
  ],
  "custom_perms": [],

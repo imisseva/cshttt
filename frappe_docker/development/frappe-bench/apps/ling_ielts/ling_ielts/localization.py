@@ -44,10 +44,51 @@ LEGACY_CLIENT_SCRIPTS = (
     "Kiểm tra học phí Student Group",
 )
 
+DEFAULT_GRADING_SCALE = "Ling IELTS Default"
+
+
+def ensure_default_grading_scale():
+    """Return a submitted default Grading Scale so hidden Assessment fields still pass Education validation."""
+    if frappe.db.exists("Grading Scale", {"name": DEFAULT_GRADING_SCALE, "docstatus": 1}):
+        return DEFAULT_GRADING_SCALE
+    if frappe.db.exists("Grading Scale", {"name": DEFAULT_GRADING_SCALE, "docstatus": 0}):
+        doc = frappe.get_doc("Grading Scale", DEFAULT_GRADING_SCALE)
+        doc.flags.ignore_permissions = True
+        doc.submit()
+        return doc.name
+    if not frappe.db.exists("Grading Scale", DEFAULT_GRADING_SCALE):
+        doc = frappe.get_doc({
+            "doctype": "Grading Scale",
+            "grading_scale_name": DEFAULT_GRADING_SCALE,
+            "intervals": [{"grade_code": "-", "threshold": 0}],
+        })
+        doc.insert(ignore_permissions=True)
+        doc.flags.ignore_permissions = True
+        doc.submit()
+        return doc.name
+    return frappe.db.get_value("Grading Scale", {"docstatus": 1}, "name")
+
+
+def ensure_assessment_grading_scale(doc, method=None):
+    """Auto-fill hidden Grading Scale on Assessment Plan and Assessment Result."""
+    if doc.get("grading_scale"):
+        return
+    plan_scale = (
+        frappe.db.get_value("Assessment Plan", doc.assessment_plan, "grading_scale")
+        if doc.doctype == "Assessment Result" and doc.get("assessment_plan")
+        else None
+    )
+    scale = plan_scale or ensure_default_grading_scale()
+    if scale:
+        doc.grading_scale = scale
+
 
 def ensure_ui_fixes():
     """Disable legacy DB Client Scripts superseded by ling_ielts JS and allow creating Fees."""
     changed = False
+    ensure_default_grading_scale()
+    from ling_ielts.ling_assessment import ensure_ielts_skill_criteria
+    ensure_ielts_skill_criteria()
     from frappe.custom.doctype.property_setter.property_setter import make_property_setter
     for doctype in ("Fees", "Assessment Plan"):
         for prop in ("in_create", "read_only"):

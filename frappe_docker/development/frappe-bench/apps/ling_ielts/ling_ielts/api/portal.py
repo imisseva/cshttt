@@ -165,6 +165,32 @@ def _enrich_assessment_results(results: list[dict]) -> list[dict]:
     return results
 
 
+def _attach_assessment_skill_details(results: list[dict]) -> list[dict]:
+    """Đính kèm điểm chi tiết từng kỹ năng/tiêu chí cho danh sách Assessment Result."""
+    result_ids = [r.get("name") for r in results if r.get("name")]
+    if not result_ids:
+        return results
+    detail_rows = frappe.get_all(
+        "Assessment Result Detail",
+        filters={"parent": ["in", result_ids], "parenttype": "Assessment Result"},
+        fields=["parent", "assessment_criteria", "score", "maximum_score", "idx"],
+        order_by="idx asc",
+        limit_page_length=0,
+    )
+    by_parent: dict[str, list[dict]] = {}
+    for row in detail_rows:
+        by_parent.setdefault(row["parent"], []).append(
+            {
+                "assessment_criteria": row.get("assessment_criteria") or "",
+                "score": row.get("score"),
+                "maximum_score": row.get("maximum_score"),
+            }
+        )
+    for r in results:
+        r["details"] = by_parent.get(r.get("name"), [])
+    return results
+
+
 def _enrich_transfer_requests(transfers: list[dict], fees: list[dict]) -> list[dict]:
     """Gắn trạng thái phiếu phụ thu (nếu đã lập) vào từng yêu cầu chuyển cấp."""
     fee_map = {f.get("name"): f for f in fees if f.get("name")}
@@ -255,22 +281,24 @@ def get_student_dashboard(student: str) -> dict:
         limit_page_length=100,
     )
 
-    results = _enrich_assessment_results(
-        frappe.get_all(
-            "Assessment Result",
-            filters={"student": student, "docstatus": 1},
-            fields=[
-                "name",
-                "assessment_plan",
-                "course",
-                "student_group",
-                "total_score",
-                "maximum_score",
-                "grade",
-                "modified",
-            ],
-            order_by="modified desc",
-            limit_page_length=50,
+    results = _attach_assessment_skill_details(
+        _enrich_assessment_results(
+            frappe.get_all(
+                "Assessment Result",
+                filters={"student": student, "docstatus": 1},
+                fields=[
+                    "name",
+                    "assessment_plan",
+                    "course",
+                    "student_group",
+                    "total_score",
+                    "maximum_score",
+                    "grade",
+                    "modified",
+                ],
+                order_by="modified desc",
+                limit_page_length=50,
+            )
         )
     )
 

@@ -61,9 +61,11 @@ doctype_js = {
 	"Instructor": "public/js/instructor.js",
 	"Student Attendance Tool": "public/js/attendance_tool.js",
 	"Fees": "public/js/fees.js",
+	"Program Enrollment": "public/js/program_enrollment.js",
 	"Student": "public/js/student.js",
 	"Course Schedule": "public/js/course_schedule.js",
 	"Student Group": "public/js/student_group.js",
+	"Assessment Plan": "public/js/assessment_plan.js",
 	"Assessment Result": "public/js/assessment_result.js",
 }
 doctype_list_js = {"Assessment Plan": "public/js/assessment_plan_list.js"}
@@ -182,7 +184,9 @@ boot_session = "ling_ielts.role_ui.boot_session"
 # Hook on document methods and events
 
 override_doctype_class = {
-    "Student Leave Application": "ling_ielts.student_leave.LingStudentLeaveApplication"
+    "Student Leave Application": "ling_ielts.student_leave.LingStudentLeaveApplication",
+    "Assessment Plan": "ling_ielts.ling_assessment.LingAssessmentPlan",
+    "Assessment Result": "ling_ielts.ling_assessment.LingAssessmentResult",
 }
 
 has_permission = {
@@ -198,6 +202,9 @@ doc_events = {
         "on_trash": "ling_ielts.resources.sharing.on_share_removed",
     },
     "Student": {"before_validate": "ling_ielts.student_guardian.validate_guardian_by_age"},
+    "Program Enrollment": {
+        "before_validate": "ling_ielts.ling_ielts.doctype.ielts_placement_test.ielts_placement_test.autofill_program_enrollment_from_placement",
+    },
     "Student Attendance": {"validate": "ling_ielts.student_leave.guard_attendance"},
 	"Course Schedule": {
 		"validate": [
@@ -226,7 +233,12 @@ doc_events = {
 		"before_submit": "ling_ielts.ling_leave.before_submit_student_leave",
 	},
 	"Assessment Plan": {
+		"before_validate": ["ling_ielts.localization.ensure_assessment_grading_scale"],
 		"on_submit": "ling_ielts.ling_scheduling.notify_assessment_plan_created",
+	},
+	"Assessment Result": {
+		"before_validate": ["ling_ielts.localization.ensure_assessment_grading_scale"],
+		"on_submit": "ling_ielts.ling_assessment.notify_assessment_result_submitted",
 	},
 }
 

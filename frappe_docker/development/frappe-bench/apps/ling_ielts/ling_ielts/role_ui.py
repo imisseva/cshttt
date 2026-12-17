@@ -47,8 +47,13 @@ def context():
     kind = persona()
     labels = {"manager": "Quản lý", "teacher": "Giáo viên", "student": "Học viên", "guardian": "Phụ huynh", "staff": "Nhân viên"}
     from ling_ielts.setup_roles import LING_ROLE_PROFILES
+    default_scale = (
+        frappe.db.get_value("Grading Scale", {"name": "Ling IELTS Default", "docstatus": 1}, "name")
+        or frappe.db.get_value("Grading Scale", {"docstatus": 1}, "name")
+    )
     return {"persona": kind, "label": labels.get(kind, "Tài khoản"), "can_manage": kind == "manager",
-            "assignable_profiles": list(LING_ROLE_PROFILES) if kind == "manager" else []}
+            "assignable_profiles": list(LING_ROLE_PROFILES) if kind == "manager" else [],
+            "default_grading_scale": default_scale}
 
 
 def _learning_links(items):

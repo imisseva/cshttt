@@ -3,7 +3,7 @@ import unittest
 from unittest.mock import patch
 from types import SimpleNamespace
 import frappe
-from ling_ielts import role_access
+from ling_ielts import localization, role_access
 from ling_ielts.api import attendance
 
 
@@ -32,6 +32,24 @@ class TeachingUiTests(unittest.TestCase):
     def test_teacher_without_linked_instructor_has_no_sessions(self):
         with patch.object(attendance, "check_actor"), patch.object(attendance, "persona", return_value="teacher"), patch.object(frappe.db, "sql", return_value=[]):
             self.assertEqual(attendance.classes(), [])
+
+    def test_assessment_plan_and_result_autofill_hidden_grading_scale(self):
+        plan = frappe._dict(doctype="Assessment Plan", grading_scale=None)
+        with patch.object(localization, "ensure_default_grading_scale", return_value="Ling IELTS Default"):
+            localization.ensure_assessment_grading_scale(plan)
+        self.assertEqual(plan.grading_scale, "Ling IELTS Default")
+
+        result = frappe._dict(doctype="Assessment Result", assessment_plan="ASP-1", grading_scale=None)
+        with patch.object(frappe.db, "get_value", return_value="Custom Scale") as get_val:
+            localization.ensure_assessment_grading_scale(result)
+        get_val.assert_called_once_with("Assessment Plan", "ASP-1", "grading_scale")
+        self.assertEqual(result.grading_scale, "Custom Scale")
+
+        kept = frappe._dict(doctype="Assessment Plan", grading_scale="Explicit Scale")
+        with patch.object(localization, "ensure_default_grading_scale") as fallback:
+            localization.ensure_assessment_grading_scale(kept)
+        fallback.assert_not_called()
+        self.assertEqual(kept.grading_scale, "Explicit Scale")
 
 
 def run():

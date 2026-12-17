@@ -768,17 +768,22 @@
           r.custom_ling_assessment_kind || "",
           r.assessment_name && r.assessment_plan ? r.assessment_plan : "",
         ].filter(Boolean).join(" · ");
+        const skillSummary = (r.details || [])
+          .filter(item => item.assessment_criteria && item.score !== null && item.score !== undefined)
+          .map(item => `${item.assessment_criteria}: ${item.score}`)
+          .join(" · ");
+        const courseLabel = r.course || (r.details && r.details.length === 4 ? "IELTS 4 kỹ năng" : "-");
         return `
           <tr>
             <td class="tabular">${esc(r.schedule_date ? fmtDate(r.schedule_date) : "—")}</td>
-            <td><strong>${esc(r.course || "-")}</strong></td>
+            <td><strong>${esc(courseLabel)}</strong></td>
             <td>
               <div>${esc(testTitle)}</div>
               ${testMeta ? `<div style="font-size:12px;color:var(--text-secondary);">${esc(testMeta)}</div>` : ""}
+              ${skillSummary ? `<div style="font-size:12px;color:var(--text-secondary);margin-top:2px;">${esc(skillSummary)}</div>` : ""}
             </td>
             <td>${esc(r.examiner_name || "—")}</td>
             <td class="tabular"><strong>${esc(r.total_score)} / ${esc(r.maximum_score)}</strong></td>
-            <td>${r.grade ? `<span class="badge badge-info">${esc(r.grade)}</span>` : "—"}</td>
           </tr>
         `;
       }).join("");
@@ -812,7 +817,7 @@
           <div class="card-head"><h2 class="card-title">Kết quả kiểm tra IELTS</h2></div>
           <div class="table-wrap">
             ${resRows
-              ? `<table><thead><tr><th>Ngày kiểm tra</th><th>Môn học</th><th>Bài kiểm tra</th><th>Giáo viên chấm</th><th>Điểm</th><th>Xếp loại</th></tr></thead><tbody>${resRows}</tbody></table>`
+              ? `<table><thead><tr><th>Ngày kiểm tra</th><th>Môn học</th><th>Bài kiểm tra</th><th>Giáo viên chấm</th><th>Điểm</th></tr></thead><tbody>${resRows}</tbody></table>`
               : '<div class="empty">Chưa có kết quả kiểm tra nào được duyệt.</div>'}
           </div>
         </div>
