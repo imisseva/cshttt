@@ -295,6 +295,44 @@ p.muted, .muted {
   background: var(--ds-hover);
 }
 
+/* Chip tài liệu trong kế hoạch: mở file + bỏ gắn, tách hai hành động rõ ràng */
+.hub-chip-group {
+  padding: 0;
+  gap: 0;
+  overflow: hidden;
+  cursor: default;
+}
+
+.hub-chip-group > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 2px 10px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.hub-chip-group > button:hover {
+  background: var(--ds-hover);
+}
+
+.hub-chip-group > .hub-chip-remove {
+  border-left: 1px solid var(--ds-line-strong);
+  padding: 2px 8px;
+}
+
+.hub-plan-files {
+  flex-basis: 100%;
+  width: 100%;
+  margin-top: var(--ds-space-8);
+}
+
 .hub-reset-link {
   background: transparent;
   color: var(--ds-info);

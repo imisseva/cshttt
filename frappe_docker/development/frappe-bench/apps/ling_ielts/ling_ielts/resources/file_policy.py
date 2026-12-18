@@ -14,6 +14,15 @@ MIME = {
     "jpg": "image/jpeg", "jpeg": "image/jpeg", "webp": "image/webp",
 }
 
+# Tài liệu học tập chỉ nhận file qua Learning Resource File (để áp role + quyền tải riêng).
+DIRECT_ATTACH_BLOCKED = ("Learning Resource", "Learning Material", "Assessment Resource")
+
+
+def reject_direct_attachment(doctype):
+    if doctype in DIRECT_ATTACH_BLOCKED:
+        frappe.throw(_("Hãy thêm file qua Learning Resource File để áp dụng vai trò và quyền tải riêng."),
+            frappe.PermissionError)
+
 
 def policy():
     settings = frappe.get_single("Learning Resource Settings")

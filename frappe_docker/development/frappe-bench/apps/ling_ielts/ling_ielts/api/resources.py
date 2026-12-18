@@ -60,10 +60,10 @@ def upload_file():
     """
     from frappe.handler import upload_file as native_upload
     from frappe.utils import cint
+    from ling_ielts.resources.file_policy import reject_direct_attachment
     target = frappe.form_dict.doctype
     method = frappe.form_dict.method
-    if target in {"Learning Resource", "Learning Material", "Assessment Resource"}:
-        frappe.throw(_("Hãy thêm file qua Learning Resource File."), frappe.PermissionError)
+    reject_direct_attachment(target)
     if target == BINDING or method == "ling_ielts.api.resources.upload_resource_file":
         if target != BINDING or method != "ling_ielts.api.resources.upload_resource_file":
             frappe.throw(_("Hãy dùng chức năng Tải lên / Thay file."), frappe.PermissionError)
@@ -110,23 +110,23 @@ def get_resource_file(name):
 
 
 def share_target(doctype, name):
-    from ling_ielts.resources.sharing import RESOURCE, root_document
+    from ling_ielts.resources.sharing import RESOURCE, can_share_answer_key, is_answer_key_binding, root_document
     from ling_ielts.resources.file_security import can_manage
     if doctype not in {RESOURCE, BINDING} or not isinstance(name, str) or not name or frappe.session.user == "Guest":
         frappe.throw(_("Đối tượng Share không hợp lệ."), frappe.PermissionError)
     target = frappe.get_doc(doctype, name)
+    root = root_document(target)
+    # Giáo viên được phân công lớp được cấp/thu hồi đáp án của tài liệu Course-specific.
+    if doctype == BINDING and is_answer_key_binding(target) and can_share_answer_key(root):
+        return target
     target.check_permission("share")
-    if not can_manage(root_document(target)):
+    if not can_manage(root):
         frappe.throw(_("Bạn không có quyền thay đổi Share."), frappe.PermissionError)
     return target
 
 
-@frappe.whitelist()
-def resource_sharing(doctype, name):
-    """Scoped recipient picker; never expose the global User directory."""
-    from ling_ielts.resources.sharing import allowed_students, root_document, students_for_user
-    target = share_target(doctype, name)
-    root = root_document(target)
+def _sharing_users(root, doctype, name):
+    from ling_ielts.resources.sharing import allowed_students, scope_instructor_users, students_for_user
     students = allowed_students(root, frappe.session.user)
     candidates = set()
     if students:
@@ -136,16 +136,31 @@ def resource_sharing(doctype, name):
         if guardians:
             for guardian in frappe.get_all("Guardian", filters={"name": ["in", guardians]}, fields=["user", "email_address"]):
                 candidates.add(guardian.user or guardian.email_address)
+    # Giáo viên được phân công vào lớp của tài liệu cũng có thể nhận share.
+    instructors = scope_instructor_users(root)
+    candidates |= instructors
     current = frappe.get_all("DocShare", filters={"share_doctype": doctype, "share_name": name, "read": 1},
         fields=["user"])
     shared = {r.user for r in current if r.user}
-    candidates -= {None, "", "Guest"}
+    # Không chia sẻ cho chính mình; vẫn giữ share cũ (nếu có) để thu hồi được.
+    candidates -= {None, "", "Guest", frappe.session.user}
     users = frappe.get_all("User", filters={"enabled": 1, "name": ["in", list(candidates | shared)]},
         fields=["name", "full_name"], order_by="full_name asc") if candidates | shared else []
     for user in users:
-        user.can_grant = bool(students_for_user(user.name) & students and root.status == "Published")
+        user.can_grant = bool(
+            (students_for_user(user.name) & students or user.name in instructors)
+            and root.status == "Published"
+        )
         user.shared = user.name in shared
     return {"users": users, "status": root.status}
+
+
+@frappe.whitelist()
+def resource_sharing(doctype, name):
+    """Scoped recipient picker; never expose the global User directory."""
+    from ling_ielts.resources.sharing import root_document
+    target = share_target(doctype, name)
+    return _sharing_users(root_document(target), doctype, name)
 
 
 @frappe.whitelist(methods=["POST"])
@@ -160,6 +175,60 @@ def set_resource_share(doctype, name, user, read=1):
     else:
         set_permission(doctype, name, user, "read", 0)
     return {"name": name, "user": user, "read": cint(read)}
+
+
+def answer_key_bindings(resource):
+    roles = frappe.get_all("Learning Resource File Role", filters={"is_answer_key": 1}, pluck="name")
+    if not roles:
+        return []
+    return frappe.get_all(BINDING, filters={"resource": resource, "file_role": ["in", list(roles)]},
+        order_by="display_order asc", pluck="name")
+
+
+@frappe.whitelist()
+def answer_key_permission(resource):
+    """Có được cấp/thu hồi đáp án của tài liệu này không (chủ sở hữu/quản lý/GV phân công lớp)."""
+    from ling_ielts.resources.sharing import RESOURCE, can_share_answer_key
+    if frappe.session.user == "Guest" or not isinstance(resource, str) or not resource:
+        return False
+    return bool(can_share_answer_key(frappe.get_doc(RESOURCE, resource)))
+
+
+@frappe.whitelist()
+def answer_key_sharing(resource):
+    """Picker cho đáp án: người nhận trong phạm vi tài liệu + trạng thái đã cấp đáp án."""
+    from ling_ielts.resources.sharing import RESOURCE, can_share_answer_key
+    if frappe.session.user == "Guest" or not isinstance(resource, str) or not resource:
+        frappe.throw(_("Tài liệu hoặc phiên đăng nhập không hợp lệ."), frappe.PermissionError)
+    root = frappe.get_doc(RESOURCE, resource)
+    if not can_share_answer_key(root):
+        frappe.throw(_("Bạn không có quyền chia sẻ đáp án của tài liệu này."), frappe.PermissionError)
+    files = answer_key_bindings(resource)
+    if not files:
+        return {"users": [], "files": [], "status": root.status}
+    data = _sharing_users(root, RESOURCE, resource)
+    shared = set(frappe.get_all("DocShare", filters={"share_doctype": BINDING,
+        "share_name": ["in", files], "read": 1, "everyone": 0}, pluck="user"))
+    for user in data["users"]:
+        user.answer_shared = user.name in shared
+    return {"users": data["users"], "files": files, "status": data["status"]}
+
+
+@frappe.whitelist(methods=["POST"])
+def share_answer_key(resource, user, read=1):
+    """Cấp/thu hồi đáp án cho toàn bộ file Answer Key của tài liệu (chỉ người trong phạm vi lớp)."""
+    from ling_ielts.resources.sharing import RESOURCE, can_share_answer_key
+    from frappe.utils import cint
+    if frappe.session.user == "Guest" or not isinstance(resource, str) or not resource:
+        frappe.throw(_("Tài liệu hoặc phiên đăng nhập không hợp lệ."), frappe.PermissionError)
+    if not can_share_answer_key(frappe.get_doc(RESOURCE, resource)):
+        frappe.throw(_("Bạn không có quyền chia sẻ đáp án của tài liệu này."), frappe.PermissionError)
+    files = answer_key_bindings(resource)
+    if not files:
+        frappe.throw(_("Tài liệu chưa có file đáp án (Answer Key)."))
+    for name in files:
+        set_resource_share(BINDING, name, user, read)
+    return {"files": files, "user": user, "read": cint(read)}
 
 
 @frappe.whitelist()

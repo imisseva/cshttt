@@ -42,9 +42,10 @@ def before_validate(doc, method=None):
         return
     previous = doc.get_doc_before_save()
     if previous:
+        # Trường embedding do backend sở hữu: luôn dùng giá trị đã lưu trong DB,
+        # bỏ qua giá trị (có thể cũ do job async cập nhật sau khi form mở) client gửi lên.
         for key in ("embedding_status", "metadata_hash", "embedding_updated_at", "embedding_error"):
-            if doc.get(key) != previous.get(key):
-                frappe.throw("Các trường embedding do backend quản lý.", frappe.PermissionError)
+            doc.set(key, previous.get(key))
     value = digest(doc)
     doc.metadata_hash = value
     if not previous or value != previous.metadata_hash or previous.status != doc.status:

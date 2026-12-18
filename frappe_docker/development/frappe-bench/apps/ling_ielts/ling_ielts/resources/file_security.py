@@ -40,11 +40,14 @@ def binding_access(binding, user=None, write=False):
         return frappe.has_permission(resource.doctype, "write" if write else "read", doc=resource, user=user)
     if write:
         return False
-    from ling_ielts.resources.sharing import resource_readable, has_share
+    from ling_ielts.resources.sharing import resource_readable, has_share, answer_key_auto_access
     if not resource_readable(resource, user) or not frappe.has_permission(resource.doctype, "read", doc=resource, user=user):
         return False
     answer_key = frappe.db.get_value("Learning Resource File Role", binding.file_role, "is_answer_key")
-    return not answer_key or has_share(BINDING, binding.name, user)
+    if not answer_key:
+        return True
+    # Đáp án tự mở theo Center-wide / giáo viên phân công lớp; còn lại cần Share riêng.
+    return bool(answer_key_auto_access(resource, user) or has_share(BINDING, binding.name, user))
 
 
 def accessible(file, user=None):
@@ -86,9 +89,9 @@ def lock_blob_namespace():
 
 def protect_before_insert(file):
     from frappe.core.doctype.file.utils import get_content_hash
+    from ling_ielts.resources.file_policy import reject_direct_attachment
     lock_blob_namespace()
-    if file.attached_to_doctype in {"Learning Resource", "Learning Material", "Assessment Resource"}:
-        frappe.throw(_("Hãy thêm file qua Learning Resource File để áp dụng vai trò và quyền tải riêng."), frappe.PermissionError)
+    reject_direct_attachment(file.attached_to_doctype)
     if file.get("content"):
         file.content_hash = get_content_hash(file.get_content())
     check_aliases(file)
@@ -112,8 +115,8 @@ class ResourceFileMixin:
 
     def before_validate(self):
         lock_blob_namespace()
-        if self.attached_to_doctype in {"Learning Resource", "Learning Material", "Assessment Resource"}:
-            frappe.throw(_("Hãy thêm file qua Learning Resource File."), frappe.PermissionError)
+        from ling_ielts.resources.file_policy import reject_direct_attachment
+        reject_direct_attachment(self.attached_to_doctype)
         previous = self.get_doc_before_save()
         if previous and managed(previous):
             protected = ("is_private", "file_url", "attached_to_doctype", "attached_to_name", "content_hash")
@@ -180,13 +183,10 @@ def cleanup_obsolete(file_name):
     file = frappe.get_doc("File", file_name)
     if not managed(file) or frappe.db.exists(BINDING, {"file": file_name}):
         return
-    original_user = frappe.session.user
     token = _cleanup.set(True)
     try:
-        frappe.set_user("Administrator")
-        frappe.delete_doc("File", file_name)
+        frappe.delete_doc("File", file_name, ignore_permissions=True)
     except frappe.LinkExistsError:
         frappe.logger("ling_resources").warning("Obsolete resource File kept because another document references it")
     finally:
-        frappe.set_user(original_user)
         _cleanup.reset(token)

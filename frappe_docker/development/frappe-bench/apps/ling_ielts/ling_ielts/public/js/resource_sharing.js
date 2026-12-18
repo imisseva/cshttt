@@ -18,7 +18,7 @@ for (const doctype of ["Learning Resource", "Learning Resource File"]) {
                             options: users.map(u => ({value: u.name, label: `${u.full_name || u.name} — ${u.name}${u.shared ? " (đã Share)" : ""}`}))},
                         {fieldname: "action", fieldtype: "Select", label: __("Thao tác"),
                             options: ["Cấp quyền Read", "Thu hồi quyền"], default: "Cấp quyền Read", reqd: 1},
-                        {fieldtype: "HTML", options: `<p class="text-muted">${__("Đáp án cần Share riêng trên bản ghi file, sau khi Share tài liệu chính. Share không tự cập nhật khi chuyển lớp.")}</p>`},
+                        {fieldtype: "HTML", options: `<p class="text-muted">${__("Đáp án: Center-wide tự mở; giáo viên được phân công lớp tự xem. Học viên/phụ huynh cần cấp đáp án riêng (nút Chia sẻ đáp án trên tài liệu).")}</p>`},
                     ],
                     primary_action_label: __("Áp dụng"),
                     async primary_action(values) {

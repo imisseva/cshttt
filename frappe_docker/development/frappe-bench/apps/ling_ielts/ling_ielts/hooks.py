@@ -299,8 +299,6 @@ for _dt in ("User", "Role Profile", "Instructor Availability", "IELTS Placement 
     doc_events[_dt]["before_validate"].append("ling_ielts.role_access.validate_actor_changes")
 
 override_whitelisted_methods = {
-    "frappe.share.add": "ling_ielts.resources.sharing.share_add",
-    "frappe.share.set_permission": "ling_ielts.resources.sharing.share_set_permission",
     "upload_file": "ling_ielts.api.resources.upload_file",
     "frappe.handler.upload_file": "ling_ielts.api.resources.upload_file",
     "frappe.core.api.file.zip_files": "ling_ielts.resources.file_security.zip_files",

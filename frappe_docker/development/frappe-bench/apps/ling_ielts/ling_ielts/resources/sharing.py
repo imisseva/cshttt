@@ -28,18 +28,23 @@ def active_groups():
     return frappe.get_all("Student Group", filters={"disabled": 0}, fields=["name", "course", "program"])
 
 
-def teacher_groups(user):
+def instructor_names_for_user(user):
     # Same Instructor/User/Employee mapping as role_access, expressed with ORM
     # rather than introducing ordinary-business raw SQL.
-    names = frappe.get_all("Instructor", or_filters={"custom_email": user}, pluck="name")
+    names = set(frappe.get_all("Instructor", or_filters={"custom_email": user}, pluck="name"))
     if frappe.db.table_exists("Employee"):
         employees = frappe.get_all("Employee", filters={"user_id": user}, pluck="name")
         if employees:
-            names += frappe.get_all("Instructor", filters={"employee": ["in", employees]}, pluck="name")
+            names |= set(frappe.get_all("Instructor", filters={"employee": ["in", employees]}, pluck="name"))
+    return names
+
+
+def teacher_groups(user):
+    names = instructor_names_for_user(user)
     if not names:
         return set()
     groups = set(frappe.get_all("Student Group Instructor", filters={"parenttype": "Student Group",
-        "instructor": ["in", names]}, pluck="parent"))
+        "instructor": ["in", list(names)]}, pluck="parent"))
     return groups & {g.name for g in active_groups()}
 
 
@@ -49,6 +54,130 @@ def group_courses(group):
     if group.program:
         return set(frappe.get_all("Program Course", filters={"parenttype": "Program", "parent": group.program}, pluck="course"))
     return set()
+
+
+def scope_group_names(resource):
+    """Các lớp đang hoạt động được gắn vào tài liệu qua field `classes`."""
+    classes = {r.get("class") for r in resource.get("classes", []) if r.get("class")}
+    if not classes:
+        return set()
+    return classes & {g.name for g in active_groups()}
+
+
+def scope_student_names(resource):
+    groups = scope_group_names(resource)
+    if not groups:
+        return set()
+    students = frappe.get_all("Student Group Student", filters={"parenttype": "Student Group",
+        "parent": ["in", list(groups)], "active": 1}, pluck="student")
+    if not students:
+        return set()
+    return set(frappe.get_all("Student", filters={"name": ["in", students], "enabled": 1}, pluck="name"))
+
+
+def scope_instructor_users(resource):
+    """Tài khoản của các giáo viên được phân công vào lớp thuộc `classes`."""
+    groups = scope_group_names(resource)
+    if not groups:
+        return set()
+    names = frappe.get_all("Student Group Instructor", filters={"parenttype": "Student Group",
+        "parent": ["in", list(groups)]}, pluck="instructor")
+    if not names:
+        return set()
+    users = {u for u in frappe.get_all("Instructor", filters={"name": ["in", names]}, pluck="custom_email") if u}
+    if frappe.db.table_exists("Employee"):
+        employees = frappe.get_all("Instructor", filters={"name": ["in", names]}, pluck="employee")
+        if employees:
+            users |= {u for u in frappe.get_all("Employee", filters={"name": ["in", employees]}, pluck="user_id") if u}
+    return users
+
+
+def has_class_scope_access(resource, user):
+    """Học viên/phụ huynh của lớp và giáo viên phân công lớp được đọc tài liệu Published."""
+    if not scope_group_names(resource):
+        return False
+    if "Instructor" in frappe.get_roles(user):
+        return user in scope_instructor_users(resource)
+    students = students_for_user(user)
+    return bool(students & scope_student_names(resource)) if students else False
+
+
+def class_scope_resource_names(user):
+    """Danh sách tài liệu Published mà user được đọc nhờ tư cách thành viên lớp."""
+    if user in (None, "", "Guest") or not frappe.db.get_value("User", user, "enabled"):
+        return set()
+    roles = set(frappe.get_roles(user))
+    groups = set()
+    if "Instructor" in roles:
+        instructor_names = instructor_names_for_user(user)
+        if instructor_names:
+            groups |= set(frappe.get_all("Student Group Instructor", filters={"parenttype": "Student Group",
+                "instructor": ["in", list(instructor_names)]}, pluck="parent"))
+    if "Student" in roles or "Guardian" in roles:
+        students = students_for_user(user)
+        if students:
+            groups |= set(frappe.get_all("Student Group Student", filters={"parenttype": "Student Group",
+                "active": 1, "student": ["in", list(students)]}, pluck="parent"))
+    groups &= {g.name for g in active_groups()}
+    if not groups:
+        return set()
+    return set(frappe.get_all("Resource Class Item", filters={"class": ["in", list(groups)]}, pluck="parent"))
+
+
+def is_answer_key_binding(binding):
+    role = binding.get("file_role") if binding else None
+    return bool(role and frappe.db.get_value("Learning Resource File Role", role, "is_answer_key"))
+
+
+def can_share_answer_key(resource, user=None):
+    """Chủ sở hữu/quản lý luôn được; giáo viên được phân công lớp của tài liệu
+    Course-specific cũng được cấp/thu hồi đáp án (chỉ trong phạm vi lớp đó)."""
+    user = user or frappe.session.user
+    if user in (None, "", "Guest"):
+        return False
+    from ling_ielts.resources.file_security import can_manage
+    if can_manage(resource, user):
+        return True
+    return bool(
+        resource.status == "Published"
+        and getattr(resource, "sharing_scope", None) == "Course-specific"
+        and "Instructor" in frappe.get_roles(user)
+        and frappe.db.get_value("User", user, "enabled")
+        and user in scope_instructor_users(resource)
+    )
+
+
+def answer_key_auto_access(resource, user):
+    """Đáp án tự mở: Center-wide (Published) cho người đọc được tài liệu,
+    hoặc giáo viên được phân công lớp (Course-specific)."""
+    if getattr(resource, "status", None) != "Published" or not frappe.db.get_value("User", user, "enabled"):
+        return False
+    roles = set(frappe.get_roles(user))
+    if getattr(resource, "sharing_scope", None) == "Center-wide" and (roles & {"Student", "Guardian", "Instructor"}):
+        return True
+    if "Instructor" in roles and user in scope_instructor_users(resource):
+        return True
+    return False
+
+
+def answer_key_resource_names(user):
+    """Tài liệu mà user được tự xem Answer Key (Center-wide, hoặc GV phân công lớp)."""
+    if user in (None, "", "Guest") or not frappe.db.get_value("User", user, "enabled"):
+        return set()
+    roles = set(frappe.get_roles(user))
+    names = set()
+    if roles & {"Student", "Guardian", "Instructor"}:
+        names |= set(frappe.get_all("Learning Resource",
+            filters={"status": "Published", "sharing_scope": "Center-wide"}, pluck="name"))
+    if "Instructor" in roles:
+        instructor_names = instructor_names_for_user(user)
+        if instructor_names:
+            groups = set(frappe.get_all("Student Group Instructor", filters={"parenttype": "Student Group",
+                "instructor": ["in", list(instructor_names)]}, pluck="parent"))
+            groups &= {g.name for g in active_groups()}
+            if groups:
+                names |= set(frappe.get_all("Resource Class Item", filters={"class": ["in", list(groups)]}, pluck="parent"))
+    return names
 
 
 def allowed_students(resource, actor):
@@ -93,21 +222,6 @@ def require_share_post(doctype):
         frappe.throw(_("Thay đổi Share tài liệu phải dùng POST."), frappe.PermissionError)
 
 
-@frappe.whitelist()
-def share_add(doctype, name, user=None, read=1, write=0, submit=0, share=0, everyone=0, notify=0, **kwargs):
-    from frappe.share import add
-    require_share_post(doctype)
-    return add(doctype, name, user=user, read=read, write=write, submit=submit,
-        share=share, everyone=everyone, notify=notify, **kwargs)
-
-
-@frappe.whitelist()
-def share_set_permission(doctype, name, user, permission_to, value=1, everyone=0):
-    from frappe.share import set_permission
-    require_share_post(doctype)
-    return set_permission(doctype, name, user, permission_to, value=value, everyone=everyone)
-
-
 def resource_readable(resource, user=None):
     user = user or frappe.session.user
     if user == "Guest":
@@ -117,8 +231,13 @@ def resource_readable(resource, user=None):
     roles = set(frappe.get_roles(user))
     if "Instructor" in roles and resource.owner == user:
         return True
-    return bool(resource.status == "Published" and frappe.db.get_value("User", user, "enabled")
-        and students_for_user(user) and has_share(RESOURCE, resource.name, user))
+    if not (resource.status == "Published" and frappe.db.get_value("User", user, "enabled")):
+        return False
+    # Center-wide: mọi học viên / phụ huynh / giáo viên đang hoạt động đều đọc được.
+    if getattr(resource, "sharing_scope", None) == "Center-wide" and (roles & {"Student", "Guardian", "Instructor"}):
+        return True
+    # DocShare (manual grant, nay nhận cả giáo viên) hoặc tư cách thành viên lớp.
+    return bool(has_share(RESOURCE, resource.name, user) or has_class_scope_access(resource, user))
 
 
 def root_document(doc):
@@ -145,6 +264,7 @@ def validate_management_scope(resource):
 
 
 def validate_share(doc, method=None):
+    require_share_post(doc.share_doctype)
     previous = doc.get_doc_before_save()
     if previous and (doc.share_doctype in PROTECTED or previous.share_doctype in PROTECTED):
         if any(doc.get(k) != previous.get(k) for k in ("share_doctype", "share_name", "user", "everyone")):
@@ -156,9 +276,12 @@ def validate_share(doc, method=None):
     # Serialize grants with archive/unpublish and parent grant revocation.
     from ling_ielts.resources.file_model import lock_resource
     root = lock_resource(root.name)
-    target.check_permission("share")
+    if not (doc.share_doctype == BINDING and is_answer_key_binding(target) and can_share_answer_key(root)):
+        target.check_permission("share")
     if doc.everyone or not doc.user:
         frappe.throw(_("Hãy Share cho từng tài khoản cụ thể; không dùng Everyone."), frappe.PermissionError)
+    if doc.user == frappe.session.user:
+        frappe.throw(_("Không thể chia sẻ tài liệu cho chính mình."), frappe.PermissionError)
     if doc.write or doc.submit or doc.share:
         frappe.throw(_("Share chỉ cấp Read. Quyền quản lý do Role và chủ sở hữu quyết định."), frappe.PermissionError)
     if not doc.read:
@@ -171,9 +294,12 @@ def validate_share(doc, method=None):
         frappe.throw(_("Hãy Share Learning Resource, không Share bản ghi chuyên biệt."), frappe.PermissionError)
     if root.status != "Published":
         frappe.throw(_("Chỉ Share tài liệu Published cho người học/phụ huynh."), frappe.PermissionError)
-    if not students_for_user(doc.user) & allowed_students(root, frappe.session.user):
-        frappe.throw(_("Người nhận không thuộc phạm vi học viên/phụ huynh bạn được phép chia sẻ."), frappe.PermissionError)
-    if doc.share_doctype == BINDING and not has_share(RESOURCE, root.name, doc.user, for_update=True):
+    if not (students_for_user(doc.user) & allowed_students(root, frappe.session.user)):
+        # Giáo viên được phân công vào lớp của tài liệu cũng là người nhận hợp lệ.
+        if not ("Instructor" in frappe.get_roles(doc.user) and doc.user in scope_instructor_users(root)):
+            frappe.throw(_("Người nhận không thuộc phạm vi học viên/phụ huynh/giáo viên của lớp bạn được phép chia sẻ."), frappe.PermissionError)
+    if doc.share_doctype == BINDING and not (
+            has_share(RESOURCE, root.name, doc.user, for_update=True) or resource_readable(root, doc.user)):
         frappe.throw(_("Hãy Share tài liệu chính cho tài khoản này trước khi Share file hoặc đáp án."), frappe.PermissionError)
 
 
@@ -191,6 +317,7 @@ def revoke_file_grants(resource, user):
 
 
 def on_share_removed(doc, method=None):
+    require_share_post(doc.share_doctype)
     if doc.share_doctype == RESOURCE:
         from ling_ielts.resources.file_model import lock_resource
         lock_resource(doc.share_name)
@@ -228,25 +355,21 @@ def reconcile_accounts(doc, method=None):
             for row in record.guardians or []:
                 guardian = frappe.get_doc("Guardian", row.guardian)
                 candidates.update((guardian.user, guardian.email_address))
-    original_user = frappe.session.user
-    try:
-        # Narrow internal cleanup: the person editing a profile need not have
-        # Share permission on every affected resource. No external entry point.
-        frappe.set_user("Administrator")
-        for user in candidates - {None, "", "Guest"}:
-            if not frappe.db.exists("User", user):
-                continue
-            if manager(user):
-                continue
-            valid = frappe.db.get_value("User", user, "enabled") and students_for_user(user)
-            for share in frappe.get_all("DocShare", filters={"user": user,
-                    "share_doctype": ["in", list(PROTECTED)]}, fields=["share_doctype", "share_name"]):
-                target = frappe.get_doc(share.share_doctype, share.share_name)
-                root = root_document(target)
-                if not valid or root.status != "Published":
-                    revoke(share.share_doctype, share.share_name, user)
-    finally:
-        frappe.set_user(original_user)
+    for user in candidates - {None, "", "Guest"}:
+        if not frappe.db.exists("User", user):
+            continue
+        if manager(user):
+            continue
+        valid = frappe.db.get_value("User", user, "enabled") and students_for_user(user)
+        # get_all/get_doc do not consult permissions and native revoke ignores
+        # them (it sets ignore_permissions itself), so the profile editor does
+        # not need Share permission on the affected resources.
+        for share in frappe.get_all("DocShare", filters={"user": user,
+                "share_doctype": ["in", list(PROTECTED)]}, fields=["share_doctype", "share_name"]):
+            target = frappe.get_doc(share.share_doctype, share.share_name)
+            root = root_document(target)
+            if not valid or root.status != "Published":
+                revoke(share.share_doctype, share.share_name, user)
 
 
 def condition_for(doctype, user):
@@ -254,11 +377,19 @@ def condition_for(doctype, user):
         return ""
     root = frappe.qb.DocType(RESOURCE)
     shared = frappe.qb.DocType("DocShare")
-    root_filter = root.owner == user if "Instructor" in frappe.get_roles(user) else root.name.isnull()
-    if students_for_user(user):
+    roles = set(frappe.get_roles(user))
+    root_filter = root.owner == user if "Instructor" in roles else root.name.isnull()
+    # Center-wide (Published): mọi học viên / phụ huynh / giáo viên đều thấy.
+    if roles & {"Student", "Guardian", "Instructor"}:
+        root_filter |= (root.status == "Published") & (root.sharing_scope == "Center-wide")
+    if students_for_user(user) or "Instructor" in roles:
         grants = frappe.qb.from_(shared).select(shared.share_name).where(
             (shared.share_doctype == RESOURCE) & (shared.user == user) & (shared.read == 1) & (shared.everyone == 0))
         root_filter |= (root.status == "Published") & root.name.isin(grants)
+    # Tư cách thành viên lớp / giáo viên phân công lớp (đọc động theo roster).
+    scoped = class_scope_resource_names(user)
+    if scoped:
+        root_filter |= (root.status == "Published") & root.name.isin(list(scoped))
     if doctype == RESOURCE:
         return root_filter.get_sql(quote_char="`")
     table = frappe.qb.DocType(doctype)
@@ -269,5 +400,9 @@ def condition_for(doctype, user):
         files = frappe.qb.from_(shared).select(shared.share_name).where(
             (shared.share_doctype == BINDING) & (shared.user == user) & (shared.read == 1) & (shared.everyone == 0))
         owned = frappe.qb.from_(root).select(root.name).where(root.owner == user)
-        criterion &= (~table.file_role.isin(answer_roles) | table.name.isin(files) | table.resource.isin(owned))
+        answer_ok = (~table.file_role.isin(answer_roles) | table.name.isin(files) | table.resource.isin(owned))
+        auto_answer = answer_key_resource_names(user)
+        if auto_answer:
+            answer_ok = answer_ok | table.resource.isin(list(auto_answer))
+        criterion &= answer_ok
     return criterion.get_sql(quote_char="`")

@@ -160,6 +160,64 @@ class LingLearningHub {
         return frag;
     }
 
+    async openResourceFiles(name, anchor) {
+        // Mở danh sách file của tài liệu được đính kèm trong kế hoạch (quyền do backend quyết định).
+        const host = anchor.closest('.hub-resource-box') || anchor.closest('.hub-step-card') || anchor.parentElement;
+        let panel = host.querySelector('[data-resource-files="' + name + '"]');
+        if (panel) {
+            panel.hidden = !panel.hidden;
+            if (!panel.hidden) panel.scrollIntoView({ block: 'nearest' });
+            return;
+        }
+        panel = this.el('div', undefined, 'hub-files-panel hub-plan-files');
+        panel.dataset.resourceFiles = name;
+        panel.setAttribute('role', 'region');
+        panel.append(this.el('div', undefined, 'skeleton-line'));
+        host.append(panel);
+        try {
+            const data = await this.call('resources.list_resource_files', { resource: name });
+            const files = data.files || [];
+            panel.replaceChildren();
+            if (!files.length) {
+                panel.append(this.el('p', 'Tài liệu này chưa có file đính kèm được chia sẻ.', 'muted'));
+                return;
+            }
+            const ul = this.el('ul', undefined, 'hub-file-list');
+            for (const f of files) {
+                let file;
+                try {
+                    file = await this.call('resources.get_resource_file', { name: f.name });
+                } catch (_) {
+                    continue;
+                }
+                const li = this.el('li', undefined, 'hub-file-item');
+                const meta = this.el('div', undefined, 'hub-file-meta');
+                const icon = this.el('span', undefined, 'hub-file-icon');
+                icon.append(this.svg('file'));
+                const textWrap = this.el('div');
+                textWrap.append(this.el('div', f.file_name || 'Tài liệu đính kèm', 'hub-file-name'));
+                const sub = [f.file_role, f.caption].filter(Boolean);
+                if (sub.length) textWrap.append(this.el('div', sub.join(' · '), 'hub-file-sub'));
+                meta.append(icon, textWrap);
+                const link = this.el('a', 'Mở file', 'button secondary hub-file-action');
+                link.href = file.file_url;
+                link.target = '_blank';
+                link.rel = 'noopener';
+                link.append(this.svg('external'));
+                li.append(meta, link);
+                ul.append(li);
+            }
+            if (!ul.children.length) {
+                panel.append(this.el('p', 'Bạn không có quyền mở file của tài liệu này.', 'muted'));
+                return;
+            }
+            panel.append(ul);
+        } catch (e) {
+            panel.remove();
+            this.fail(e);
+        }
+    }
+
     async start() {
         if (window.self !== window.top || new URLSearchParams(location.search).get('embed') === '1') {
             document.body.classList.add('ling-hub-embedded');
@@ -919,6 +977,9 @@ class LingLearningHub {
             const list = this.el('div', undefined, 'hub-choice-list');
 
             const redraw = () => {
+                for (const stale of resBox.querySelectorAll('[data-resource-files]')) {
+                    if (!refs.has(stale.dataset.resourceFiles)) stale.remove();
+                }
                 list.replaceChildren();
                 if (!refs.size) {
                     list.append(this.el('span', 'Chưa gắn tài liệu nào cho bước này', 'muted'));
@@ -927,18 +988,30 @@ class LingLearningHub {
                 for (const r of refs) {
                     const labelText = labels[r] || r;
                     if (canEdit) {
-                        const chip = this.el('button', undefined, 'hub-chip');
-                        chip.type = 'button';
-                        chip.setAttribute('aria-label', `Bỏ tài liệu ${labelText}`);
-                        chip.append(document.createTextNode(labelText), this.svg('close'));
-                        chip.onclick = () => {
+                        const chip = this.el('span', undefined, 'hub-chip hub-chip-group');
+                        const openChip = this.el('button', undefined, 'hub-chip-open');
+                        openChip.type = 'button';
+                        openChip.setAttribute('aria-label', `Mở tài liệu ${labelText}`);
+                        openChip.append(document.createTextNode(labelText), this.svg('external'));
+                        openChip.onclick = () => this.openResourceFiles(r, chip);
+                        const removeChip = this.el('button', undefined, 'hub-chip-remove');
+                        removeChip.type = 'button';
+                        removeChip.setAttribute('aria-label', `Bỏ tài liệu ${labelText}`);
+                        removeChip.append(this.svg('close'));
+                        removeChip.onclick = () => {
                             refs.delete(r);
                             dirty = true;
                             redraw();
                         };
+                        chip.append(openChip, removeChip);
                         list.append(chip);
                     } else {
-                        list.append(this.el('span', labelText, 'hub-tag'));
+                        const chip = this.el('button', undefined, 'hub-chip');
+                        chip.type = 'button';
+                        chip.setAttribute('aria-label', `Mở tài liệu ${labelText}`);
+                        chip.append(document.createTextNode(labelText), this.svg('external'));
+                        chip.onclick = () => this.openResourceFiles(r, chip);
+                        list.append(chip);
                     }
                 }
             };
@@ -1259,7 +1332,13 @@ class LingLearningHub {
                 if (s.resources?.length) {
                     const resList = this.el('div', undefined, 'hub-choice-list');
                     for (const r of s.resources) {
-                        resList.append(this.el('span', d.resource_labels[r] || r, 'hub-tag'));
+                        const label = d.resource_labels[r] || r;
+                        const chip = this.el('button', undefined, 'hub-chip');
+                        chip.type = 'button';
+                        chip.setAttribute('aria-label', `Mở tài liệu ${label}`);
+                        chip.append(document.createTextNode(label), this.svg('external'));
+                        chip.onclick = () => this.openResourceFiles(r, chip);
+                        resList.append(chip);
                     }
                     stepBox.append(resList);
                 }

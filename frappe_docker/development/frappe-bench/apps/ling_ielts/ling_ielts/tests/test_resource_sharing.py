@@ -5,7 +5,7 @@ import uuid
 import frappe
 from frappe.tests import IntegrationTestCase
 from frappe.share import add, set_permission
-from ling_ielts.api.resources import replace_content, list_resource_files, get_resource_file, browse_resources, set_resource_share, resource_sharing
+from ling_ielts.api.resources import replace_content, list_resource_files, get_resource_file, browse_resources, set_resource_share, resource_sharing, answer_key_sharing, share_answer_key, answer_key_permission
 from ling_ielts.resources.sharing import has_share
 
 
@@ -83,12 +83,58 @@ class TestResourceSharing(IntegrationTestCase):
     def grant(self, user=None):
         add("Learning Resource", self.resource.name, user=user or self.learner)
 
-    def test_unshared_resource_is_denied_despite_class_membership(self):
+    def test_class_membership_grants_read_without_manual_share(self):
+        # Thành viên lớp trong `classes` đọc được tài liệu Published mà không cần share tay.
+        frappe.set_user(self.learner)
+        self.assertTrue(frappe.has_permission("Learning Resource", "read", doc=self.resource))
+        self.assertIn(self.resource.name, frappe.get_list("Learning Resource", pluck="name"))
+        self.assertEqual(get_resource_file(self.main.name)["file_url"], self.main_file.file_url)
+        # Answer Key vẫn cần share riêng trên bản ghi file.
+        self.assertNotIn(self.answer.name, frappe.get_list("Learning Resource File", pluck="name"))
+        self.assertFalse(self.answer_file.is_downloadable())
+        # Phụ huynh của học viên trong lớp cũng đọc được.
+        frappe.set_user(self.parent)
+        self.assertTrue(self.main_file.is_downloadable())
+        # Người ngoài lớp / GV không phân công thì không đọc được.
+        frappe.set_user(self.outsider)
+        self.assertFalse(frappe.has_permission("Learning Resource", "read", doc=self.resource))
+        self.assertNotIn(self.resource.name, frappe.get_list("Learning Resource", pluck="name"))
+        frappe.set_user(self.other_teacher)
+        self.assertFalse(frappe.has_permission("Learning Resource", "read", doc=self.resource))
+
+    def test_assigned_teacher_reads_via_class_scope_and_leaving_revokes(self):
+        frappe.set_user("Administrator")
+        second = frappe.get_doc({"doctype": "Instructor", "instructor_name": "Share second " + uuid.uuid4().hex[:8],
+            "custom_email": self.other_teacher}).insert()
+        self.group.append("instructors", {"instructor": second.name})
+        self.group.flags.skip_ling_fee_check = True
+        self.group.save()
+        frappe.set_user(self.other_teacher)
+        self.assertTrue(frappe.has_permission("Learning Resource", "read", doc=self.resource))
+        self.assertTrue(self.main_file.is_downloadable())
+        # Rời lớp -> mất quyền đọc động (không tạo DocShare rác).
+        frappe.set_user("Administrator")
+        self.group.reload()
+        self.group.students[0].active = 0
+        self.group.flags.skip_ling_fee_check = True
+        self.group.save()
         frappe.set_user(self.learner)
         self.assertFalse(frappe.has_permission("Learning Resource", "read", doc=self.resource))
         self.assertNotIn(self.resource.name, frappe.get_list("Learning Resource", pluck="name"))
+
+    def test_teacher_recipient_requires_class_assignment(self):
+        frappe.set_user(self.teacher)
         with self.assertRaises(frappe.PermissionError):
-            get_resource_file(self.main.name)
+            self.grant(self.other_teacher)
+        frappe.set_user("Administrator")
+        second = frappe.get_doc({"doctype": "Instructor", "instructor_name": "Share third " + uuid.uuid4().hex[:8],
+            "custom_email": self.other_teacher}).insert()
+        self.group.append("instructors", {"instructor": second.name})
+        self.group.flags.skip_ling_fee_check = True
+        self.group.save()
+        frappe.set_user(self.teacher)
+        self.grant(self.other_teacher)
+        self.assertTrue(has_share("Learning Resource", self.resource.name, self.other_teacher))
 
     def test_student_parent_share_is_explicit_and_independent(self):
         self.grant()
@@ -101,7 +147,9 @@ class TestResourceSharing(IntegrationTestCase):
         self.assertNotIn(self.answer.name, frappe.get_list("Learning Resource File", pluck="name"))
         self.assertFalse(self.answer_file.is_downloadable())
         frappe.set_user(self.parent)
-        self.assertFalse(self.main_file.is_downloadable())  # child's grant is not inherited
+        # Phụ huynh của học viên trong lớp đọc được Main Material nhờ tư cách lớp.
+        self.assertTrue(self.main_file.is_downloadable())
+        self.assertFalse(self.answer_file.is_downloadable())
         frappe.set_user(self.teacher); self.grant(self.parent)
         frappe.set_user(self.parent)
         self.assertTrue(self.main_file.is_downloadable())
@@ -109,7 +157,7 @@ class TestResourceSharing(IntegrationTestCase):
 
     def test_answer_key_requires_parent_and_independent_share(self):
         with self.assertRaises(frappe.PermissionError):
-            add("Learning Resource File", self.answer.name, user=self.learner)
+            add("Learning Resource File", self.answer.name, user=self.outsider)
         self.grant()
         add("Learning Resource File", self.answer.name, user=self.learner)
         frappe.set_user(self.learner)
@@ -122,7 +170,9 @@ class TestResourceSharing(IntegrationTestCase):
         set_permission("Learning Resource", self.resource.name, self.learner, "read", 0)
         self.assertFalse(has_share("Learning Resource File", self.answer.name, self.learner))
         frappe.set_user(self.learner)
-        self.assertFalse(self.main_file.is_downloadable())
+        # Vẫn đọc được Main Material nhờ tư cách thành viên lớp (động),
+        # nhưng Answer Key đã bị thu hồi share riêng.
+        self.assertTrue(self.main_file.is_downloadable())
         self.assertFalse(self.answer_file.is_downloadable())
         self.assertNotIn(self.answer.name, frappe.get_list("Learning Resource File", pluck="name"))
 
@@ -193,13 +243,17 @@ class TestResourceSharing(IntegrationTestCase):
         frappe.set_user(self.learner)
         self.assertTrue(self.main_file.is_downloadable())
 
-    def test_center_wide_is_not_automatic_and_manager_can_grant(self):
+    def test_center_wide_grants_all_learners_and_teachers(self):
         self.resource.sharing_scope = "Center-wide"; self.resource.save()
+        for user in (self.outsider, self.unlinked_parent, self.other_teacher):
+            frappe.set_user(user)
+            self.assertTrue(frappe.has_permission("Learning Resource", "read", doc=self.resource))
+            self.assertIn(self.resource.name, frappe.get_list("Learning Resource", pluck="name"))
+            self.assertTrue(self.main_file.is_downloadable())
+        # Giáo viên vẫn chỉ share được trong phạm vi phân công của mình.
+        frappe.set_user(self.teacher)
         with self.assertRaises(frappe.PermissionError):
             self.grant(self.outsider)
-        frappe.set_user("Administrator"); self.grant(self.outsider)
-        frappe.set_user(self.outsider)
-        self.assertTrue(self.main_file.is_downloadable())
 
     def test_course_specific_without_class_uses_program_course_relationship(self):
         frappe.set_user("Administrator")
@@ -237,9 +291,17 @@ class TestResourceSharing(IntegrationTestCase):
             frappe.local.request = Request.from_values(method="GET")
             with self.assertRaises(frappe.PermissionError):
                 execute_cmd("frappe.share.add")
+            # Thu hồi cũng phải POST (kiểm tra ở DocShare on_trash, không override API core).
             frappe.local.request = Request.from_values(method="POST")
             execute_cmd("frappe.share.add")
             self.assertTrue(has_share("Learning Resource", self.resource.name, self.learner))
+            frappe.local.request = Request.from_values(method="GET")
+            with self.assertRaises(frappe.PermissionError):
+                set_permission("Learning Resource", self.resource.name, self.learner, "read", 0)
+            self.assertTrue(has_share("Learning Resource", self.resource.name, self.learner))
+            frappe.local.request = Request.from_values(method="POST")
+            set_permission("Learning Resource", self.resource.name, self.learner, "read", 0)
+            self.assertFalse(has_share("Learning Resource", self.resource.name, self.learner))
         finally:
             frappe.local.request = previous_request
             frappe.form_dict.clear()
@@ -253,3 +315,93 @@ class TestResourceSharing(IntegrationTestCase):
         self.student.reload()
         self.student.delete()
         self.assertFalse(has_share("Learning Resource", self.resource.name, self.learner))
+
+    def test_center_wide_answer_key_opens_automatically(self):
+        self.resource.sharing_scope = "Center-wide"; self.resource.save()
+        for user in (self.learner, self.outsider, self.parent, self.other_teacher):
+            frappe.set_user(user)
+            self.assertTrue(self.answer_file.is_downloadable(), user)
+            self.assertIn(self.answer.name, [r.name for r in list_resource_files(self.resource.name)["files"]], user)
+            self.assertEqual(get_resource_file(self.answer.name)["file_url"], self.answer_file.file_url)
+
+    def test_assigned_teacher_automatically_sees_answer_key(self):
+        # GV không phân công: không thấy đáp án Course-specific.
+        frappe.set_user(self.other_teacher)
+        self.assertFalse(self.answer_file.is_downloadable())
+        self.assertNotIn(self.answer.name, frappe.get_list("Learning Resource File", pluck="name"))
+        # Phân công vào lớp -> tự thấy đáp án, không cần Share riêng.
+        frappe.set_user("Administrator")
+        second = frappe.get_doc({"doctype": "Instructor", "instructor_name": "Share answer " + uuid.uuid4().hex[:8],
+            "custom_email": self.other_teacher}).insert()
+        self.group.append("instructors", {"instructor": second.name})
+        self.group.flags.skip_ling_fee_check = True
+        self.group.save()
+        frappe.set_user(self.other_teacher)
+        self.assertTrue(self.answer_file.is_downloadable())
+        self.assertIn(self.answer.name, [r.name for r in list_resource_files(self.resource.name)["files"]])
+        # Học viên trong lớp vẫn cần cấp đáp án riêng.
+        frappe.set_user(self.learner)
+        self.assertFalse(self.answer_file.is_downloadable())
+
+    def test_assigned_teacher_can_share_answer_key_but_not_resource(self):
+        frappe.set_user("Administrator")
+        second = frappe.get_doc({"doctype": "Instructor", "instructor_name": "Share answer key " + uuid.uuid4().hex[:8],
+            "custom_email": self.other_teacher}).insert()
+        self.group.append("instructors", {"instructor": second.name})
+        self.group.flags.skip_ling_fee_check = True
+        self.group.save()
+        frappe.set_user(self.other_teacher)
+        self.assertTrue(answer_key_permission(self.resource.name))
+        # Không share được tài liệu chính.
+        with self.assertRaises(frappe.PermissionError):
+            set_resource_share("Learning Resource", self.resource.name, self.learner)
+        # Nhưng share được đáp án cho học viên trong lớp.
+        picker = answer_key_sharing(self.resource.name)
+        self.assertEqual(picker["files"], [self.answer.name])
+        self.assertIn(self.learner, {u.name for u in picker["users"]})
+        self.assertNotIn(self.outsider, {u.name for u in picker["users"]})
+        # Không tự chia sẻ cho chính mình.
+        self.assertNotIn(self.other_teacher, {u.name for u in picker["users"]})
+        with self.assertRaises(frappe.PermissionError):
+            share_answer_key(self.resource.name, self.other_teacher)
+        share_answer_key(self.resource.name, self.learner)
+        frappe.set_user(self.learner)
+        self.assertTrue(self.answer_file.is_downloadable())
+        # Không share được đáp án ra ngoài lớp.
+        frappe.set_user(self.other_teacher)
+        with self.assertRaises(frappe.PermissionError):
+            share_answer_key(self.resource.name, self.outsider)
+        share_answer_key(self.resource.name, self.learner, 0)
+        frappe.set_user(self.learner)
+        self.assertFalse(self.answer_file.is_downloadable())
+
+    def test_unassigned_teacher_cannot_share_answer_key(self):
+        frappe.set_user(self.other_teacher)
+        self.assertFalse(answer_key_permission(self.resource.name))
+        with self.assertRaises(frappe.PermissionError):
+            share_answer_key(self.resource.name, self.learner)
+        with self.assertRaises(frappe.PermissionError):
+            answer_key_sharing(self.resource.name)
+        frappe.set_user(self.outsider)
+        self.assertFalse(answer_key_permission(self.resource.name))
+
+    def test_answer_key_sharing_api_respects_class_scope(self):
+        frappe.set_user(self.teacher)
+        with self.assertRaises(frappe.PermissionError):
+            share_answer_key(self.resource.name, self.outsider)
+        picker = answer_key_sharing(self.resource.name)
+        self.assertEqual(picker["files"], [self.answer.name])
+        names = {u.name for u in picker["users"]}
+        self.assertIn(self.learner, names)
+        self.assertNotIn(self.outsider, names)
+        self.assertNotIn(self.teacher, names)
+        self.assertTrue(all(not u.answer_shared for u in picker["users"]))
+        share_answer_key(self.resource.name, self.learner)
+        frappe.set_user(self.learner)
+        self.assertTrue(self.answer_file.is_downloadable())
+        frappe.set_user(self.teacher)
+        self.assertTrue({u.name: u.answer_shared for u in answer_key_sharing(self.resource.name)["users"]}[self.learner])
+        share_answer_key(self.resource.name, self.learner, 0)
+        frappe.set_user(self.learner)
+        self.assertFalse(self.answer_file.is_downloadable())
+        self.assertNotIn(self.answer.name, frappe.get_list("Learning Resource File", pluck="name"))

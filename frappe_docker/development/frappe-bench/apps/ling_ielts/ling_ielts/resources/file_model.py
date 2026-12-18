@@ -108,6 +108,10 @@ class ResourceSettings(Document):
 
 
 def has_permission(doc, user=None, ptype=None, **kwargs):
+    if doc and ptype == "share" and doc.resource:
+        from ling_ielts.resources.sharing import can_share_answer_key, is_answer_key_binding, root_document
+        if is_answer_key_binding(doc) and can_share_answer_key(root_document(doc), user):
+            return True
     return bool(doc and doc.resource and binding_access(doc, user, write=ptype not in ("read", "select", "print")))
 
 
