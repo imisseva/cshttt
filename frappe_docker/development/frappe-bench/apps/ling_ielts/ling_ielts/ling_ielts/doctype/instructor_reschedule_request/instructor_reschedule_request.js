@@ -119,8 +119,41 @@ function ling_request_meet(frm) {
     });
 }
 
+function ling_reject_teaching_request(frm) {
+    const dialog = new frappe.ui.Dialog({
+        title: __("Từ chối đơn xin nghỉ dạy"),
+        fields: [{
+            fieldname: "rejection_reason", fieldtype: "Small Text", reqd: 1,
+            label: __("Lý do từ chối"), default: frm.doc.rejection_reason || "",
+            description: __("Giáo viên sẽ nhận lý do này trong thông báo. Lịch dạy giữ nguyên.")
+        }],
+        primary_action_label: __("Xác nhận từ chối và gửi"),
+        async primary_action(values) {
+            const reason = values.rejection_reason.trim();
+            if (!reason) return frappe.msgprint(__("Vui lòng nhập lý do từ chối."));
+            dialog.disable_primary_action();
+            try {
+                await frm.set_value({status: "Từ chối", rejection_reason: reason});
+                await frm.save("Submit");
+                if (frm.doc.docstatus === 1) {
+                    dialog.hide();
+                    frappe.show_alert({message: __("Đã gửi lý do từ chối cho giáo viên."), indicator: "green"});
+                }
+            } finally {
+                dialog.enable_primary_action();
+            }
+        }
+    });
+    dialog.show();
+}
+
 frappe.ui.form.on("Instructor Reschedule Request", {
-    status: ling_request_meet,
+    status(frm) {
+        ling_request_meet(frm);
+        if (!frm.doc.docstatus && frm.doc.status !== "Từ chối" && frm.doc.rejection_reason) {
+            return frm.set_value("rejection_reason", "");
+        }
+    },
     makeup_mode(frm) {
         ling_request_meet(frm);
         if (!frm.doc.docstatus && frm.doc.makeup_mode === "Online" && frm.doc.new_room) {
@@ -160,6 +193,11 @@ frappe.ui.form.on("Instructor Reschedule Request", {
     refresh(frm) {
         ling_request_meet(frm);
         ling_set_reschedule_course_query(frm);
+        const manager = frappe.boot.ling_access?.persona === "manager";
+        frm.set_df_property("rejection_reason", "read_only", !manager || frm.doc.docstatus !== 0);
+        if (manager && !frm.is_new() && frm.doc.docstatus === 0) {
+            frm.add_custom_button(__("Từ chối đơn"), () => ling_reject_teaching_request(frm));
+        }
         if (frm.doc.docstatus === 2 && frm.doc.cancellation_decision === "Giữ nguyên lịch và điểm danh") {
             frm.dashboard.set_headline_alert(__("Đơn đã hủy theo đối chiếu. Lịch, buổi bù và điểm danh vẫn được giữ nguyên."), "yellow");
         }

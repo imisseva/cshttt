@@ -180,6 +180,12 @@ class InstructorRescheduleRequest(Document):
     def validate(self):
         from ling_ielts.reschedule_reconciliation import protect_audit
         protect_audit(self)
+        if self.status == "Từ chối":
+            self.rejection_reason = (self.rejection_reason or "").strip()
+            if not self.rejection_reason:
+                frappe.throw(_("Vui lòng nhập lý do từ chối để gửi cho giáo viên."))
+        else:
+            self.rejection_reason = None
         if self.resolution_type == "Dạy bù":
             self.makeup_mode = self.makeup_mode or "Trực tiếp"
         if self.resolution_type == "Đổi giáo viên" or self.makeup_mode == "Online":
@@ -218,6 +224,10 @@ class InstructorRescheduleRequest(Document):
         self.thời_điểm_duyệt = now_datetime()
 
     def on_submit(self):
+        if self.status == "Từ chối":
+            from ling_ielts.class_notices import teaching_rejected
+            teaching_rejected(self)
+            return
         if self.status != "Chấp thuận":
             return
 

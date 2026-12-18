@@ -26,6 +26,19 @@ def transfer(doc, *, completed=False):
     _send(user or email, doc, text)
 
 
+def teaching_rejected(doc):
+    user = _get_instructor_email(doc.instructor)
+    if not user or not frappe.db.get_value("User", user, "enabled"):
+        frappe.throw(frappe._("Không thể gửi lý do từ chối. Hãy kiểm tra tài khoản liên kết của giáo viên."))
+    when = f"{formatdate(doc.schedule_date)} lúc {get_time(doc.from_time):%H:%M}"
+    frappe.get_doc(dict(
+        doctype="Notification Log", type="Alert", for_user=user, from_user=frappe.session.user,
+        document_type=doc.doctype, document_name=doc.name,
+        subject=escape_html(f"Đơn xin nghỉ dạy lớp {doc.student_group} ngày {when} bị từ chối"),
+        email_content=escape_html(f"Lý do từ chối: {doc.rejection_reason}"),
+    )).insert(ignore_permissions=True)
+
+
 def teaching(doc, schedule=None):
     if doc.resolution_type not in ("Dạy bù", "Đổi giáo viên"):
         return
