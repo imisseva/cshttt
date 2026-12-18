@@ -15,6 +15,9 @@ function ling_update_guardian_requirement(frm) {
 }
 
 frappe.ui.form.on("Student", {
-    refresh: ling_update_guardian_requirement,
+    refresh(frm) {
+        frm.toggle_display("user", false);
+        ling_update_guardian_requirement(frm);
+    },
     date_of_birth: ling_update_guardian_requirement
 });

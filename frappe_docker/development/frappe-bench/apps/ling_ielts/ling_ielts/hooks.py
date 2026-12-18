@@ -227,6 +227,7 @@ doc_events = {
 		"validate": [
 			"ling_ielts.ling_fees.validate_student_group_fees",
 			"ling_ielts.ling_class.validate_weekly_schedule",
+			"ling_ielts.ling_room.validate_student_group_room_capacity",
 		]
 	},
 	"Student Leave Application": {

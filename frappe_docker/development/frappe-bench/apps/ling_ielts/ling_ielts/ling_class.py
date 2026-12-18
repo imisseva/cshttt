@@ -2,6 +2,7 @@
 import frappe
 from frappe import _
 from frappe.utils import add_days, cint, getdate, get_time, strip_html, now_datetime, get_datetime
+from ling_ielts.ling_room import validate_room_capacity
 from ling_ielts.ling_scheduling import _count_group_sessions, is_available
 
 WEEKDAYS = ("Thứ 2", "Thứ 3", "Thứ 4", "Thứ 5", "Thứ 6", "Thứ 7", "Chủ nhật")
@@ -134,13 +135,12 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
     if course not in courses:
         frappe.throw(_("Chọn môn học thuộc chương trình của lớp."))
     summary = _count_group_sessions(group.name, lock=True)
-    valid_dates = {getdate(d) for d in summary.get("valid_dates", ())}
     existing = summary.get("by_course", {}).get(course, 0)
     remaining = max(0, total - existing)
     if not remaining:
         return {"created": 0, "existing": existing, "target": total, "remaining": 0,
-                "class_days": len(valid_dates), "course": course, "failed": [],
-                "skipped_existing": 0, "skipped_busy": 0, "skipped_day_limit": 0, "stopped_early": False}
+                "course": course, "failed": [],
+                "skipped_existing": 0, "skipped_busy": 0, "stopped_early": False}
     course_slots = _slots_for_course(group, course)
     start = group.custom_start_date or start_date
     if not start:
@@ -168,19 +168,19 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
 
     by_day = {}
     for slot in course_slots:
-        if not _resolve_room(group, slot) or not _resolve_instructor(group, slot):
+        slot_room = _resolve_room(group, slot)
+        if not slot_room or not _resolve_instructor(group, slot):
             frappe.throw(_("Thiếu phòng hoặc giáo viên cho {0}.").format(slot.day_of_week))
+        validate_room_capacity(slot_room, group.name, group_doc=group)
         by_day.setdefault(_DAY_INDEX[slot.day_of_week], []).append(slot)
     for day_slots in by_day.values():
         day_slots.sort(key=lambda s: get_time(s.from_time))
 
-    created = skipped = busy = day_limit = errors = 0
+    created = skipped = busy = errors = 0
     failed = []
     while created < remaining and cursor <= limit:
         date = cursor
         cursor = add_days(cursor, 1)
-        if len(valid_dates) >= total and valid_dates and date > max(valid_dates):
-            break
         day_slots = by_day.get(date.weekday())
         if not day_slots:
             continue
@@ -188,13 +188,6 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
             if created >= remaining:
                 break
             if get_datetime(f"{date} {slot.from_time}") <= now:
-                continue
-            if date not in valid_dates and len(valid_dates) >= total:
-                day_limit += 1
-                _record_failure(
-                    failed, date, slot,
-                    _("Lớp đã đủ {0} ngày học; chỉ xếp thêm môn vào các ngày đã có.").format(total),
-                )
                 continue
             if frappe.db.exists("Course Schedule", {"student_group": group.name, "schedule_date": date,
                     "from_time": ["<", slot.to_time], "to_time": [">", slot.from_time], "docstatus": ["<", 2]}):
@@ -205,7 +198,7 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
                           from_time=slot.from_time, to_time=slot.to_time, current_schedule="")
             if not is_available(params):
                 busy += 1
-                _record_failure(failed, date, slot, _("Giáo viên chưa đăng ký rảnh hoặc trùng lịch."))
+                _record_failure(failed, date, slot, _("Giáo viên chưa đăng ký rảnh, chưa có cấp độ này hoặc trùng lịch."))
                 continue
             doc = frappe.get_doc(dict(doctype="Course Schedule", naming_series="EDU-CSH-.YYYY.-",
                 student_group=group.name, program=group.program, course=course, instructor=instructor,
@@ -216,7 +209,6 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
             try:
                 doc.insert()
                 created += 1
-                valid_dates.add(date)
                 errors = 0
             except frappe.PermissionError:
                 raise
@@ -231,6 +223,6 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
             break
 
     return {"created": created, "existing": existing + created, "target": total,
-            "remaining": remaining - created, "class_days": len(valid_dates), "course": course,
-            "skipped_existing": skipped, "skipped_busy": busy, "skipped_day_limit": day_limit,
+            "remaining": remaining - created, "course": course,
+            "skipped_existing": skipped, "skipped_busy": busy,
             "failed": failed, "stopped_early": errors >= MAX_FAILURES_WITHOUT_PROGRESS}

@@ -226,10 +226,11 @@ def validate_course_schedule(doc, method=None):
 
     if doc.is_new() and getattr(doc, "custom_session_status", None) not in EXCLUDED_SESSIONS:
         summary = _count_group_sessions(doc.student_group)
-        if summary["required"] and str(date) not in summary["valid_dates"] and summary["total_valid"] >= summary["required"]:
+        course_count = summary["by_course"].get(getattr(doc, "course", None), summary["total_valid"])
+        if summary["required"] and course_count >= summary["required"]:
             frappe.msgprint(
-                _("Lưu ý (BR-TCH-04): Lớp {0} hiện đã có {1}/{2} ngày học hợp lệ.").format(
-                    doc.student_group, summary["total_valid"], summary["required"]
+                _("Lưu ý (BR-TCH-04): Lớp {0} ({1}) hiện đã có {2}/{3} buổi học hợp lệ.").format(
+                    doc.student_group, getattr(doc, "course", None) or _("Chung"), course_count, summary["required"]
                 ),
                 indicator="orange",
                 alert=True,
@@ -243,25 +244,29 @@ def _count_group_sessions(student_group, *, lock=False):
            WHERE student_group = %s AND docstatus < 2""" + (" FOR UPDATE" if lock else ""),
         (student_group,),
     )
-    valid_dates = set()
+    valid_total = 0
     by_course = {}
     pending_makeup = 0
-    for schedule_date, course, status in rows:
+    for _schedule_date, course, status in rows:
         if status == "Nghỉ - chờ bù":
             pending_makeup += 1
         if status not in EXCLUDED_SESSIONS:
-            if schedule_date:
-                valid_dates.add(str(getdate(schedule_date)))
+            valid_total += 1
             if course:
                 by_course[course] = by_course.get(course, 0) + 1
-    total_valid = len(valid_dates)
+    expected_total = required * max(1, len(by_course)) if required else 0
+    is_complete = bool(
+        required > 0
+        and valid_total > 0
+        and (all(cnt == required for cnt in by_course.values()) if by_course else valid_total == required)
+    )
     return {
-        "total_valid": total_valid,
+        "total_valid": valid_total,
+        "expected_total": expected_total,
         "required": required,
         "pending_makeup": pending_makeup,
-        "is_complete": required > 0 and total_valid == required,
+        "is_complete": is_complete,
         "by_course": by_course,
-        "valid_dates": sorted(valid_dates),
     }
 
 

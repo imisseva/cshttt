@@ -115,6 +115,8 @@ class LingAssessmentPlan(AssessmentPlan):
     def validate(self):
         if not cint(getattr(self, "custom_is_ielts_4_skills", 0)) and not getattr(self, "course", None):
             frappe.throw(_("Vui lòng chọn Môn học cho bài kiểm tra."))
+        from ling_ielts.ling_room import validate_room_capacity
+        validate_room_capacity(getattr(self, "room", None), getattr(self, "student_group", None))
         super().validate()
 
     def validate_max_score(self):

@@ -373,6 +373,16 @@
    "property_type": "Check",
    "value": "1",
    "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-user-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "user",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
   }
  ],
  "sync_on_migrate": 1

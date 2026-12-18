@@ -41,6 +41,7 @@ frappe.ui.form.on("Student Group", {
         frm.remove_custom_button(__("Student Attendance Tool"), __("Tools"));
         frm.remove_custom_button(__("Course Scheduling Tool"), __("Tools"));
         frm.fields_dict.students.grid.set_column_disp("group_roll_number", false);
+        frm.fields_dict.students.grid.set_column_disp_in_list_view?.("group_roll_number", false);
         frm.set_query("instructor", "custom_weekly_schedule", () => {
             const assigned = (frm.doc.instructors || [])
                 .map(row => row.instructor)
@@ -61,6 +62,7 @@ frappe.ui.form.on("Student Group", {
                 callback(r) {
                     const s = r.message;
                     if (!s) return;
+                    const target = s.expected_total ?? s.required;
                     const courseEntries = Object.entries(s.by_course || {});
                     const courseInfo = courseEntries.length
                         ? " (" + courseEntries.map(([c, n]) => `${c}: ${n}/${s.required}`).join(", ") + ")"
@@ -68,27 +70,27 @@ frappe.ui.form.on("Student Group", {
                     const extra = (s.pending_makeup
                         ? ` (${s.pending_makeup} buổi đang 'Nghỉ - chờ bù')`
                         : "") + courseInfo;
-                    if (s.total_valid === s.required) {
+                    if (s.total_valid === target && s.total_valid > 0) {
                         frm.dashboard.set_headline_alert(
-                            __("Đã xếp đủ {0}/{1} ngày học hợp lệ (BR-TCH-04).{2}", [s.total_valid, s.required, extra]),
+                            __("Đã xếp đủ {0}/{1} buổi học hợp lệ (BR-TCH-04).{2}", [s.total_valid, target, extra]),
                             "green"
                         );
-                    } else if (s.total_valid < s.required) {
+                    } else if (s.total_valid < target) {
                         frm.dashboard.set_headline_alert(
-                            __("Lớp hiện mới xếp {0}/{1} ngày học hợp lệ — còn thiếu {2} ngày (BR-TCH-04).{3}", [
+                            __("Lớp hiện mới xếp {0}/{1} buổi học hợp lệ — còn thiếu {2} buổi (BR-TCH-04).{3}", [
                                 s.total_valid,
-                                s.required,
-                                s.required - s.total_valid,
+                                target,
+                                target - s.total_valid,
                                 extra
                             ]),
                             "orange"
                         );
                     } else {
                         frm.dashboard.set_headline_alert(
-                            __("Lớp đang xếp {0}/{1} ngày học hợp lệ — vượt {2} ngày (BR-TCH-04).{3}", [
+                            __("Lớp đang xếp {0}/{1} buổi học hợp lệ — vượt {2} buổi (BR-TCH-04).{3}", [
                                 s.total_valid,
-                                s.required,
-                                s.total_valid - s.required,
+                                target,
+                                s.total_valid - target,
                                 extra
                             ]),
                             "red"
@@ -177,7 +179,7 @@ async function ling_generate_sessions(frm) {
     const renderPreview = c => {
         const existing = courseExisting(c);
         const missing = courseMissing(c);
-        return "<strong>" + __("Lớp đã có {0}/{1} ngày học hợp lệ.", [options.total_valid, options.required]) +
+        return "<strong>" + __("Chỉ tiêu: {0} buổi/môn (lớp đã xếp tổng {1} buổi hợp lệ).", [options.required, options.total_valid]) +
             "</strong><br>" + (c
                 ? __("Môn {0}: đã có {1}/{2} buổi — cần thêm {3} buổi.", [escape(c), existing, options.required, missing])
                 : __("Chọn môn học để xem số buổi cần thêm."));
@@ -189,7 +191,7 @@ async function ling_generate_sessions(frm) {
                 (row.course ? " (" + row.course + ")" : ""))).join("<br>")
             : "<span class='text-danger'>" + __("Chưa có khung giờ cho môn này (hãy gắn môn vào Lịch học tuần hoặc để trống cột Môn học cho ca dùng chung).") + "</span>";
         return rowsHtml + "<p class='text-muted mt-2'>" +
-            __("Chỉ xếp buổi chưa bắt đầu trong học kỳ, không vượt quá {0} ngày học của lớp. Bỏ qua ca trùng và ca giáo viên không rảnh.", [options.required]) +
+            __("Chỉ xếp buổi chưa bắt đầu trong học kỳ; hỗ trợ cả cùng ngày (khác khung giờ) hoặc khác ngày. Bỏ qua ca trùng và ca giáo viên không rảnh.") +
             "</p>";
     };
     const fields = [
@@ -198,7 +200,7 @@ async function ling_generate_sessions(frm) {
             options: options.courses,
             default: defaultCourse,
             onchange: () => refreshDialogCourse(),
-            description: __("Sinh đủ {0} buổi cho từng môn; có thể học cùng ngày nếu khác khung giờ.", [options.required])}
+            description: __("Sinh đủ {0} buổi cho từng môn; có thể cùng ngày (khác giờ) hoặc khác ngày.", [options.required])}
     ];
     if (!group.custom_start_date) {
         fields.push({fieldtype: "Date", fieldname: "start_date", label: __("Ngày khai giảng"),
@@ -232,14 +234,10 @@ async function ling_generate_sessions(frm) {
                 const lines = [
                     __("Đã tạo {0} buổi cho môn {1}. Môn này hiện có {2}/{3} buổi (còn thiếu {4}).",
                         [r.created, escape(r.course || values.course), r.existing, r.target, r.remaining]),
-                    __("Tổng ngày học hợp lệ của lớp: {0}/{1} ngày.", [r.class_days, r.target]),
                     __("Bỏ qua {0} ca trùng lịch lớp và {1} ca giáo viên không rảnh.",
                         [r.skipped_existing, r.skipped_busy])
                 ];
-                if (r.skipped_day_limit) {
-                    lines.push(__("Bỏ qua {0} ca do lớp đã đủ {1} ngày học.", [r.skipped_day_limit, r.target]));
-                }
-                if (r.remaining) lines.push(__("Kiểm tra lịch tuần, phòng, lịch rảnh, số ngày học và ngày kết thúc học kỳ."));
+                if (r.remaining) lines.push(__("Kiểm tra lịch tuần, phòng, lịch rảnh và ngày kết thúc học kỳ."));
                 if (r.failed.length) {
                     lines.push("<details><summary>" + __("Xem một số ca bị bỏ qua") + "</summary>" +
                         r.failed.slice(0, 8).map(row => escape(row.date + " · " + row.day + " · " +
