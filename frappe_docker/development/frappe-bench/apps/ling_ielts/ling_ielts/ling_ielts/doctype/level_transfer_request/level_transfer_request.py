@@ -12,6 +12,28 @@ from ling_ielts.ling_ielts.doctype.transfer_refund_request.transfer_refund_reque
 
 
 class LevelTransferRequest(Document):
+    def _validate_decision(self):
+        previous = self.get_doc_before_save()
+        if not previous:
+            if self.status != "Chờ duyệt" or self.rejection_reason:
+                frappe.throw(_("Đề xuất mới phải chờ học viên phản hồi."))
+            return
+        if previous.status != "Chờ duyệt":
+            locked = ("student", "current_program", "new_program", "current_student_group",
+                      "new_student_group", "current_fee", "new_fee", "status", "rejection_reason")
+            if any(self.has_value_changed(field) for field in locked):
+                frappe.throw(_("Học viên đã phản hồi. Hãy lập đề xuất mới nếu cần thay đổi."), frappe.PermissionError)
+            return
+        if self.status == "Chờ duyệt" and not self.rejection_reason:
+            return
+        # role_access also restricts student writes to their own pending proposal.
+        if persona() != "student" or self.status not in ("Học viên đồng ý", "Học viên từ chối"):
+            frappe.throw(_("Chỉ học viên được phản hồi đề xuất chuyển cấp."), frappe.PermissionError)
+        if self.status == "Học viên từ chối" and not (self.rejection_reason or "").strip():
+            frappe.throw(_("Vui lòng nhập lý do từ chối."))
+        if self.status == "Học viên đồng ý" and self.rejection_reason:
+            frappe.throw(_("Không thể đồng ý khi có lý do từ chối."))
+
     @frappe.whitelist()
     def preview_credit(self):
         self.check_permission("create" if self.is_new() else "write")
@@ -43,7 +65,7 @@ class LevelTransferRequest(Document):
             frappe.throw(_("Bạn chưa có quyền lập phiếu học phí."), frappe.PermissionError)
         frappe.db.sql("SELECT name FROM `tabLevel Transfer Request` WHERE name=%s FOR UPDATE", self.name)
         self.reload()
-        if self.docstatus != 0 or self.status not in ("Học viên đồng ý", "Đã thanh toán phụ thu"):
+        if self.docstatus != 0 or self.rejection_reason or self.status not in ("Học viên đồng ý", "Đã thanh toán phụ thu"):
             frappe.throw(_("Chỉ lập phụ thu cho yêu cầu nháp đã được học viên đồng ý."))
         refresh_transfer_checks(self)
         if self.fees_doc:
@@ -66,6 +88,7 @@ class LevelTransferRequest(Document):
             self.new_program = frappe.db.get_value("Student Group", self.new_student_group, "program")
 
     def validate(self):
+        self._validate_decision()
         if flt(self.current_fee) < 0 or flt(self.new_fee) < flt(self.current_fee):
             frappe.throw("Học phí không được âm và học phí cấp mới không được thấp hơn cấp cũ (BR-TR-08).")
         # A student can only accept/reject the saved proposal, never reprice it.
@@ -92,10 +115,8 @@ class LevelTransferRequest(Document):
             frappe.throw(
                 _("Không thể Submit đề xuất khi học viên đã từ chối chuyển cấp (BR-TR-04).")
             )
-        if self.status not in ("Học viên đồng ý", "Đã thanh toán phụ thu", "Hoàn tất chuyển lớp"):
-            frappe.throw(
-                _("Vui lòng cập nhật Trạng thái thành 'Học viên đồng ý' hoặc 'Đã thanh toán phụ thu' trước khi Submit.")
-            )
+        if self.rejection_reason or self.status not in ("Học viên đồng ý", "Đã thanh toán phụ thu"):
+            frappe.throw(_("Cần học viên đồng ý trước khi xác nhận chuyển lớp."))
         if self.current_student_group and self.new_student_group and self.current_student_group == self.new_student_group:
             frappe.throw(_("Lớp mới dự kiến phải khác lớp hiện tại."))
         if self.new_student_group and self.new_program:

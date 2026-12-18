@@ -13,6 +13,27 @@ from frappe import _
 from frappe.utils import flt, money_in_words
 
 
+def guard_payment_cancellation(doc, method=None):
+    """Do not reopen tuition debt for an active class membership."""
+    if doc.payment_type != "Receive":
+        return
+    names = {r.reference_name for r in doc.references
+             if r.reference_doctype == "Fees" and r.reference_name and flt(r.allocated_amount) > 0}
+    for name in sorted(names):
+        fee = frappe.get_doc("Fees", name, for_update=True)
+        groups = frappe.db.sql("""
+            SELECT g.name FROM `tabStudent Group` g
+            JOIN `tabStudent Group Student` s ON s.parent = g.name
+            WHERE s.parenttype = 'Student Group' AND s.student = %s
+              AND COALESCE(s.active, 1) = 1 AND COALESCE(g.disabled, 0) = 0
+              AND (COALESCE(g.program, '') = '' OR g.program = %s)
+            LIMIT 1 FOR UPDATE
+        """, (fee.student, fee.program))
+        if groups:
+            frappe.throw(_("Không thể hủy phiếu thu cho {0}. Học viên đang thuộc lớp {1}. "
+                           "Hãy xử lý ghi danh của học viên trước khi hủy.").format(name, groups[0][0]))
+
+
 def validate_fees_discount(doc, method=None):
     """BR-FEE-02 / BR-FEE-04: Áp dụng giảm giá, chặn vượt tổng phí và lưu người áp dụng."""
     if getattr(doc, "fee_structure", None) and doc.company:

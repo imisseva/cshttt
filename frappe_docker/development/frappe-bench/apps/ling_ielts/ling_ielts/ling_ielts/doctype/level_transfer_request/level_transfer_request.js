@@ -39,6 +39,11 @@ frappe.ui.form.on("Level Transfer Request", {
     },
 
     refresh(frm) {
+        const canRespond = frappe.boot.ling_access?.persona === "student"
+            && !frm.is_new() && frm.doc.status === "Chờ duyệt";
+        for (const field of ["status", "rejection_reason"]) {
+            frm.set_df_property(field, "read_only", !canRespond);
+        }
         frm.set_df_property("current_fee", "description",
             __("Học phí theo biểu phí của lớp cũ, không phải số tiền đã đóng."));
         frm.set_df_property("new_fee", "description",

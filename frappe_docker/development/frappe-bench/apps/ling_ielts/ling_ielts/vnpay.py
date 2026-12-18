@@ -174,20 +174,40 @@ def _record_vnpay_payment(
 
     Returns True if newly recorded or already recorded idempotently.
     """
+    amount = str(vnp_amount_x100)
+    if not (txn_no or txn_ref) or not amount.isascii() or not amount.isdigit() or len(amount) > 18:
+        return False
+    paid = int(amount)
+    if paid <= 0 or paid % 100:
+        return False
+    reference = txn_no or txn_ref
     prev_user = frappe.session.user
     frappe.set_user("Administrator")
     try:
-        if txn_no and frappe.db.exists(
-            "Payment Entry", {"reference_no": txn_no, "docstatus": 1}
-        ):
-            return True
+        try:
+            fee = frappe.get_doc("Fees", fee_name, for_update=True)
+        except frappe.DoesNotExistError:
+            return False
+        if fee.docstatus != 1:
+            return False
 
-        fee = frappe.get_doc("Fees", fee_name)
-        if fee.docstatus != 1 or flt(fee.outstanding_amount) <= 0:
-            return True
-
-        paid_vnd = flt(vnp_amount_x100) / 100.0
-        if abs(paid_vnd - flt(fee.outstanding_amount)) > 1.0:
+        # Serialize callbacks for this fee. A transaction number alone does not
+        # prove that a receipt was allocated to this invoice.
+        receipts = frappe.db.sql("""
+            SELECT p.payment_type, r.reference_name, r.allocated_amount
+            FROM `tabPayment Entry` p
+            LEFT JOIN `tabPayment Entry Reference` r
+              ON r.parent = p.name AND r.reference_doctype = 'Fees'
+            WHERE p.docstatus = 1 AND p.reference_no = %s
+            FOR UPDATE
+        """, (reference,), as_dict=True)
+        paid_vnd = paid // 100
+        if receipts:
+            return flt(fee.outstanding_amount) == 0 and any(
+                row.payment_type == "Receive" and row.reference_name == fee.name
+                and flt(row.allocated_amount) == paid_vnd for row in receipts
+            )
+        if paid_vnd != flt(fee.outstanding_amount):
             frappe.log_error(
                 f"VNPay amount mismatch for {fee.name}: got {paid_vnd}, expected {fee.outstanding_amount}",
                 "VNPay Payment Mismatch",
@@ -212,7 +232,7 @@ def _record_vnpay_payment(
             party_amount=fee.outstanding_amount,
             bank_account=bank_account,
         )
-        pe.reference_no = txn_no or txn_ref
+        pe.reference_no = reference
         pe.reference_date = nowdate()
         pe.remarks = f"Thanh toán học phí qua VNPay (TxnRef: {txn_ref}, TxnNo: {txn_no})"
         pe.insert(ignore_permissions=True)
@@ -264,7 +284,7 @@ def vnpay_return(**kwargs):
             txn_ref=txn_ref,
             vnp_amount_x100=vnp_params.get("vnp_Amount", "0"),
         )
-        _portal_redirect("success" if ok else "failed", fee_name)
+        _portal_redirect("success" if ok else "review", fee_name)
         return
 
     _portal_redirect("failed", fee_name, resp_code)

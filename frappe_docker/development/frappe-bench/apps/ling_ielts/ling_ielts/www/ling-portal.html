@@ -1591,6 +1591,8 @@
         }
         if (vnpStatus === "success") {
           showAlert(`Thanh toán học phí ${vnpFee} qua VNPay thành công! Hệ thống đã tự động gạch nợ.`, "ok");
+        } else if (vnpStatus === "review") {
+          showAlert("Giao dịch cần đối soát. Vui lòng liên hệ kế toán và không thanh toán lại cho đến khi có xác nhận.", "error");
         } else if (vnpStatus === "failed") {
           showAlert(`Giao dịch VNPay cho phiếu ${vnpFee} chưa hoàn tất hoặc đã bị hủy. Bạn có thể thử thanh toán lại.`, "error");
         } else if (vnpStatus === "invalid") {
