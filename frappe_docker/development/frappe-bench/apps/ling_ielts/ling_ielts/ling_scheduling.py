@@ -38,7 +38,7 @@ AVAILABILITY_SQL = """
     FROM `tabInstructor Availability` a
     LEFT JOIN `tabInstructor Availability Slot` s
       ON s.parent = a.name AND s.parenttype = 'Instructor Availability' AND s.parentfield = 'slots'
-    WHERE a.instructor = %(instructor)s AND a.program = %(program)s AND a.docstatus < 2
+    WHERE a.instructor = %(instructor)s AND a.docstatus < 2
       AND (
         (s.name IS NULL AND (a.available_date = %(schedule_date)s OR a.day_of_week = %(day_of_week)s)
           AND a.from_time <= %(from_time)s AND a.to_time >= %(to_time)s)
@@ -50,10 +50,20 @@ AVAILABILITY_SQL = """
 """
 
 
+def matches_program(levels, program):
+    return bool(program) and program in {item.strip() for item in (levels or "").replace(",", ";").split(";")}
+
+
+def can_teach(instructor, program):
+    return matches_program(frappe.db.get_value("Instructor", instructor, "custom_teaching_levels"), program)
+
+
 def availability_dates(instructor, program, start, end):
     """Expand only the requested term for rescheduling suggestions."""
     from datetime import timedelta
 
+    if not can_teach(instructor, program):
+        return []
     records = frappe.db.sql("""
         SELECT a.available_date, a.day_of_week, a.from_time, a.to_time,
                s.name AS slot, s.available_date AS slot_date, s.day_of_week AS weekday,
@@ -61,8 +71,8 @@ def availability_dates(instructor, program, start, end):
         FROM `tabInstructor Availability` a
         LEFT JOIN `tabInstructor Availability Slot` s
           ON s.parent = a.name AND s.parenttype = 'Instructor Availability' AND s.parentfield = 'slots'
-        WHERE a.instructor = %s AND a.program = %s AND a.docstatus < 2
-    """, (instructor, program), as_dict=True)
+        WHERE a.instructor = %s AND a.docstatus < 2
+    """, (instructor,), as_dict=True)
     results = []
     for row in records:
         if row.slot:
@@ -119,6 +129,8 @@ def _build_availability_params(instructor, program, date, from_time, to_time, cu
 
 
 def is_available(parameters, *, lock=False):
+    if not can_teach(parameters["instructor"], parameters["program"]):
+        return False
     # Reschedule suggestions pass dates without a weekday.
     parameters = {**parameters, "day_of_week": WEEKDAYS[getdate(parameters["schedule_date"]).weekday()]}
     # Locking reads see the latest committed bookings when validating a save.
@@ -209,7 +221,7 @@ def validate_course_schedule(doc, method=None):
     )
     if not is_available(parameters, lock=True):
         frappe.throw(
-            _("Giáo viên chưa đăng ký giờ rảnh cho cấp này hoặc đã có lịch trùng. Hãy chọn lại giáo viên/khung giờ.")
+            _("Hồ sơ giáo viên chưa có cấp độ này, chưa đăng ký giờ rảnh hoặc đã có lịch trùng. Hãy chọn lại giáo viên/khung giờ.")
         )
 
     if doc.is_new() and getattr(doc, "custom_session_status", None) not in EXCLUDED_SESSIONS:

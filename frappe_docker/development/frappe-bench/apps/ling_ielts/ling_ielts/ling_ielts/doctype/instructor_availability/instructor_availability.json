@@ -63,8 +63,8 @@
    "fieldtype": "Link",
    "label": "Cấp độ có thể dạy",
    "options": "Program",
-   "in_list_view": 1,
-   "mandatory_depends_on": "eval:doc.slots && doc.slots.length > 0"
+   "hidden": 1,
+   "in_list_view": 0
   },
   {
    "fieldname": "notes",

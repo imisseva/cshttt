@@ -64,6 +64,7 @@ frappe.ui.form.on("Fees", {
         setTimeout(() => ling_apply_fees_student_defaults(frm), 50);
     },
     refresh(frm) {
+        frm.toggle_display("fee_schedule", false);
         if (frm.is_new() && frm.doc.student && !frm.doc.program_enrollment && !frm._ling_fees_checked) {
             frm._ling_fees_checked = true;
             ling_apply_fees_student_defaults(frm);

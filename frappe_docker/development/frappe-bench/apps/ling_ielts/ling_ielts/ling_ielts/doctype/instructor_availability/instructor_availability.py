@@ -13,8 +13,6 @@ class InstructorAvailability(Document):
                 frappe.throw("Hãy nhập đủ giờ và chọn giờ kết thúc sau giờ bắt đầu.")
             return
 
-        if not self.program:
-            frappe.throw("Hãy chọn cấp độ có thể dạy.")
         windows = {}
         summary = []
         for row in self.slots:

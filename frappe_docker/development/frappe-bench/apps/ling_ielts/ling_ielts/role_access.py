@@ -195,6 +195,9 @@ def has_permission(doc, user=None, ptype=None, permission_type=None, **kwargs):
         return False
     # Desk asks permission before the new form has a class. Validate the chosen
     # class again in validate_actor_changes when the document is saved.
+    if (kind == "teacher" and doc.doctype == "Level Transfer Request" and doc.is_new()
+            and action in {"read", "create"} and not doc.get("student")):
+        return not doc.get("current_student_group") or in_scope("Student Group", doc.current_student_group, user)
     if kind == "teacher" and doc.doctype == "Assessment Plan" and action == "create" and doc.is_new() and not doc.student_group:
         return True
     if action not in READ_ACTIONS:

@@ -30,7 +30,8 @@ class FeeGuardTests(unittest.TestCase):
             self.assertEqual(values["additional_fee"], max(0, expected))
             self.assertEqual(values["surplus_credit"], max(0, -expected))
 
-    def test_payment_conditions(self):
+    @patch("ling_ielts.class_notices.transfer")
+    def test_payment_conditions(self, notify):
         cases = [({}, True), ({"docstatus": 0}, False), ({"docstatus": 2}, False),
                  ({"student": "other"}, False), ({"program": "other"}, False),
                  ({"grand_total": 99}, False), ({"outstanding_amount": 1}, False),
@@ -45,8 +46,11 @@ class FeeGuardTests(unittest.TestCase):
                     else:
                         with self.assertRaises(ValueError): LevelTransferRequest.on_submit(doc)
                 self.assertEqual(doc._transfer_student_groups.call_count, int(allowed))
+                self.assertEqual(notify.call_count, int(allowed))
+                notify.reset_mock()
 
-    def test_missing_invoice_and_zero_surcharge(self):
+    @patch("ling_ielts.class_notices.transfer")
+    def test_missing_invoice_and_zero_surcharge(self, notify):
         for amount in (0, 100):
             doc = SimpleNamespace(additional_fee=amount, fees_doc=None, _transfer_student_groups=Mock(), db_set=Mock())
             with patch.object(frappe, "throw", side_effect=ValueError):
@@ -55,6 +59,8 @@ class FeeGuardTests(unittest.TestCase):
                 else:
                     LevelTransferRequest.on_submit(doc)
             self.assertEqual(doc._transfer_student_groups.call_count, int(amount == 0))
+            self.assertEqual(notify.call_count, int(amount == 0))
+            notify.reset_mock()
 
 
 class TransferEvidenceTests(unittest.TestCase):

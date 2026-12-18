@@ -21,6 +21,9 @@ frappe.ui.form.on("Student Group Instructor", {
 
 frappe.ui.form.on("Student Group", {
     refresh(frm) {
+        frm.remove_custom_button(__("Student Attendance Tool"), __("Tools"));
+        frm.remove_custom_button(__("Course Scheduling Tool"), __("Tools"));
+        frm.fields_dict.students.grid.set_column_disp("group_roll_number", false);
         frm.set_query("instructor", "custom_weekly_schedule", () => {
             const assigned = (frm.doc.instructors || [])
                 .map(row => row.instructor)

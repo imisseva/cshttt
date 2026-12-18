@@ -17,11 +17,19 @@ class LevelTransferRequest(Document):
         self.check_permission("create" if self.is_new() else "write")
         if persona() not in ("teacher", "manager") or self.docstatus:
             frappe.throw("Không có quyền tính lại học phí.", frappe.PermissionError)
-        return quote(self, autofill=not self.fees_doc)
+        if persona() == "teacher" and not self.student:
+            frappe.throw(_("Hãy chọn học viên trước khi tính học phí."))
+        values = quote(self, autofill=not self.fees_doc)
+        if persona() == "teacher":
+            for side in ("current", "new"):
+                values.pop(f"{side}_fee_structure", None)
+        return values
 
     @frappe.whitelist()
     def refresh_checks(self):
-        self.check_permission("write")
+        self.check_permission("create" if self.is_new() else "write")
+        if persona() not in ("teacher", "manager") or not self.student:
+            frappe.throw(_("Chỉ giáo viên hoặc quản lý được kiểm tra học viên đã chọn."))
         if self.docstatus != 0:
             frappe.throw(_("Chỉ kiểm tra lại yêu cầu nháp."))
         return refresh_transfer_checks(self)
@@ -69,7 +77,8 @@ class LevelTransferRequest(Document):
         if previous and previous.fees_doc and any(self.has_value_changed(k) for k in
                 ("student", "current_student_group", "new_student_group", "current_fee", "new_fee", "company", "fees_doc")):
             frappe.throw("Không thể đổi lớp, học phí hoặc phiếu sau khi lập phụ thu.")
-        self.update(quote(self, strict=bool(self.fees_doc)))
+        values = quote(self, strict=bool(self.fees_doc), autofill=persona() == "teacher" and not self.fees_doc)
+        self.update(values)
         if self.fees_doc:
             fee = frappe.get_doc("Fees", self.fees_doc)
             if fee.docstatus == 2 or not self.additional_fee or flt(fee.grand_total) != self.additional_fee:
@@ -98,6 +107,11 @@ class LevelTransferRequest(Document):
                     )
                 )
 
+    def after_insert(self):
+        if self.status == "Chờ duyệt":
+            from ling_ielts.class_notices import transfer
+            transfer(self)
+
     def on_submit(self):
         # Never move a student merely because a surcharge invoice was created.
         if flt(self.additional_fee) > 0:
@@ -113,6 +127,8 @@ class LevelTransferRequest(Document):
                 frappe.throw(_("Phiếu phụ thu phải đúng học viên, cấp mới, đủ số tiền và đã thanh toán hết (BR-TR-07)."))
         self._transfer_student_groups()
         self.db_set("status", "Hoàn tất chuyển lớp")
+        from ling_ielts.class_notices import transfer
+        transfer(self, completed=True)
         if flt(getattr(self, "surplus_credit", 0)) > 0:
             request_refund(self)
 

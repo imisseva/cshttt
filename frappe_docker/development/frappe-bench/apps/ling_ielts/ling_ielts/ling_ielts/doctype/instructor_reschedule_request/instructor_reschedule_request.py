@@ -9,7 +9,7 @@ from frappe.model.document import Document
 from frappe.utils import add_days, get_datetime, get_time, getdate, now_datetime
 
 from ling_ielts.ling_room import get_required_room_type
-from ling_ielts.ling_scheduling import availability_dates, is_available
+from ling_ielts.ling_scheduling import availability_dates, is_available, matches_program
 from ling_ielts.reschedule_audit import capture_before, capture_after, rollback_schedule
 
 EMERGENCY_THRESHOLD_SECONDS = 24 * 3600
@@ -154,20 +154,6 @@ def _find_free_rooms(course, schedule_date, from_time, to_time, exclude_cs=""):
     return free
 
 
-def _instructor_matches_program(teaching_levels, program):
-    if not teaching_levels or not program:
-        return True
-    levels_lower = teaching_levels.lower()
-    prog_lower = program.lower()
-    if prog_lower in levels_lower:
-        return True
-    # Khớp theo các band số trong tên Program (ví dụ "IELTS 5.0–5.5" -> "5.0", "5.5")
-    for token in prog_lower.replace("–", " ").replace("-", " ").split():
-        if any(ch.isdigit() for ch in token) and token in levels_lower:
-            return True
-    return False
-
-
 def _generate_candidate_windows(avail_from, avail_to, duration_td):
     """Sinh các khung giờ độ dài bằng buổi gốc nằm trong khoảng rảnh."""
     base_date = datetime.today().date()
@@ -186,6 +172,11 @@ def _generate_candidate_windows(avail_from, avail_to, duration_td):
 
 
 class InstructorRescheduleRequest(Document):
+    def on_update(self):
+        if not self.docstatus and (self.is_new() or self.has_value_changed("resolution_type")):
+            from ling_ielts.class_notices import teaching
+            teaching(self)
+
     def validate(self):
         from ling_ielts.reschedule_reconciliation import protect_audit
         protect_audit(self)
@@ -261,6 +252,8 @@ class InstructorRescheduleRequest(Document):
             self.db_set("makeup_course_schedule", makeup.name)
 
         capture_after(self)
+        from ling_ielts.class_notices import teaching
+        teaching(self, makeup if self.resolution_type == "Dạy bù" else cs)
 
     def before_cancel(self):
         from ling_ielts.reschedule_reconciliation import protect_audit
@@ -441,7 +434,7 @@ def get_reschedule_suggestions(course_schedule=None, instructor=None, request_na
     )
     for teacher in active_instructors:
         in_group = teacher.name in group_instructors
-        if not in_group and not _instructor_matches_program(teacher.custom_teaching_levels, program):
+        if not matches_program(teacher.custom_teaching_levels, program):
             continue
         params = {
             "instructor": teacher.name,

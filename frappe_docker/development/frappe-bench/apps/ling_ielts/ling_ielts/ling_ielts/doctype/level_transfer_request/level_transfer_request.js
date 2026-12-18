@@ -3,6 +3,11 @@
 
 frappe.ui.form.on("Level Transfer Request", {
     setup(frm) {
+        if (!frappe.model.can_read("Fee Structure")) {
+            for (const key of ["current_fee_structure", "new_fee_structure"]) {
+                frm.set_df_property(key, "hidden", 1);
+            }
+        }
         frm.set_query("current_student_group", () => {
             if (frm.doc.student && (frm._student_active_groups || []).length) {
                 return { filters: { name: ["in", frm._student_active_groups], disabled: 0 } };
@@ -63,6 +68,7 @@ frappe.ui.form.on("Level Transfer Request", {
         }
         if (frm.doc.docstatus === 0) {
             frm.add_custom_button(__("Kiểm tra điều kiện chuyển cấp"), () => {
+                if (!frm.doc.student) return frappe.msgprint(__("Hãy chọn học viên trước."));
                 frm.call({doc: frm.doc, method: "refresh_checks", freeze: true, async callback(r) {
                     if (r.message) {
                         await apply_quote(frm, r.message);
@@ -272,7 +278,7 @@ async function apply_quote(frm, values) {
 function calculate_additional_fee(frm, immediate = false) {
     clearTimeout(frm.quoteTimer);
     const seq = frm.quoteSeq = (frm.quoteSeq || 0) + 1;
-    if (frm.doc.docstatus || frm.doc.fees_doc ||
+    if (!frm.doc.student || frm.doc.docstatus || frm.doc.fees_doc ||
         !["System Manager", "Education Manager", "Instructor"].some(r => frappe.user.has_role(r))) return;
     const doc = frm.doc;
     frm.quoteTimer = setTimeout(() => {

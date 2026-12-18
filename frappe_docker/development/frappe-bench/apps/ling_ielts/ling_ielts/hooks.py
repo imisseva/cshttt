@@ -61,6 +61,7 @@ doctype_js = {
 	"Instructor": "public/js/instructor.js",
 	"Student Attendance Tool": "public/js/attendance_tool.js",
 	"Fees": "public/js/fees.js",
+	"Fee Structure": "public/js/fee_structure.js",
 	"Program Enrollment": "public/js/program_enrollment.js",
 	"Student": "public/js/student.js",
 	"Course Schedule": "public/js/course_schedule.js",
