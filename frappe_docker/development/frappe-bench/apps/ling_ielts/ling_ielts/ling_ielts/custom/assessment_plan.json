@@ -32,6 +32,19 @@
    "label": "Mô tả",
    "insert_after": "to_time",
    "module": "Ling Ielts"
+  },
+  {
+   "doctype": "Custom Field",
+   "dt": "Assessment Plan",
+   "name": "Assessment Plan-custom_ling_plan_title",
+   "fieldname": "custom_ling_plan_title",
+   "fieldtype": "Data",
+   "label": "Tên và ngày kiểm tra",
+   "insert_after": "assessment_name",
+   "module": "Ling Ielts",
+   "hidden": 1,
+   "read_only": 1,
+   "no_copy": 1
   }
  ],
  "property_setters": [
@@ -88,6 +101,36 @@
    "property": "reqd",
    "property_type": "Check",
    "value": "0"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocType",
+   "doc_type": "Assessment Plan",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-main-title_field",
+   "property": "title_field",
+   "property_type": "Data",
+   "value": "custom_ling_plan_title"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocType",
+   "doc_type": "Assessment Plan",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-main-show_title_field_in_link",
+   "property": "show_title_field_in_link",
+   "property_type": "Check",
+   "value": "1"
+  },
+  {
+   "doctype": "Property Setter",
+   "doctype_or_field": "DocType",
+   "doc_type": "Assessment Plan",
+   "module": "Ling Ielts",
+   "name": "Assessment Plan-main-search_fields",
+   "property": "search_fields",
+   "property_type": "Data",
+   "value": "assessment_name,student_group,course,custom_ling_plan_title"
   }
  ],
  "custom_perms": [],

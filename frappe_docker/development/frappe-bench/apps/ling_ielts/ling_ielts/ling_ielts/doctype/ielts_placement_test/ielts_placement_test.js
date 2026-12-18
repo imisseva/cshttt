@@ -168,46 +168,23 @@ function ling_setup_placement_actions(frm) {
 
             if (frappe.model.can_read("Program Enrollment") &&
                 (status.program_enrollment || frappe.model.can_create("Program Enrollment"))) {
-                frm.add_custom_button(
-                    status.program_enrollment ? __("Mở ghi danh khóa học") : __("Ghi danh khóa học"),
-                    () => {
-                        if (status.program_enrollment) {
-                            frappe.set_route("Form", "Program Enrollment", status.program_enrollment.name);
-                        } else {
-                            frappe.new_doc("Program Enrollment", {
-                                student: doc.student,
-                                program: doc.suggested_program
-                            });
-                        }
-                    },
-                    __("Xếp lớp")
-                );
-            }
-
-            if (frappe.model.can_read("Fees") && (status.fees || frappe.model.can_create("Fees"))) {
-                frm.add_custom_button(
-                    status.fees ? __("Mở phiếu học phí") : __("Lập phiếu học phí"),
-                    () => {
-                        if (status.fees) {
-                            frappe.set_route("Form", "Fees", status.fees.name);
-                        } else {
-                            const opts = {
-                                student: doc.student,
-                                program: doc.suggested_program
-                            };
-                            if (status.program_enrollment && status.program_enrollment.docstatus === 1) {
-                                opts.program_enrollment = status.program_enrollment.name;
-                            }
-                            frappe.new_doc("Fees", opts);
-                        }
-                    },
-                    __("Xếp lớp")
-                );
+                const existing = status.program_enrollment;
+                const label = existing ? __("Xem ghi danh khóa học") : __("Ghi danh khóa học");
+                frm.add_custom_button(label, () => {
+                    if (frm.is_dirty()) return frappe.msgprint(__("Hãy lưu bài kiểm tra trước."));
+                    if (existing) return frappe.set_route("Form", "Program Enrollment", existing.name);
+                    frappe.new_doc("Program Enrollment", {
+                        student: doc.student,
+                        program: doc.suggested_program,
+                        enrollment_date: frappe.datetime.get_today(),
+                        ...status.academic_defaults,
+                    });
+                });
+                frm.change_custom_button_type(label, null, "primary");
             }
 
             if (frappe.model.can_write("Student Group") || frappe.model.can_create("Student Group")) {
-                frm.add_custom_button(__("Xếp vào lớp"), () => ling_open_assign_class_dialog(frm, status))
-                    .addClass("btn-primary");
+                frm.add_custom_button(__("Xếp vào lớp"), () => ling_open_assign_class_dialog(frm, status));
             } else if (frappe.model.can_read("Student Group")) {
                 frm.add_custom_button(__("Xem lớp theo cấp độ"), () => {
                     frappe.set_route("List", "Student Group", { program: doc.suggested_program });

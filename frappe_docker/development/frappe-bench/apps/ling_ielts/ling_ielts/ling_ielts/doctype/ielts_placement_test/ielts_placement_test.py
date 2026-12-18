@@ -148,6 +148,9 @@ def get_placement_enrollment_status(placement_test):
     if not program:
         return {"program": "", "student": student, "program_enrollment": None, "fees": None, "student_groups": []}
 
+    from ling_ielts.enrollment_fees import academic_defaults
+
+    defaults = academic_defaults() if frappe.has_permission("Program Enrollment", "create") else {}
     enrollment = None
     if student and frappe.has_permission("Program Enrollment", "read"):
         enrs = frappe.get_list(
@@ -163,7 +166,8 @@ def get_placement_enrollment_status(placement_test):
     if student and frappe.has_permission("Fees", "read"):
         fees = frappe.get_list(
             "Fees",
-            filters={"student": student, "program": program, "docstatus": ["<", 2]},
+            filters={"student": student, "program": program, "docstatus": ["<", 2],
+                     **({"program_enrollment": enrollment.name} if enrollment else {})},
             fields=["name", "docstatus", "outstanding_amount", "program_enrollment"],
             order_by="docstatus desc, outstanding_amount asc, creation desc",
             limit_page_length=1,
@@ -213,6 +217,7 @@ def get_placement_enrollment_status(placement_test):
     return {
         "program": program,
         "student": student,
+        "academic_defaults": defaults,
         "program_enrollment": enrollment,
         "fees": fee,
         "student_groups": student_groups,

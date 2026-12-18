@@ -1,5 +1,15 @@
 /* All selectors are opt-in to the Ling shell. No global Bootstrap/Frappe overrides. */
 
+/* The plan title already includes date, time, class and subject. */
+body.ling-ui [data-fieldname="assessment_plan"] .awesomplete [role="option"] p > strong ~ .small,
+body.ling-ui [data-fieldname="assessment_plan"] .awesomplete [role="option"] p > strong + br {
+    display: none;
+}
+body.ling-ui [data-fieldname="assessment_plan"] .awesomplete [role="option"] p {
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
 body.ling-ui{
     --ling-lime:var(--ds-accent);--ling-sky:var(--ds-sky);--ling-mint:var(--ds-mint);--ling-yellow:var(--ds-yellow);
     --ling-bg:var(--ds-bg);--ling-white:var(--ds-surface);--ling-text:var(--ds-ink);--ling-muted:var(--ds-muted);--ling-border:var(--ds-line);

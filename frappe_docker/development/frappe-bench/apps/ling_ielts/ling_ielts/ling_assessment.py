@@ -47,8 +47,35 @@ def _parse_skill_score(raw, skill_name: str) -> float:
     return float(score)
 
 
+def plan_title(plan):
+    subject = "IELTS 4 kỹ năng" if plan.get("custom_is_ielts_4_skills") else plan.get("course")
+    kind = plan.get("custom_ling_assessment_kind")
+    name = (plan.get("assessment_name") or "").strip() or " · ".join(
+        part for part in (kind or "Kiểm tra", subject) if part
+    )
+    date = frappe.utils.getdate(plan.schedule_date).strftime("%d/%m/%Y") if plan.schedule_date else ""
+    time = frappe.utils.get_time(plan.from_time).strftime("%H:%M") if plan.get("from_time") is not None else ""
+    context = [date, time, plan.get("student_group")]
+    if subject and subject.casefold() not in name.casefold():
+        context.append(subject)
+    suffix = "".join(" · " + part[:40] for part in context if part)
+    return name, name[:max(1, 140 - len(suffix))] + suffix
+
+
+def fill_missing_plan_titles():
+    # Backfill only the display field, preserving submitted names and timestamps.
+    if not frappe.db.has_column("Assessment Plan", "custom_ling_plan_title"):
+        return
+    for plan in frappe.get_all("Assessment Plan", filters={"custom_ling_plan_title": ["is", "not set"]},
+                               fields=["name", "assessment_name", "schedule_date", "from_time", "course",
+                                       "student_group", "custom_ling_assessment_kind", "custom_is_ielts_4_skills"]):
+        frappe.db.set_value("Assessment Plan", plan.name, "custom_ling_plan_title",
+                            plan_title(plan)[1], update_modified=False)
+
+
 class LingAssessmentPlan(AssessmentPlan):
     def before_validate(self):
+        self.assessment_name, self.custom_ling_plan_title = plan_title(self)
         if not cint(getattr(self, "custom_is_ielts_4_skills", 0)):
             return
         self.maximum_assessment_score = 9
