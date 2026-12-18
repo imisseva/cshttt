@@ -383,6 +383,66 @@
    "property_type": "Check",
    "value": "1",
    "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-pincode-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "pincode",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-exit_tab-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "exit_tab",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-exit-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "exit",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-date_of_leaving-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "date_of_leaving",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-leaving_certificate_number-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "leaving_certificate_number",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
+  },
+  {
+   "name": "Student-reason_for_leaving-hidden",
+   "doctype_or_field": "DocField",
+   "doc_type": "Student",
+   "field_name": "reason_for_leaving",
+   "property": "hidden",
+   "property_type": "Check",
+   "value": "1",
+   "module": "Ling Ielts"
   }
  ],
  "sync_on_migrate": 1
