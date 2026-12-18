@@ -42,6 +42,9 @@
         });
     }
 
+    const CREATE_ACCOUNT_LABEL = __("Tạo tài khoản giáo viên");
+    const DEFAULT_TEACHER_PASSWORD = "Teacher2026";
+
     function isManagerActor() {
         return frappe.boot.ling_access?.persona === "manager"
             || frappe.user_roles.includes("System Manager")
