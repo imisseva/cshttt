@@ -57,6 +57,8 @@ frappe.ui.form.on("Assessment Plan", {
     },
 
     refresh(frm) {
+        frm.toggle_reqd("assessment_group", false);
+        frm.toggle_display("assessment_group", false);
         const is4 = Boolean(frm.doc.custom_is_ielts_4_skills);
         toggleCourseField(frm, is4);
         frm.set_df_property("maximum_assessment_score", "read_only", is4 ? 1 : 0);

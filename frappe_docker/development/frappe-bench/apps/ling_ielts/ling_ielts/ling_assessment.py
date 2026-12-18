@@ -73,8 +73,32 @@ def fill_missing_plan_titles():
                             plan_title(plan)[1], update_modified=False)
 
 
+def assign_assessment_group(plan):
+    if plan.get("assessment_group") or not plan.get("schedule_date") or plan.get("from_time") is None:
+        return
+    plan.check_permission("create" if plan.is_new() else "write")
+    kind = plan.get("custom_ling_assessment_kind") or "Kiểm tra"
+    day = frappe.utils.getdate(plan.schedule_date)
+    start = frappe.utils.get_time(plan.from_time)
+    name = f"{kind} · {day:%d-%m-%Y} · {start:%H:%M}"
+    dt = "Assessment Group"
+    root = frappe.db.get_value(dt, {"is_group": 1, "parent_assessment_group": ["is", "not set"]},
+                               "name", for_update=True)
+    if not root:
+        frappe.throw(_("Cần cấu hình nhóm kiểm tra gốc trong Education."))
+    current = frappe.db.get_value(dt, name, ["name", "is_group"], as_dict=True, for_update=True)
+    if current and current.is_group:
+        frappe.throw(_("Tên đợt kiểm tra đã được dùng cho một nhóm cha."))
+    if not current:
+        # Only create a leaf under the configured root, without granting catalog access.
+        frappe.get_doc(dict(doctype=dt, assessment_group_name=name,
+                             parent_assessment_group=root, is_group=0)).insert(ignore_permissions=True)
+    plan.assessment_group = name
+
+
 class LingAssessmentPlan(AssessmentPlan):
     def before_validate(self):
+        assign_assessment_group(self)
         self.assessment_name, self.custom_ling_plan_title = plan_title(self)
         if not cint(getattr(self, "custom_is_ielts_4_skills", 0)):
             return

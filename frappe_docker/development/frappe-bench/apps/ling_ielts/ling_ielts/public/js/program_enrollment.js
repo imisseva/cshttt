@@ -31,6 +31,7 @@ frappe.ui.form.on("Program Enrollment", {
     },
 
     refresh(frm) {
+        frm.toggle_display("school_house", false);
         ling_enrollment_actions(frm);
         if (frm.is_new() && frm.doc.student && !frm.doc.program) {
             ling_autofill_enrollment_program(frm, false);
