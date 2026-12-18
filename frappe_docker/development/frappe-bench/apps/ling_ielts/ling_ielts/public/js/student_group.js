@@ -195,8 +195,9 @@ async function ling_generate_sessions(frm) {
     const fields = [
         {fieldtype: "HTML", fieldname: "preview", options: renderPreview(defaultCourse)},
         {fieldtype: "Select", fieldname: "course", label: __("Môn học"), reqd: 1,
-            options: ["", ...options.courses],
+            options: options.courses,
             default: defaultCourse,
+            onchange: () => refreshDialogCourse(),
             description: __("Sinh đủ {0} buổi cho từng môn; có thể học cùng ngày nếu khác khung giờ.", [options.required])}
     ];
     if (!group.custom_start_date) {
@@ -252,8 +253,8 @@ async function ling_generate_sessions(frm) {
             }
         }
     });
-    const refreshDialogCourse = () => {
-        const c = dialog.get_value("course");
+    const refreshDialogCourse = (forced) => {
+        const c = forced || dialog.get_value("course") || dialog.fields_dict.course.$input?.val() || "";
         const missing = c ? courseMissing(c) : 0;
         const canRun = Boolean(c && missing > 0 && slotsForCourse(c).length);
         dialog.fields_dict.preview.$wrapper.html(renderPreview(c));
@@ -262,7 +263,7 @@ async function ling_generate_sessions(frm) {
             .text(missing > 0 ? __("Sinh thêm {0} buổi", [missing]) : __("Môn đã đủ buổi"))
             .prop("disabled", !canRun);
     };
-    dialog.fields_dict.course.$input.on("change", refreshDialogCourse);
     dialog.show();
-    refreshDialogCourse();
+    await dialog.set_value("course", defaultCourse);
+    refreshDialogCourse(defaultCourse);
 }
