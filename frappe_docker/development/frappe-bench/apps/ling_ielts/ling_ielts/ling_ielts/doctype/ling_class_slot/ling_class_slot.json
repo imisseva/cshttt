@@ -7,6 +7,7 @@
  "engine": "InnoDB",
  "field_order": [
   "day_of_week",
+  "course",
   "from_time",
   "to_time",
   "room",
@@ -21,6 +22,14 @@
    "label": "Thứ",
    "options": "Thứ 2\nThứ 3\nThứ 4\nThứ 5\nThứ 6\nThứ 7\nChủ nhật",
    "reqd": 1
+  },
+  {
+   "columns": 2,
+   "fieldname": "course",
+   "fieldtype": "Link",
+   "in_list_view": 1,
+   "label": "Môn học",
+   "options": "Course"
   },
   {
    "columns": 2,

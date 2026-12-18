@@ -22,22 +22,29 @@ def validate_weekly_schedule(doc, method=None):
         for row in (doc.get("instructors") or [])
         if getattr(row, "instructor", None)
     }
-    seen_days = set()
+    allowed_courses = set(_courses(doc)) if doc.get("program") else None
+    slots_by_day = {}
     for row in slots:
         if row.day_of_week not in _DAY_INDEX or not row.from_time or not row.to_time:
             frappe.throw(_("Lịch học tuần: mỗi dòng cần chọn Thứ, giờ bắt đầu và giờ kết thúc."))
-        if get_time(row.from_time) >= get_time(row.to_time):
+        start, end = get_time(row.from_time), get_time(row.to_time)
+        if start >= end:
             frappe.throw(
                 _("Lịch học tuần: giờ kết thúc phải sau giờ bắt đầu ({0}).").format(row.day_of_week)
             )
-        if row.day_of_week in seen_days:
+        day_slots = slots_by_day.setdefault(row.day_of_week, [])
+        if any(start < prev_end and end > prev_start for prev_start, prev_end in day_slots):
             frappe.throw(
-                _("Lịch học tuần: mỗi thứ chỉ được một khung giờ ({0}).").format(row.day_of_week)
+                _("Lịch học tuần: các ca trong {0} bị trùng khung giờ.").format(row.day_of_week)
             )
-        seen_days.add(row.day_of_week)
+        day_slots.append((start, end))
         if row.instructor and row.instructor not in assigned:
             frappe.throw(
                 _("Lịch học tuần: giáo viên {0} chưa được phân công cho lớp.").format(row.instructor)
+            )
+        if getattr(row, "course", None) and allowed_courses is not None and row.course not in allowed_courses:
+            frappe.throw(
+                _("Lịch học tuần: môn {0} không thuộc chương trình của lớp.").format(row.course)
             )
     if cint(doc.get("custom_total_sessions")) < 1:
         frappe.throw(_("Tổng số buổi phải lớn hơn 0."))
@@ -99,6 +106,19 @@ def generation_options(student_group):
     return {**_count_group_sessions(group.name), "courses": _courses(group)}
 
 
+def _slots_for_course(group, course):
+    slots = group.custom_weekly_schedule or []
+    specific = [s for s in slots if getattr(s, "course", None) == course]
+    if specific:
+        return specific
+    shared = [s for s in slots if not getattr(s, "course", None)]
+    if shared:
+        return shared
+    frappe.throw(
+        _("Hãy thêm khung giờ cho môn {0} hoặc để trống cột Môn học trong Lịch học tuần.").format(course)
+    )
+
+
 @frappe.whitelist(methods=["POST"])
 def generate_sessions(student_group, course=None, start_date=None, room=None):
     """Lock before counting so concurrent clicks cannot both fill the same gap."""
@@ -108,16 +128,20 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
     slots = group.custom_weekly_schedule
     if not slots or total < 1:
         frappe.throw(_("Hãy nhập lịch học tuần và tổng số buổi trước."))
-    existing = _count_group_sessions(group.name, lock=True)["total_valid"]
-    remaining = max(0, total - existing)
-    if not remaining:
-        return {"created": 0, "existing": existing, "target": total, "remaining": 0,
-                "failed": [], "skipped_existing": 0, "skipped_busy": 0, "stopped_early": False}
     courses = _courses(group)
     course = course or (group.course if group.group_based_on == "Course" else None)
     course = course or (courses[0] if len(courses) == 1 else None)
     if course not in courses:
         frappe.throw(_("Chọn môn học thuộc chương trình của lớp."))
+    summary = _count_group_sessions(group.name, lock=True)
+    valid_dates = {getdate(d) for d in summary.get("valid_dates", ())}
+    existing = summary.get("by_course", {}).get(course, 0)
+    remaining = max(0, total - existing)
+    if not remaining:
+        return {"created": 0, "existing": existing, "target": total, "remaining": 0,
+                "class_days": len(valid_dates), "course": course, "failed": [],
+                "skipped_existing": 0, "skipped_busy": 0, "skipped_day_limit": 0, "stopped_early": False}
+    course_slots = _slots_for_course(group, course)
     start = group.custom_start_date or start_date
     if not start:
         frappe.throw(_("Hãy nhập ngày khai giảng."))
@@ -143,50 +167,70 @@ def generate_sessions(student_group, course=None, start_date=None, room=None):
         group.save()
 
     by_day = {}
-    for slot in slots:
+    for slot in course_slots:
         if not _resolve_room(group, slot) or not _resolve_instructor(group, slot):
             frappe.throw(_("Thiếu phòng hoặc giáo viên cho {0}.").format(slot.day_of_week))
-        by_day[_DAY_INDEX[slot.day_of_week]] = slot
+        by_day.setdefault(_DAY_INDEX[slot.day_of_week], []).append(slot)
+    for day_slots in by_day.values():
+        day_slots.sort(key=lambda s: get_time(s.from_time))
 
-    created = skipped = busy = errors = 0
+    created = skipped = busy = day_limit = errors = 0
     failed = []
     while created < remaining and cursor <= limit:
         date = cursor
         cursor = add_days(cursor, 1)
-        slot = by_day.get(date.weekday())
-        if not slot or get_datetime(f"{date} {slot.from_time}") <= now:
+        if len(valid_dates) >= total and valid_dates and date > max(valid_dates):
+            break
+        day_slots = by_day.get(date.weekday())
+        if not day_slots:
             continue
-        if frappe.db.exists("Course Schedule", {"student_group": group.name, "schedule_date": date,
-                "from_time": ["<", slot.to_time], "to_time": [">", slot.from_time], "docstatus": ["<", 2]}):
-            skipped += 1
-            continue
-        instructor = _resolve_instructor(group, slot)
-        params = dict(instructor=instructor, program=group.program, schedule_date=date,
-                      from_time=slot.from_time, to_time=slot.to_time, current_schedule="")
-        if not is_available(params):
-            busy += 1
-            _record_failure(failed, date, slot, _("Giáo viên chưa đăng ký rảnh hoặc trùng lịch."))
-            continue
-        doc = frappe.get_doc(dict(doctype="Course Schedule", naming_series="EDU-CSH-.YYYY.-",
-            student_group=group.name, program=group.program, course=course, instructor=instructor,
-            schedule_date=date, from_time=slot.from_time, to_time=slot.to_time,
-            room=_resolve_room(group, slot), custom_session_status="Đã xếp"))
-        frappe.db.savepoint("ling_gen")
-        messages = len(frappe.local.message_log)
-        try:
-            doc.insert()
-            created += 1
-            errors = 0
-        except frappe.PermissionError:
-            raise
-        except frappe.ValidationError as exc:
-            frappe.db.rollback(save_point="ling_gen")
-            del frappe.local.message_log[messages:]
-            _record_failure(failed, date, slot, strip_html(str(exc))[:240])
-            errors += 1
-            if errors >= MAX_FAILURES_WITHOUT_PROGRESS:
+        for slot in day_slots:
+            if created >= remaining:
                 break
+            if get_datetime(f"{date} {slot.from_time}") <= now:
+                continue
+            if date not in valid_dates and len(valid_dates) >= total:
+                day_limit += 1
+                _record_failure(
+                    failed, date, slot,
+                    _("Lớp đã đủ {0} ngày học; chỉ xếp thêm môn vào các ngày đã có.").format(total),
+                )
+                continue
+            if frappe.db.exists("Course Schedule", {"student_group": group.name, "schedule_date": date,
+                    "from_time": ["<", slot.to_time], "to_time": [">", slot.from_time], "docstatus": ["<", 2]}):
+                skipped += 1
+                continue
+            instructor = _resolve_instructor(group, slot)
+            params = dict(instructor=instructor, program=group.program, schedule_date=date,
+                          from_time=slot.from_time, to_time=slot.to_time, current_schedule="")
+            if not is_available(params):
+                busy += 1
+                _record_failure(failed, date, slot, _("Giáo viên chưa đăng ký rảnh hoặc trùng lịch."))
+                continue
+            doc = frappe.get_doc(dict(doctype="Course Schedule", naming_series="EDU-CSH-.YYYY.-",
+                student_group=group.name, program=group.program, course=course, instructor=instructor,
+                schedule_date=date, from_time=slot.from_time, to_time=slot.to_time,
+                room=_resolve_room(group, slot), custom_session_status="Đã xếp"))
+            frappe.db.savepoint("ling_gen")
+            messages = len(frappe.local.message_log)
+            try:
+                doc.insert()
+                created += 1
+                valid_dates.add(date)
+                errors = 0
+            except frappe.PermissionError:
+                raise
+            except frappe.ValidationError as exc:
+                frappe.db.rollback(save_point="ling_gen")
+                del frappe.local.message_log[messages:]
+                _record_failure(failed, date, slot, strip_html(str(exc))[:240])
+                errors += 1
+                if errors >= MAX_FAILURES_WITHOUT_PROGRESS:
+                    break
+        if errors >= MAX_FAILURES_WITHOUT_PROGRESS:
+            break
 
     return {"created": created, "existing": existing + created, "target": total,
-            "remaining": remaining - created, "skipped_existing": skipped, "skipped_busy": busy,
+            "remaining": remaining - created, "class_days": len(valid_dates), "course": course,
+            "skipped_existing": skipped, "skipped_busy": busy, "skipped_day_limit": day_limit,
             "failed": failed, "stopped_early": errors >= MAX_FAILURES_WITHOUT_PROGRESS}

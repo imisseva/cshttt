@@ -3,7 +3,7 @@ from fractions import Fraction
 
 import frappe
 from ling_ielts.ling_scheduling import EXCLUDED_SESSIONS
-from frappe.utils import cint, get_datetime, now_datetime
+from frappe.utils import cint, get_datetime, getdate, now_datetime
 
 QUOTE_FIELDS = ("total_sessions", "remaining_sessions", "new_total_sessions", "new_attend_sessions",
                 "old_credit", "new_cost", "transfer_delta", "additional_fee", "surplus_credit", "quote_note")
@@ -32,10 +32,15 @@ def _sessions(group, now):
                            fields=["schedule_date", "from_time", "custom_session_status"], limit_page_length=0)
     valid = [r for r in rows if r.custom_session_status not in EXCLUDED_SESSIONS]
     total = cint(group.custom_total_sessions)
-    if total < 1 or len(valid) != total:
-        return total, 0, f"{group.name} có {len(valid)}/{total} buổi hợp lệ. Hãy kiểm tra tổng buổi và lịch dạy bù."
-    remaining = sum(r.custom_session_status != "Đã dạy" and
-                    get_datetime(f"{r.schedule_date} {r.from_time}") > now for r in valid)
+    by_date = {}
+    for row in valid:
+        by_date.setdefault(getdate(row.schedule_date), []).append(row)
+    if total < 1 or len(by_date) != total:
+        return total, 0, f"{group.name} có {len(by_date)}/{total} buổi hợp lệ. Hãy kiểm tra tổng buổi và lịch dạy bù."
+    remaining = sum(
+        any(r.custom_session_status != "Đã dạy" and get_datetime(f"{r.schedule_date} {r.from_time}") > now for r in day_rows)
+        for day_rows in by_date.values()
+    )
     return total, remaining, ""
 
 

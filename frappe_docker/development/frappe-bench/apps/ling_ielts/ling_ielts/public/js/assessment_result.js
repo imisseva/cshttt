@@ -78,6 +78,7 @@ function updateOverallBand(frm) {
 
 frappe.ui.form.on("Assessment Result", {
     refresh(frm) {
+        frm.toggle_display("assessment_group", false);
         ensureDefaultGradingScale(frm);
         syncPlanMode(frm);
         if (frm.doc.docstatus !== 1) return;
